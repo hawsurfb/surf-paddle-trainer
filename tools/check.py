@@ -18,7 +18,8 @@ E_='''()=>{const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e)
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(args=A)
-    for w,h,fr in[(320,568,1),(390,844,1),(1440,900,1)]+[(*q,0) for q in[(320,568),(360,640),(390,844),(430,932),(568,320),(667,375),(844,390),(932,430),(768,1024),(1024,768),(1440,900)]]:
+    # iPhone 16, 17 and up, and Galaxy S25/S26 sizes: with and without browser bars, upright and sideways. Then desktop.
+    for w,h,fr in[(393,650,1),(402,680,1),(440,770,1),(360,650,1),(1440,900,1)]+[(*q,0) for q in[(360,780),(384,832),(393,852),(402,874),(412,891),(420,912),(440,956),(780,360),(852,393),(956,440),(768,1024),(1024,768),(1440,900)]]:
       pg=await page(b,w,h,True,reduced_motion='reduce');bad=[]
       if fr: await pg.evaluate("()=>document.documentElement.classList.add('framed')")
       for name,js in[('start',''),('surfer and board',"bSet.click()"),('technique',"bMode.click()"),('mistakes',"document.querySelector('#pMode [data-v=mist]').click()"),('legs',"document.querySelector('#pErr [data-v=legs]').click()"),('paused',"play.click()"),('coach',"bNotes.click()"),('closed',"bShut.click()"),('muscles',"bMus.click()")]:
@@ -27,7 +28,7 @@ async def main():
           if o[k]: bad.append((name,k,o[k]))
         if o['sc']: bad.append((name,'scrolls sideways'))
       ok(f'layout {w}x{h}'+(' inside Claude' if fr else ''),not bad and not pg.er,(bad,pg.er) if bad or pg.er else '');await pg.context.close()
-    pg=await page(b,330,600);S=lambda e:pg.evaluate('()=>{const s=__spt,S=s.S;return '+e+'}');E=pg.evaluate
+    pg=await page(b,393,740);S=lambda e:pg.evaluate('()=>{const s=__spt,S=s.S;return '+e+'}');E=pg.evaluate
     ok('silent until touched',await S('!s.snd.cx'));t0=await S('S.T');await pg.wait_for_timeout(1500);ok('plays by itself',(await S('S.T'))>t0)
     # cards follow the stroke: here for the reach, gone for the pull, back for the hold
     seen={}
@@ -58,7 +59,7 @@ async def main():
     for q in['mia','red','jay']: await pg.click('#bSet');await pg.click(f'#pWho [data-v={q}]');ok('surfer '+q,(await S('S.who'))==q)
     await pg.click('#sStroke [data-v=one]');ok('single arm',await S('S.stroke')=='one');await pg.click('#sStroke [data-v=two]')
     for q in['bWater','bMus']: a=await pg.get_attribute('#'+q,'aria-pressed');await pg.click('#'+q);ok(q+' toggles',await pg.get_attribute('#'+q,'aria-pressed')!=a);await pg.click('#'+q)
-    await pg.mouse.move(165,150);await pg.mouse.down();await pg.mouse.move(215,175,steps=4);await pg.mouse.up();ok('drag turns the view',await S('S.manual'))
+    await pg.mouse.move(190,150);await pg.mouse.down();await pg.mouse.move(240,175,steps=4);await pg.mouse.up();ok('drag turns the view',await S('S.manual'))
     await pg.click('#bNotes');await pg.wait_for_timeout(600);ok('coach opens beside him',await E("()=>document.activeElement.id")=='bShut');await pg.keyboard.press('Escape');await pg.wait_for_timeout(400);ok('Escape closes coach',await E("()=>document.activeElement.id")=='bNotes')
     ok('no errors in live run',not pg.er,pg.er);await pg.context.close()
     pg=await page(b,390,780,False,reduced_motion='reduce');d=await pg.evaluate("()=>getComputedStyle(card).transitionDuration");ok('reduced motion',float(d.split('s')[0])<.02);await pg.context.close()
