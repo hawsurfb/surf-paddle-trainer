@@ -1,6 +1,27 @@
 # Surf Paddle Trainer: changes
 
-## 1.3 (Phase 03A preview, not released)
+## 1.3, preview 3 (not released)
+Live site stays on 1.1 until the owner approves.
+
+**Surfers and boards**
+- Three surfers to pick from: Instructor (SURF INSTRUCTOR across the shoulder blades, new hair), Coral suit (5 ft 7 in, about 120 lb by body volume, her own joints and proportions) and Red shorts (elbows and arms reshaped).
+- Five boards: NSP 11'0" size plus the owner's 9'6", 10'0", 11'0" and 12'0". All single fin. The board changes shape, not speed.
+
+**Motion**
+- Shoulders drop low at the finish of the 2-hand pull, with a small bounce through it. Longer pull. Feet rise and settle with the chest. Neck no longer stretched.
+
+**Water**
+- Livelier chop, swirls and bubbles behind the hands (more push, more bubbles), drops off the fingers, water washing the rails, wet skin and board.
+
+**Screen**
+- Buttons in two columns, one per thumb. Camera and speed step through on each tap.
+- Rhythm bar and push display removed. Coaching cards slide in for the reach and the hold, and leave during the pull. Slowed down, every part gets one. Paused, the card stays.
+- View pulls back when a menu opens. Mistake count removed. Body labels show only when paused.
+- Muscle color rises fast, fades slowly and never goes fully dark. No lines from names to muscles.
+- Water sound is always on after the first touch. Breathing and counting removed.
+- Shorter coach notes. Faint wordmark instead of a title.
+
+## 1.3, preview 1 (Phase 03A)
 Built from 1.2. Live site stays on 1.1 until the owner approves.
 
 **Interface**

@@ -1,4 +1,16 @@
-# Version 1.3 checks, 2026-12-27
+# Version 1.3, preview 3: checks, 2026-12-27
+
+`python3 tools/check.py`, automated Chromium with a software 3D renderer: 57 of 57 passed.
+
+- Layout at 11 sizes from 320x568 to 1440x900 in 9 states: nothing overlaps, nothing off screen.
+- Cards: shown for the reach and the hold, hidden during the pull, all parts at slow speeds.
+- Camera and speed taps loop round. Seven mistakes. Five boards with one fin each. Three surfers.
+- Wave shows while paused. Pause, coach notes, Escape, reduced motion, no-3D message.
+- Drawing cost with this renderer is about 25 to 35 percent higher than preview 1. The page lowers its sharpness by itself if a device falls behind.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
+# Preview 1 checks, 2026-12-27
 
 Automated Chromium with a software 3D renderer. Run with `python3 tools/check.py` (needs Playwright).
 
