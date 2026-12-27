@@ -65,6 +65,7 @@ async def main():
     for q in["9'6\"","10'0\"","12'0\"",'NSP',"11'0\""]:
       await pg.click('#bSet');await E("v=>[...document.querySelectorAll('#pBoard button')].find(b=>b.dataset.v===v).click()",q);o=await E("()=>[__spt.S.board,Math.max(...__spt.boat.children.map(x=>x.children.filter(m=>m.geometry&&m.geometry.type==='ExtrudeGeometry').length))]");ok('board '+q+', one fin',o==[q,1])
     for q in['mia','red','jay']: await pg.click('#bSet');await pg.click(f'#pWho [data-v={q}]');ok('surfer '+q,(await S('S.who'))==q)
+    ok('hidden emblem comes up and lights up',await E("()=>{const s=__spt,k=s.S.dist;s.S.dist=s.FIND.first-9;s.draw();const a=s.WU.uEg.value;s.S.dist=s.FIND.first-.8;s.draw();const b=s.WU.uEg.value;s.S.dist=k;s.draw();return a===0&&b===1&&!!s.WU.uEm.value.image&&s.sand!==0}"))
     await pg.mouse.move(190,150);await pg.mouse.down();await pg.mouse.move(240,175,steps=4);await pg.mouse.up();ok('drag turns the view',await S('S.manual'))
     if await E("()=>document.getElementById('left').classList.contains('shut')"): await pg.click('#bMore');await pg.wait_for_timeout(350)
     await pg.click('#bNotes');await pg.wait_for_timeout(600);ok('coach opens',await E("()=>document.activeElement.id")=='bShut');await pg.keyboard.press('Escape');await pg.wait_for_timeout(400);ok('Escape closes coach',await E("()=>document.activeElement.id") in('bNotes','bMore'))

@@ -1,3 +1,9 @@
+# Version 1.3, preview 7: checks, 2026-12-27
+
+`python3 tools/check.py`: 73 of 73 passed, now including the hidden emblem. Drawing cost within 5 percent of preview 5.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 6: checks, 2026-12-27
 
 `python3 tools/check.py`: 72 of 72 passed, now including the small waves (all three cues shown, board rises and falls).

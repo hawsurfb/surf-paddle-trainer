@@ -1,5 +1,11 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 7 (not released)
+- Diajour: small gold hoops. Flower logo, 8 inches wide, on a pale panel below her shoulder blades (owner chose the panel so the black lettering shows). Tagline and background removed. Hair a little shorter so it does not cover the logo.
+- Tadeo: gold Surf Lessons badge, 2 1/4 inches tall, on the outside seam of his right leg.
+- Hidden on the sea floor: the round Experience emblem, face up in the sand. It turns to face the camera while out of sight and lights up as the board passes. First one about 24 m in, then every 72 m.
+- Artwork is in `src/art-data.js`: supplied by the owner, backgrounds removed and sizes reduced, artwork not redrawn or recolored.
+
 ## 1.3, preview 6 (not released)
 **Stroke**
 - The 2-hand loop is now three strokes: one with the feet rising, one with the legs down on the board, and one long one with the shoulders right down, chin near the board, a long hold, then the arms whip around.
