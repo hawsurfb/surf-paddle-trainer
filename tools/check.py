@@ -18,14 +18,15 @@ E_='''()=>{const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e)
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(args=A)
-    for w,h in[(320,568),(360,640),(390,844),(430,932),(568,320),(667,375),(844,390),(932,430),(768,1024),(1024,768),(1440,900)]:
+    for w,h,fr in[(320,568,1),(390,844,1),(1440,900,1)]+[(*q,0) for q in[(320,568),(360,640),(390,844),(430,932),(568,320),(667,375),(844,390),(932,430),(768,1024),(1024,768),(1440,900)]]:
       pg=await page(b,w,h,True,reduced_motion='reduce');bad=[]
+      if fr: await pg.evaluate("()=>document.documentElement.classList.add('framed')")
       for name,js in[('start',''),('surfer and board',"bSet.click()"),('technique',"bMode.click()"),('mistakes',"document.querySelector('#pMode [data-v=mist]').click()"),('legs',"document.querySelector('#pErr [data-v=legs]').click()"),('paused',"play.click()"),('coach',"bNotes.click()"),('closed',"bShut.click()"),('muscles',"bMus.click()")]:
         await pg.evaluate('()=>{'+js+';__spt.setT(__spt.S.t)}');await pg.wait_for_timeout(480);o=await pg.evaluate(E_)
         for k in['small','off','hit']:
           if o[k]: bad.append((name,k,o[k]))
         if o['sc']: bad.append((name,'scrolls sideways'))
-      ok(f'layout {w}x{h}',not bad and not pg.er,(bad,pg.er) if bad or pg.er else '');await pg.context.close()
+      ok(f'layout {w}x{h}'+(' inside Claude' if fr else ''),not bad and not pg.er,(bad,pg.er) if bad or pg.er else '');await pg.context.close()
     pg=await page(b,330,600);S=lambda e:pg.evaluate('()=>{const s=__spt,S=s.S;return '+e+'}');E=pg.evaluate
     ok('silent until touched',await S('!s.snd.cx'));t0=await S('S.T');await pg.wait_for_timeout(1500);ok('plays by itself',(await S('S.T'))>t0)
     # cards follow the stroke: here for the reach, gone for the pull, back for the hold

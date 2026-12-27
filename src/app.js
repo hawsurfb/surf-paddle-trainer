@@ -594,7 +594,8 @@ $('bNotes').addEventListener('click',()=>show(!$('sheet').classList.contains('op
 
 function theme(){skyLight();pal={ink:css('ink'),mute:css('mute'),hot:css('hot'),dock:css('dock'),night:dark()?1:0};hemi.intensity=dark()?.5:.72;sun.intensity=dark()?1.4:1.7;R.toneMappingExposure=dark()?.86:.9;dirty=true}
 new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
-theme();plan();size(true);playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
+theme();plan();size(true);if(window.top!==window)root.classList.add('framed'); // leave room for the host page's own corner button
+playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
 $('wait').remove();
 window.__spt={S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.w=S.water?1:0;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
 if(!window.__still)requestAnimationFrame(frame);

@@ -48,13 +48,13 @@ h1,h2,h3,p{margin:0}
 #wm{position:fixed;z-index:1;left:calc(var(--sl) + 14px);top:calc(var(--st) + 11px);font-size:13px;font-weight:500;letter-spacing:.02em;color:var(--ink);opacity:.26;pointer-events:none;white-space:nowrap}
 #hint{position:fixed;z-index:7;top:calc(var(--st) + 10px);left:calc(50% - var(--side)/2);transform:translateX(-50%);background:var(--on);color:var(--onink);font-size:14px;font-weight:500;padding:5px 12px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}#hint.on{opacity:1}
 /* two columns of buttons, one per thumb */
-.col{position:fixed;z-index:4;bottom:var(--b);display:grid;gap:5px;transition:bottom .3s,right .3s}#left{left:calc(var(--sl) + 8px)}#rail{right:calc(var(--sr) + 8px + var(--side))}.col div{display:grid;gap:5px}
+.col{position:fixed;z-index:4;bottom:var(--b);display:grid;gap:5px;transition:bottom .3s,right .3s}#left{left:calc(var(--sl) + 8px)}#rail{right:calc(var(--sr) + 8px + var(--side));bottom:calc(var(--b) + var(--rb,0px))}@media(min-height:481px){.framed{--rb:46px}}.col div{display:grid;gap:5px}
 .col .ib{background:var(--glass);border:1px solid var(--edge);font-size:19px;font-weight:600;position:relative}.col .ib[aria-checked=true],.col .ib[aria-expanded=true],.col .ib[aria-pressed=true]{background:var(--on)}
 #play svg{fill:currentColor;stroke:none;width:22px;height:22px}#bSlow{font-size:16px}
 #err.ib,#err.ib[aria-expanded=true]{background:var(--hot);color:var(--dock);border-color:transparent;border-radius:50%}#err svg{stroke-width:2.600}
 .bare,#errN{color:var(--ink);text-shadow:0 0 10px var(--halo),0 0 4px var(--halo),0 0 2px var(--halo)}
 #errN{position:absolute;left:54px;top:50%;transform:translateY(-50%);font-size:16px;font-weight:600;white-space:nowrap;pointer-events:none}
-#pMode{right:calc(var(--sr) + 62px + var(--side));bottom:calc(var(--b) + 113px);transform-origin:calc(100% + 24px) 22px}
+#pMode{right:calc(var(--sr) + 62px + var(--side));bottom:calc(var(--b) + 113px + var(--rb,0px));transform-origin:calc(100% + 24px) 22px}
 #pMode::after{content:"";position:absolute;right:-7px;top:16px;width:12px;height:12px;background:inherit;border:solid var(--edge);border-width:1px 1px 0 0;transform:rotate(45deg)}
 #pErr{left:calc(var(--sl) + 8px);bottom:calc(var(--b) + 262px);transform-origin:23px calc(100% + 28px);display:grid;grid-template-columns:1fr 1fr;gap:0 2px}#pErr button[aria-checked=true]{background:var(--hot);color:var(--dock)}
 #pSet{left:calc(var(--sl) + 62px);bottom:var(--b);transform-origin:-24px calc(100% - 175px);max-height:calc(100vh - 24px);overflow:auto}#pSet p{font-size:13px;color:var(--mute);padding:6px 11px 2px}#pBoard small{margin-left:auto;padding-left:18px;font-size:13px;opacity:.72;font-weight:400}
@@ -80,7 +80,7 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--hot);backgr
 <div id="pSet" class="menu" role="group" aria-label="Surfer and board"><p>Pick your surfer</p><div role="radiogroup" aria-label="Surfer" id="pWho"><button role="radio" class="" aria-checked="false" data-v="mia"><span>Coral suit</span></button><button role="radio" class="" aria-checked="true" data-v="jay"><span>Instructor</span></button><button role="radio" class="" aria-checked="false" data-v="red"><span>Red shorts</span></button></div><hr><p>Pick your board</p><div role="radiogroup" aria-label="Board" id="pBoard"></div></div>
 
 <style>
-#sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;height:clamp(180px,calc(100% - 340px),min(46%,420px));background:var(--dock);border-radius:20px 20px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;height:clamp(180px,calc(100% - 340px - var(--rb,0px)),min(46%,420px));background:var(--dock);border-radius:20px 20px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;display:grid;grid-template-rows:auto minmax(0,1fr)}
 #sheet.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 #grab{padding:10px 8px 8px 16px;touch-action:none;display:flex;gap:6px;align-items:center}#grab .seg{flex:1}
 .seg{display:flex;background:var(--well);border-radius:12px;padding:3px}.seg button{flex:1 1 auto;min-height:44px;border-radius:10px;font-weight:500;font-size:15px;padding:0 4px;white-space:nowrap}.seg button[aria-checked=true]{background:var(--on);color:var(--onink)}

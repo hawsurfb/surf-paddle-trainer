@@ -1,8 +1,9 @@
 # Version 1.3, preview 3: checks, 2026-12-27
 
-`python3 tools/check.py`, automated Chromium with a software 3D renderer: 57 of 57 passed.
+`python3 tools/check.py`, automated Chromium with a software 3D renderer: 60 of 60 passed.
 
 - Layout at 11 sizes from 320x568 to 1440x900 in 9 states: nothing overlaps, nothing off screen.
+- Chrome on Windows with a real graphics card: loads and plays, no console errors.
 - Cards: shown for the reach and the hold, hidden during the pull, all parts at slow speeds.
 - Camera and speed taps loop round. Seven mistakes. Five boards with one fin each. Three surfers.
 - Wave shows while paused. Pause, coach notes, Escape, reduced motion, no-3D message.
