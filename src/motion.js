@@ -1,0 +1,182 @@
+// Motion model for the paddle. Everything here is a pure function of loop time, so pausing and
+// scrubbing always show exactly the same moment. Units: metres and seconds.
+// Board frame: x toward the nose, y up (0 = waterline), z toward the surfer's right hand.
+(() => {
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, mix=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+const bump=(a,b,c,d,x)=>ss(a,b,x)*(1-ss(c,d,x));
+
+// Smooth curve through keys. Two equal keys in a row are a hold and really stop; everywhere else
+// the hand keeps moving. loop=true joins the end to the start so there is no pause at the wrap.
+function track(ts,vs,loop){
+  const n=ts.length,k=vs[0].length,m=vs.map(()=>new Array(k).fill(0)),T=ts[n-1]-ts[0];
+  const same=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<1e-9);
+  for(let i=0;i<n;i++){
+    let p=i-1,q=i+1,tp=ts[p],tq=ts[q];
+    if(i===0){if(!loop)continue;p=n-2;tp=ts[p]-T}
+    if(i===n-1){if(!loop)continue;q=1;tq=ts[1]+T}
+    if(same(vs[i],vs[p])||same(vs[i],vs[q]))continue;
+    const h0=ts[i]-tp,h1=tq-ts[i];
+    for(let j=0;j<k;j++){const d0=(vs[i][j]-vs[p][j])/h0,d1=(vs[q][j]-vs[i][j])/h1;m[i][j]=(d0*h1+d1*h0)/(h0+h1)}
+  }
+  return t=>{
+    if(t<=ts[0])return vs[0].slice(); if(t>=ts[n-1])return vs[n-1].slice();
+    let i=0;while(t>ts[i+1])i++;
+    const h=ts[i+1]-ts[i],u=(t-ts[i])/h,u2=u*u,u3=u2*u,o=[];
+    for(let j=0;j<k;j++)o.push((2*u3-3*u2+1)*vs[i][j]+(u3-2*u2+u)*h*m[i][j]+(3*u2-2*u3)*vs[i+1][j]+(u3-u2)*h*m[i+1][j]);
+    return o;
+  };
+}
+// key = wrist [x from shoulder, y above water, z out from the stringer], elbow direction, finger direction, palm direction
+const K=(x,y,z,p,f,n)=>[x,y,z,...p,...f,...n];
+const FRONT0=K(.535,.085,.405,[-.1,.9,.7],[1,-.1,.03],[0,-1,0]),
+      FRONT =K(.575,.03,.345,[0,.8,.9],[1,-.16,0],[-.1,-1,0]),
+      ENTRY =K(.55,-.04,.34,[0,.7,1],[.93,-.36,0],[-.36,-.93,0]),
+      CATCH =K(.45,-.145,.355,[.1,.6,1],[.45,-.9,0],[-.9,-.45,0]),
+      MID1  =K(.15,-.215,.37,[.05,.55,1],[.1,-1,0],[-1,-.1,0]),
+      MID2  =K(-.15,-.20,.365,[-.1,.6,1],[-.2,-1,0],[-1,.2,0]),
+      PUSH  =K(-.40,-.085,.34,[-.15,.8,.9],[-.75,-.66,0],[-.66,.75,0]),
+      BACK  =K(-.505,.03,.305,[-.2,1,.7],[-1,-.18,.02],[-.18,1,0]),
+      FLIP  =K(-.475,.065,.39,[-.25,1,.5],[-.92,-.1,.38],[-.25,-.1,-.95]);
+// The return, drawn as an arc around the shoulder so the arm stays long and easy: wide and low, like big wings.
+const arc=(deg,r,y,p,n)=>{const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return K(r*c,y,.205+r*s,p,[c,-.12,s],n)};
+const WING=[arc(131,.50,.115,[-.3,1,.3],[-.12,-.8,-.55]),arc(98,.50,.155,[-.3,1,.25],[-.05,-1,-.1]),arc(66,.51,.16,[-.25,1,.35],[0,-1,0]),arc(38,.535,.125,[-.15,1,.5],[0,-1,0])];
+// single-arm return: elbow leads, forearm hangs loose under it, hand just clears the water
+const CRAWL=[K(-.29,.115,.475,[-.45,1,.35],[-.55,-.45,.7],[-.4,-.75,-.45]),K(-.02,.145,.555,[-.45,1,.35],[.25,-.45,.85],[-.1,-1,-.1]),K(.23,.145,.525,[-.35,1,.5],[.8,-.35,.5],[-.1,-1,0])];
+const REST=K(.335,.075,.09,[-.12,-.85,.8],[.8,-.03,-.6],[0,-1,0]), RESTVIA=K(.0,.17,.52,[-.3,1,.3],[.3,0,1],[0,-1,0]), RESTUP=K(.36,.12,.27,[0,.4,1],[1,0,-.1],[0,-1,0]);
+
+const two=track([0,.55,.85,1.08,1.32,1.54,1.74,1.95,2.45,2.70,2.93,3.13,3.33,3.52,3.7],[FRONT0,FRONT,ENTRY,CATCH,MID1,MID2,PUSH,BACK,BACK,FLIP,...WING,FRONT0],true);
+const one=track([0,.10,.19,.27,.35,.43,.50,.575,.645,.735,.835,.925,1],[FRONT0,FRONT,ENTRY,CATCH,MID1,MID2,PUSH,BACK,FLIP,...CRAWL,FRONT0],true);
+const READY=K(-.06,.065,.245,[-.7,1,.35],[1,0,-.05],[0,-1,0]);   // hands flat by the chest, ready to stand
+const T2=3.7, C1=3.1, GLIDE=2.4, RESTT=5.6, RIDE=4.8;
+// mode: 0 paddle paddle glide, 1 rest, 2 paddle for a wave
+// For a wave the strokes start easy and build. Table turns loop time into stroke time.
+const PACE=[0];for(let i=1;i<=900;i++){const t=i*.02;PACE.push(PACE[i-1]+.02*(1+.62*ss(4.2,8.2,t)))}
+const paced=t=>{const x=clamp(t/.02,0,899),i=x|0;return mix(PACE[i],PACE[i+1],x-i)};
+const unpace=m=>{let i=0;while(PACE[i]<m)i++;return (i-1+(m-PACE[i-1])/(PACE[i]-PACE[i-1]))*.02};
+const WM={two:3*T2+2.2,one:4*C1}, WH={two:unpace(WM.two),one:unpace(WM.one)};
+
+// Loop: paddle, paddle, glide.   Rest swaps the glide for elbows on the deck.
+function loop(stroke,rest){
+  const tail=rest?RESTT:GLIDE;
+  if(rest===2){const h=WH[stroke],a=h-2.2;return {T:h+RIDE,segs:[['Paddle',0,a],['Dig',a,h],['Glide',h,h+RIDE]],hold:h}}
+  if(stroke==='two'){
+    const h=T2+2.35;                       // moment of the second hold at the back
+    return rest?{T:h+tail,segs:[['Paddle',0,T2],['Paddle',T2,h],['Rest',h,h+tail]],hold:h}
+               :{T:2*T2+tail,segs:[['Paddle',0,T2],['Paddle',T2,T2+1.95],['Glide',T2+1.95,2*T2+tail]],hold:h};
+  }
+  const p=2*C1+.35;
+  return {T:p+tail,segs:[['1',0,p*.25],['2',p*.25,p*.5],['3',p*.5,p*.75],['4',p*.75,p],[rest?'Rest':'Glide',p,p+tail]],hold:p};
+}
+const U0=.10;                              // one hand reaching, the other finishing
+function phase(stroke,rest,t){             // where each arm is in its own stroke
+  const L=loop(stroke,rest);
+  if(rest===2){const M=paced(Math.min(t,L.hold)),ride=t>L.hold;if(stroke==='two'){const u=Math.min(M,WM.two)%T2;return {r:u,l:u,rest:ride?t-L.hold:-1,ride,glide:false}}const x=(M/C1+U0)%1;return {r:x,l:(x+.5)%1,rest:ride?t-L.hold:-1,ride,glide:false}}
+  if(stroke==='two'){
+    let u=t<T2?t:t-T2;
+    if(t>=T2){ if(rest)u=Math.min(u,2.35); else if(u>2.2)u=u<2.2+GLIDE?2.2+.0*u:u-GLIDE; }
+    return {r:u,l:u,rest:rest&&t>L.hold?t-L.hold:-1,glide:t>=T2&&!rest&&t-T2>1.95&&t-T2<2.5+GLIDE};
+  }
+  const p=L.hold,e=.35; let x=clamp(t/p)*p, u;
+  // constant pace with a soft start and a soft stop
+  const v=2/(p-e); u= x<e? v*x*x/(2*e) : x>p-e? 2-v*(p-x)*(p-x)/(2*e) : v*(x-e/2);
+  const m=u+U0; return {r:m%1,l:(m+.5)%1,rest:rest&&t>p?t-p:-1,glide:!rest&&t>p};
+}
+function restTrack(S,E){
+  const side=S[0]<0,ts=[0],vs=[S];
+  if(side){ts.push(.45,.85);vs.push(WING[0],RESTVIA)}else{ts.push(.7);vs.push(RESTUP)}
+  ts.push(1.5,RESTT-1.5);vs.push(REST,REST);
+  if(E[0]<0){ts.push(RESTT-.8);vs.push(RESTVIA)}else{ts.push(RESTT-.65);vs.push(RESTUP)}
+  ts.push(RESTT);vs.push(E);return track(ts,vs);
+}
+function rideTrack(S){return S[0]<0?track([0,.4,.8,1.35,RIDE],[S,WING[0],RESTVIA,READY,READY]):track([0,.6,1.35,RIDE],[S,RESTUP,READY,READY])}
+const key=(st,u)=>st==='two'?two(u):one(u);
+const rt={}; for(const st of['two','one']){const L=loop(st,true),a=phase(st,true,L.hold-1e-6),b=phase(st,true,0);rt[st]={r:restTrack(key(st,a.r),key(st,b.r)),l:restTrack(key(st,a.l),key(st,b.l))};const h=phase(st,2,WH[st]-1e-6);rt[st+2]={r:rideTrack(key(st,h.r)),l:rideTrack(key(st,h.l))}}
+
+// c = {legs 0..1, chin 0..1}
+function arm(st,rest,t,s,c){
+  const ph=phase(st,rest,t);
+  let k=ph.rest>=0?rt[ph.ride?st+2:st][s](ph.rest):key(st,ph[s]);
+  const r=ph.ride?1:ph.rest>=0?bump(.6,1.5,RESTT-1.5,RESTT-.5,ph.rest):0;
+  if(c.legs)k[0]*=1-.13*c.legs*(1-r);
+  if(c.chin){const w=c.chin*(1-r);if(k[1]>0)k[1]=mix(k[1],k[1]*.16-.012,w*ss(0,.06,k[1])); if(k[0]>0)k[0]*=1-.1*w}
+  // the common mistakes, each one a change to the same good stroke
+  if(c.short&&k[0]>-.05)k[0]=mix(k[0],-.05+(k[0]+.05)*.42,c.short);                       // hands go in beside the head
+  if(c.weak){if(k[1]<0)k[1]*=1-.58*c.weak;if(k[0]<0)k[0]*=1-.34*c.weak;k[9]*=1-.72*c.weak;k[10]=mix(k[10],-Math.max(.55,Math.abs(k[10])),c.weak*(k[1]<0?1:0))} // shallow, soft hand, quits early
+  if(c.wide){k[2]+=.27*c.wide;k[0]*=1-.24*c.wide;if(k[1]<0)k[1]*=1-.42*c.wide}            // hands far from the rail
+  if(c.side){k[0]*=1-.10*c.side;if(s==='r'&&k[0]>0)k[0]*=1-.16*c.side}
+  if(c.look){k[0]*=1-.10*c.look;if(s==='r'){if(k[0]>0)k[0]*=1-.34*c.look;if(k[1]<0)k[1]*=1-.35*c.look}}
+  return k;
+}
+function beat(st,rest,t){                  // 0 reach, 1 pull, 2 hold, 3 come back, 4 glide, 5 rest
+  const ph=phase(st,rest,t);
+  if(ph.ride)return 11;
+  if(ph.rest>=0)return ph.rest<.9||ph.rest>RESTT-.9?(st==='two'&&ph.rest<.4?2:5):5;
+  if(ph.glide)return 4;
+  if(st==='two'){const u=ph.r;return u<.7?0:u<1.9?1:u<2.5?2:3}
+  const p=x=>x>.17&&x<.56;return p(ph.r)?6:p(ph.l)?7:0;
+}
+// 0..1 effort envelopes for one arm
+function env(st,rest,t,s){
+  const ph=phase(st,rest,t),u=st==='two'?ph[s]:null,x=ph[s],o={reach:0,p1:0,p2:0,hold:0,rec:0,rest:0};
+  if(ph.ride){o.rest=ss(.7,1.5,ph.rest);o.rec=bump(.05,.35,.7,1.3,ph.rest)*.7;return o}
+  if(ph.rest>=0){o.rest=bump(.8,1.5,RESTT-1.6,RESTT-.9,ph.rest);o.rec=bump(.05,.35,.7,1.3,ph.rest)*.7+bump(RESTT-1.4,RESTT-1,RESTT-.3,RESTT,ph.rest)*.7;return o}
+  if(st==='two'){o.reach=bump(-.1,.25,.65,1,u)+ss(3.4,3.7,u);o.p1=bump(.75,1.08,1.3,1.6,u);o.p2=bump(1.2,1.5,1.72,1.98,u);o.hold=bump(1.75,2,2.4,2.65,u);o.rec=bump(2.4,2.75,3.3,3.68,u)}
+  else{o.reach=bump(-.03,.05,.14,.24,x)+ss(.93,1,x);o.p1=bump(.17,.27,.36,.45,x);o.p2=bump(.32,.42,.5,.57,x);o.hold=bump(.5,.57,.6,.66,x);o.rec=bump(.58,.68,.88,.98,x)}
+  return o;
+}
+// Board speed over one settled loop. Hands push water back, water drags on the board.
+// Real drag law, rounded inputs: good for comparing, not for quoting a speed.
+function glide(st,rest,c,x0){
+  const wv=rest===2;
+  if(wv&&x0===undefined){ // time the wave so the tail lifts before the last stroke
+    let a=-34,b=-6;for(let i=0;i<14;i++){const m=(a+b)/2,g=glide(st,rest,c,m);g.lift>loop(st,rest).hold-2.2?a=m:b=m}return glide(st,rest,c,(a+b)/2)}
+  const T=loop(st,rest).T,N=Math.round(T*60),dt=T/N,H=[];
+  for(const s of['r','l']){const a=[];for(let i=0;i<N;i++){const k=arm(st,rest,i*dt,s,c);a.push([k[0]+.09*k[6],k[1]+.09*k[7],Math.abs(k[9])])}H.push(a)}
+  let U=.62,xc=x0,lift=99;const X=new Float32Array(N+1),f=new Float32Array(N+1),u=new Float32Array(N+1),d=new Float32Array(N+1);
+  const kd=8.5*(1+.22*c.legs+.34*c.back+.10*c.chin+.16*c.wide+.10*c.side+.26*c.look);
+  for(let n=0;n<(wv?1:8);n++)for(let i=0;i<N;i++){
+    let F=0;for(const a of H){const j=wv?Math.min(N-1,i+1):(i+1)%N,v=(a[j][0]-a[i][0])/dt,sub=(1-ss(-.13,.02,a[i][1])),w=-v-U;F+=640*.040*sub*Math.max(.22,a[i][2])*w*Math.abs(w)}
+    u[i]=U;X[i]=xc;f[i]=Math.max(0,F);                    // push from the hands only, before the wave helps
+    if(wv){let g=0;for(const o of[-1.1,-.4,.4,1.1])g+=(hill(o+.05,xc)-hill(o-.05,xc))/.4;F-=80*9.8*g;if(xc>-3.4&&lift>98)lift=i*dt;xc+=(WAVE.c-U)*dt}
+    U=Math.max(.05,U+(F-kd*U*U/(1+.35*Math.max(0,U-1))-1.2*U)/95*dt);
+  }
+  u[N]=wv?U:u[0];X[N]=xc;for(let i=0;i<N;i++)d[i+1]=d[i]+(u[i]+u[i+1])*.5*dt;
+  f[N]=wv?0:f[0];const at=(A,t)=>{const x=clamp(t/T)*N,i=Math.min(N-1,x|0);return mix(A[i],A[i+1],x-i)};
+  return {T,u,d,N,lift,mean:d[N]/T,U:t=>at(u,t),D:t=>at(d,t),X:t=>at(X,t),
+    F:t=>{let a=0;for(let i=-3;i<=3;i++)a+=at(f,wv?t+i*.03:(t+i*.03+T)%T);return a/7}};
+}
+// A soft Waikiki roller: long back, slightly steeper front. Speed is about right for waist-deep to head-deep reef.
+const WAVE={H:.88,c:3.2,f:2.6,b:3.9};
+function hill(x,xc){const d=x-xc,w=d>0?WAVE.f:WAVE.b;return WAVE.H*Math.exp(-d*d/(w*w))}
+// Breathing, matched to the effort: out on the pull, in as the arms come back.
+function breath(st,mode,t){
+  const ph=phase(st,mode,t);let o=0,i=0;
+  if(ph.ride){const g=ph.rest;o=bump(0,.35,.9,1.5,g)+bump(3.0,3.4,3.9,4.5,g)*.7;i=bump(1.7,2.0,2.5,2.9,g)*.8}
+  else if(ph.rest>=0){const g=ph.rest;i=bump(.2,.5,1.0,1.4,g)+bump(3.0,3.3,3.8,4.2,g);o=bump(1.5,1.9,2.5,2.95,g)+bump(4.3,4.6,5.1,5.55,g);i*=.8;o*=.8}
+  else if(st==='two'){const u=ph.r,L=loop(st,mode),g=t-(T2+2.2);if(!mode&&g>0&&g<GLIDE){i=bump(.45,.75,1.0,1.3,g)*.7;o=bump(1.35,1.65,2.0,2.4,g)*.6}
+    else{o=bump(.72,.98,1.75,2.3,u);i=bump(2.5,2.78,3.25,3.65,u)}}
+  else{const x=ph.r,L=loop(st,mode),g=t-L.hold;if(!mode&&g>0){o=bump(.1,.4,.8,1.15,g)*.6;i=bump(1.3,1.6,1.95,2.3,g)*.7}else{o=bump(.16,.25,.42,.58,x);i=bump(.64,.73,.88,.99,x)}}
+  return {in:clamp(i),out:clamp(o)};
+}
+// Which number is being called: 0 for none, else 1..4
+function count(st,mode,t){
+  const ph=phase(st,mode,t),L=loop(st,mode);if(ph.rest>=0)return 0;
+  if(st==='two'){if(!mode&&t>T2+2.5&&t<T2+2.5+GLIDE)return 3;const u=ph.r;return u<.7?1:u<1.9?2:u<2.5?3:4}
+  if(ph.glide||(!mode&&t>L.hold-.05))return 0;const m=(mode===2?paced(t)/C1:(()=>{let n=0;for(const s of L.segs)if(t>=s[1])n++;return (n-1)/2})());return (Math.floor(m*2+1e-6)%4)+1;
+}
+// Chest, neck and head. Degrees, added to the resting posture.
+// 2-hand: chest sinks long into the reach, lifts through the pull, stays tall while the arms swing back round.
+// Single: shoulders roll toward the pulling arm, and the head goes along with it a little.
+const BODY2=track([0,.6,1.0,1.4,1.85,2.45,2.95,3.35,3.7],[[-2.5,1],[-6,3],[-6.5,2],[-1,-2],[5,-4],[6,-1],[5,2],[1,3],[-2.5,1]],true);
+function torso(st,mode,t){
+  const ph=phase(st,mode,t),at=p=>{if(st==='two'){const b=BODY2(p.r);return{arch:b[0],nod:b[1],roll:0,bend:0}}
+    const a=2*Math.PI*(p.r-.36);return{arch:2.2*Math.cos(2*a+2.4),nod:1.8*Math.cos(2*a+.9),roll:Math.cos(a),bend:Math.cos(a+1.9)}};
+  const o=at(ph);
+  if(ph.rest>=0){ // settle, breathe, then gather for the next stroke
+    const g=ph.rest,w=1-ss(0,1.4,g),z=ph.ride?0:ss(RESTT-1.3,RESTT,g),s=ph.ride?null:at(phase(st,mode,0)),br=(1-w)*(1-z)*Math.sin(2*Math.PI*(g-.35)/2.8);
+    for(const k in o)o[k]=o[k]*w+(s?s[k]*z:0);o.arch+=1.6*br;o.nod+=1.4*br;
+  }else{const L=loop(st,mode),g=t-(st==='two'?T2+2.2:L.hold);if(!mode&&g>0&&g<GLIDE){const w=Math.sin(Math.PI*g/GLIDE)**2;o.arch-=3*w;o.nod+=4.5*w}}
+  return o;
+}
+window.PADDLE={torso,clamp,mix,ss,bump,loop,arm,beat,env,glide,phase,breath,count,hill,WAVE,RESTT,RIDE};
+})();

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Surf paddle trainer</title>
+<meta name="claude:search" content="Interactive 3D surfer lying on a longboard, showing how to paddle. Switch between the 2-hand paddle and the single paddle, add water, pause, slow down or speed up, and turn on the working muscles. See common mistakes such as short reach, weak paddle, wide hands and legs up beside good form, rest on the elbows, or paddle for a rolling wave. Optional breathing, water sound and a calm 1 to 4 count. A surf lesson model and paddling technique simulator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#bfe6ea,#04141b);--low:light-dark(#f4f8f2,#0b2f3a);--ink:light-dark(#052c36,#e8fafa);--mute:light-dark(#3f646c,#9cc3c8);--dock:light-dark(#ffffff,#08222b);--well:light-dark(#e3f1f1,#12363f);--hot:light-dark(#e2401f,#ff6a48);--on:light-dark(#05333e,#e8fafa);--onink:light-dark(#ffffff,#05252e);--glass:light-dark(#ffffffa6,#0a2831a6);--solid:light-dark(#fffffff0,#08222bf0);--edge:light-dark(#052c3624,#e8fafa2b);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--lift:0px;--side:0px;--b:calc(var(--sb) + 8px + var(--lift))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:linear-gradient(var(--sky),var(--low) 72%);color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,#strip:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h1,h2,h3,p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;touch-action:none}#view::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 34%,light-dark(#5fb7bb,#062a33) 64%,light-dark(#2f8f98,#031a21));opacity:0;transition:opacity .8s}#view.wet::before{opacity:1}#view canvas{position:relative}#view canvas{display:block}
+#lines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#lines path{stroke:var(--ink);stroke-width:1.2;fill:none;opacity:.42}
+.tag{position:fixed;left:0;top:0;pointer-events:none;font-size:14px;line-height:1.2;font-weight:500;white-space:nowrap;background:var(--glass);color:var(--ink);padding:4px 9px;border-radius:9px;will-change:transform}
+.tag i{display:block;height:3px;margin-top:3px;border-radius:2px;background:var(--hot);transform-origin:left}
+#wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:32px}
+/* one light look for every floating control */
+.ib{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;flex:none;transition:background .18s,color .18s}
+.ib svg,.menu svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
+.ib:active{transform:scale(.94)}
+.ib[aria-pressed=true],.ib[aria-expanded=true],.ib[aria-checked=true]{background:var(--on);color:var(--onink)}
+.menu{position:fixed;z-index:6;background:var(--solid);border:1px solid var(--edge);border-radius:16px;padding:5px;visibility:hidden;pointer-events:none;opacity:0;transform:scale(.6);transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .16s,visibility 0s .22s}
+.menu.open{visibility:visible;pointer-events:auto;opacity:1;transform:none;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .16s}
+.menu.open:is(#pMode,#pErr,#pKey){transition-property:transform,opacity}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 13px 0 11px;border-radius:11px;font-weight:500;font-size:15px;text-align:left;white-space:nowrap}
+.menu button[aria-checked=true],.menu button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+.menu hr{border:0;border-top:1px solid var(--edge);margin:5px 8px}
+</style>
+<h1 class="vh">Surf paddle trainer</h1>
+<div id="view" role="application" aria-label="3D surfer on a longboard. Drag to turn, pinch to zoom, double tap to restore the framing."></div>
+<div id="wait" role="status">Getting the surfer on the board</div>
+<svg id="lines" aria-hidden="true"></svg><div id="tags" aria-hidden="true"></div>
+
+<style>
+#top{position:fixed;z-index:5;top:calc(var(--st) + 6px);left:calc(50% - var(--side)/2);transform:translateX(-50%);transition:left .3s;display:grid;justify-items:center;pointer-events:none}#top>*{pointer-events:auto}
+#bar{display:flex;gap:2px;padding:3px;border-radius:18px;background:var(--glass);border:1px solid var(--edge);transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s}
+#grip{width:72px;height:44px;display:grid;place-items:start center;padding-top:5px;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#grip svg{width:30px;height:18px;padding:2px 7px;border-radius:9px;background:var(--glass);stroke:currentColor;fill:none;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s}
+.shut #bar{transform:translateY(-120%);opacity:0;visibility:hidden;transition:transform .28s cubic-bezier(.4,0,.8,.4),opacity .2s,visibility 0s .28s}
+.shut #grip{transform:translateY(-54px)}.shut #grip svg{transform:rotate(180deg)}
+#needle{transform-origin:12px 16px;transition:transform .25s}
+#hint{position:fixed;z-index:7;top:calc(var(--st) + 62px);left:calc(50% - var(--side)/2);transform:translateX(-50%);background:var(--on);color:var(--onink);font-size:14px;font-weight:500;padding:5px 12px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}#hint.on{opacity:1}
+#pCam,#pSnd,#pSpd{top:calc(var(--st) + 62px);transform-origin:50% -6px}
+#pSpd{display:flex}#pSpd button{width:auto;min-width:46px;justify-content:center;padding:0 9px}
+#pSnd button::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid currentColor;flex:none}#pSnd button[aria-pressed=true]::before{background:var(--hot);box-shadow:inset 0 0 0 3px var(--on)}
+#lung{position:fixed;top:calc(var(--st) + 8px);left:calc(var(--sl) + 8px);width:42px;height:42px;display:grid;place-items:center;font-weight:500;font-size:13px;pointer-events:none}#lung>*{grid-area:1/1}#lungT{position:relative;z-index:1}#lungC{width:42px;height:42px;border-radius:50%;background:var(--glass);border:1px solid var(--edge)}
+@media(max-width:380px){#bar .ib{width:44px}}
+</style>
+<div id="top"><nav id="bar" aria-label="View tools"><button id="bWater" class="ib" aria-label="Water" title="Water" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1"/></svg></button><button id="bMus" class="ib" aria-label="Muscles" title="Muscles" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-6 2-11 6-13l3 2-2 3c5-1 9 2 9 6s-4 5-8 5-8-1-8-3z"/><path d="M9 15c1.500-1.500 3.500-2 5.500-1.500"/></svg></button><button id="bView" class="ib" aria-label="Camera view" title="Camera view" aria-expanded="false" aria-controls="pCam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></button><button id="bSnd" class="ib" aria-label="Sound" title="Sound" aria-expanded="false" aria-controls="pSnd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button><button id="bSlow" class="ib" aria-label="Speed, 1 times" title="Speed, 1 times" aria-expanded="false" aria-controls="pSpd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8.500 8.500 0 1 1 16 0"/><path id="needle" d="M12 16V9.500"/><circle cx="12" cy="16" r="1.300"/></svg></button><button id="bNotes" class="ib" aria-label="Coach notes" title="Coach notes" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.500 9h7M8.500 13h7M8.500 17h4"/></svg></button></nav>
+<button id="grip" aria-expanded="true" aria-controls="bar" aria-label="Hide the tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-6 7 6"/></svg></button></div>
+<div id="hint" role="status"></div>
+<div id="pCam" class="menu" role="group" aria-label="Camera view"><div role="radiogroup" aria-label="Camera view" id="sCam"><button role="radio" class="" aria-checked="true" data-v="front"><span>Front</span></button><button role="radio" class="" aria-checked="false" data-v="side"><span>Side</span></button><button role="radio" class="" aria-checked="false" data-v="over"><span>Top</span></button><button role="radio" class="" aria-checked="false" data-v="head"><span>Head on</span></button><button role="radio" class="" aria-checked="false" data-v="under"><span>Under water</span></button><button role="radio" class="" aria-checked="false" data-v="wave"><span>Wave</span></button></div><hr><button id="bFit">Restore framing</button></div>
+<div id="pSnd" class="menu" role="group" aria-label="Sounds"><button data-k="breath" aria-pressed="false">Breathing</button><button data-k="water" aria-pressed="false">Water</button><button data-k="count" aria-pressed="false">Count 1 to 4</button></div>
+<div id="pSpd" class="menu" role="radiogroup" aria-label="Speed"><button role="radio" class="" aria-checked="false" data-v=".25"><span>¼×</span></button><button role="radio" class="" aria-checked="false" data-v=".5"><span>½×</span></button><button role="radio" class="" aria-checked="true" data-v="1"><span>1×</span></button><button role="radio" class="" aria-checked="false" data-v="1.5"><span>1.5×</span></button><button role="radio" class="" aria-checked="false" data-v="2"><span>2×</span></button></div>
+<div id="lung" hidden aria-hidden="true"><i id="lungC"></i><span id="lungT"></span></div>
+
+<style>
+#rail{position:fixed;z-index:4;right:calc(var(--sr) + 8px + var(--side));bottom:calc(var(--b) + 52px);display:grid;gap:6px;transition:bottom .3s,right .3s}
+#rail .ib{background:var(--glass);border:1px solid var(--edge);font-size:19px;font-weight:600}
+#rail .ib[aria-checked=true],#rail .ib[aria-expanded=true]{background:var(--on)}
+#rail div{display:grid;gap:6px}#play svg{fill:currentColor;stroke:none;width:22px;height:22px}
+#pMode{right:calc(var(--sr) + 60px + var(--side));bottom:calc(var(--b) + 64px);transform-origin:calc(100% + 24px) 22px;transition-property:transform,opacity,visibility,bottom,right}
+#pMode::after{content:"";position:absolute;right:-7px;top:16px;width:12px;height:12px;background:inherit;border:solid var(--edge);border-width:1px 1px 0 0;transform:rotate(45deg)}
+#err{position:fixed;z-index:4;left:calc(var(--sl) + 8px + var(--lx,0px));bottom:calc(var(--b) + 52px + var(--cz,0px));display:flex;align-items:center;gap:9px;height:46px;padding-right:13px;border-radius:23px;background:var(--glass);border:1px solid var(--edge);font-weight:500;font-size:15px;white-space:nowrap;transition:bottom .3s}
+#err b{width:44px;height:44px;border-radius:50%;background:var(--hot);color:var(--dock);display:grid;place-items:center}#err svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2.600;stroke-linecap:round}#err small{font-size:13px;color:var(--mute);font-weight:400}
+#pErr{left:calc(var(--sl) + 8px + var(--lx,0px));bottom:calc(var(--b) + 106px + var(--cz,0px));transform-origin:23px calc(100% + 28px);display:grid;grid-template-columns:1fr 1fr;gap:0 2px;transition-property:transform,opacity,visibility,bottom}
+#pErr::after{content:"";position:absolute;left:17px;bottom:-7px;width:12px;height:12px;background:inherit;border:solid var(--edge);border-width:0 1px 1px 0;transform:rotate(45deg)}
+#pErr button[aria-checked=true]{background:var(--hot);color:var(--dock)}
+#adj{position:fixed;z-index:3;left:calc(var(--sl) + 8px + var(--lx,0px));bottom:calc(var(--b) + 104px + var(--cz,0px));width:min(292px,calc(100vw - 76px - var(--lx,0px)));background:var(--glass);border:1px solid var(--edge);border-radius:15px;padding:8px 11px 9px;font-size:14px;line-height:1.300;transition:bottom .3s}
+#adj p{display:flex;justify-content:space-between;align-items:center;gap:8px}#adj p b{font-weight:600}#adj small{font-size:13px;color:var(--mute);display:block}
+#adj input{height:34px}#adj p b,#scoot{white-space:nowrap}#scoot{height:34px;padding:0 12px;border-radius:10px;border:1.5px solid currentColor;font-weight:500;font-size:14px;position:relative}#scoot::after{content:"";position:absolute;inset:-6px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot);background:none;display:block}
+/* rhythm bar, with the coaching card tucked behind it */
+#rhy{position:fixed;z-index:4;left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px + var(--side));bottom:var(--b);height:46px;display:flex;align-items:center;border-radius:15px;background:var(--glass);border:1px solid var(--edge);transition:bottom .3s,right .3s}
+#rhy .ib{width:44px;height:44px}#rhy .ib svg{width:20px;height:20px}
+#strip{flex:1;align-self:stretch;position:relative;touch-action:none;cursor:ew-resize;border-radius:8px}#strip canvas{position:absolute;inset:0;width:100%;height:100%}
+#cz{position:fixed;z-index:3;left:calc(var(--sl) + 8px + var(--lx,0px));right:calc(var(--sr) + 62px + var(--side));bottom:calc(var(--b) + 42px);height:84px;overflow:hidden;pointer-events:none;display:flex;align-items:flex-end;transition:bottom .3s,right .3s}
+#card{width:100%;max-width:360px;text-align:left;pointer-events:auto;background:var(--solid);border:1px solid var(--edge);border-radius:15px 15px 0 0;padding:8px 13px 13px;transform:translateY(103%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.8,.2,1),visibility 0s .42s;line-height:1.300}
+#card.on{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
+#card strong{display:block;font-size:16px;font-weight:600}#card span{display:block;font-size:14px}#card small{display:block;font-size:13px;color:var(--mute)}
+#pKey{right:calc(var(--sr) + 8px + var(--side));bottom:calc(var(--b) + 54px);width:min(330px,calc(100vw - 16px));padding:13px 15px;font-size:14px;line-height:1.400;transform-origin:calc(100% - 22px) calc(100% + 24px);transition-property:transform,opacity,visibility,bottom,right}
+#pKey h2{font-size:16px;font-weight:600}#ramp{height:10px;border-radius:5px;margin:9px 0 3px}#pKey ul{display:flex;justify-content:space-between;list-style:none;margin:0 0 8px;padding:0;font-size:13px;color:var(--mute)}
+#curve{display:block;width:100%;height:64px;margin:4px 0 2px}#pKey button{border:1px solid var(--edge);justify-content:center;margin-top:9px}
+@media(min-width:760px),(orientation:landscape) and (max-height:520px){
+#rhy,#cz{left:calc(var(--sl) + var(--lw,62px));right:calc(var(--sr) + 62px + var(--side));max-width:620px;margin:0 auto}
+.bad{--lw:200px}.bad.beside{--lw:62px}.beside #errN,.beside #errC{display:none}.beside #err{padding:0 1px 0 0;width:46px}
+#rail{bottom:var(--b)}#pMode{bottom:calc(var(--b) + 12px)}#err{bottom:var(--b)}#pErr{bottom:calc(var(--b) + 54px)}#adj{bottom:calc(var(--b) + 54px)}
+#pKey{right:calc(var(--sr) + 66px + var(--side))}}
+@media(orientation:landscape) and (max-height:520px){.bad{--lw:276px}#adj{width:260px}#adj input{height:30px}#sCam{display:grid;grid-template-columns:1fr 1fr}}
+@media(orientation:landscape) and (max-height:520px) and (max-width:700px){.beside #adj{display:none}}
+/* optional: rhythm bar on the left edge, for comparison */
+.vr{--lx:54px}.vr #rhy{left:calc(var(--sl) + 8px);right:auto;margin:0;width:46px;height:min(46vh,340px);flex-direction:column}.vr #strip{width:100%;align-self:auto;cursor:ns-resize}
+.vr #cz{left:calc(var(--sl) + 8px + var(--lx));bottom:var(--lift);margin:0}.vr #pKey{left:calc(var(--sl) + 62px);right:auto;transform-origin:-24px 100%}
+@media(max-width:759px){.vr #rail{bottom:var(--b)}.vr #pMode{bottom:calc(var(--b) + 12px)}.vr #err{bottom:calc(var(--b) + var(--cz,0px))}.vr #pErr{bottom:calc(var(--b) + 54px + var(--cz,0px))}.vr #adj{bottom:calc(var(--b) + 54px + var(--cz,0px))}}
+</style>
+<div id="cz"><button id="card" aria-live="polite" title="Tap to tuck away"><strong id="cue"></strong><span id="sub"></span><small id="est"></small></button></div>
+<div id="adj" hidden><p><label for="liftR">Feet height</label><b id="liftV">90°</b></p><input id="liftR" type="range" min="0" max="100" value="100" aria-describedby="liftN"><small id="liftN">Higher feet, more rocking</small><p style="margin-top:6px"><span>Body: <b id="posV">too far back</b></span><button id="scoot">Scoot up</button></p></div>
+<button id="err" hidden aria-expanded="false" aria-controls="pErr" aria-label="Choose a mistake"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9M12 18.200v.1"/></svg></b><span id="errN">Legs up</span><small id="errC">1 of 7</small></button>
+<div id="pErr" class="menu" role="radiogroup" aria-label="Which mistake"><button role="radio" class="" aria-checked="true" data-v="legs"><span>Legs up</span></button><button role="radio" class="" aria-checked="false" data-v="short"><span>Short reach</span></button><button role="radio" class="" aria-checked="false" data-v="weak"><span>Weak paddle</span></button><button role="radio" class="" aria-checked="false" data-v="wide"><span>Wide hands</span></button><button role="radio" class="" aria-checked="false" data-v="side"><span>Head turned</span></button><button role="radio" class="" aria-checked="false" data-v="look"><span>Looking back</span></button><button role="radio" class="" aria-checked="false" data-v="chin"><span>Chin down</span></button></div>
+<div id="rail"><button id="bMode" class="ib" aria-label="Technique menu" title="Technique menu" aria-expanded="false" aria-controls="pMode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.1"/></svg></button><button id="play" class="ib" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg></button><div role="radiogroup" aria-label="Paddle" id="sStroke"><button role="radio" class="ib" aria-checked="false" data-v="one" aria-label="Single-arm paddle" title="Single-arm paddle">1</button><button role="radio" class="ib" aria-checked="true" data-v="two" aria-label="2-hand paddle" title="2-hand paddle">2</button></div></div>
+<div id="pMode" class="menu" role="radiogroup" aria-label="Technique"><button role="radio" class="" aria-checked="true" data-v="good"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.800L16 9.500"/></svg><span>Good form</span></button><button role="radio" class="" aria-checked="false" data-v="mist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15.500H3zM12 10v4.500M12 17v.1"/></svg><span>Mistakes</span></button><button role="radio" class="" aria-checked="false" data-v="rest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M4 13.500c3-.5 6-.5 8.500-2.500l3-3M12.500 11l1 3.500h3"/><circle cx="18" cy="6.500" r="1.800"/></svg><span>Rest</span></button><button role="radio" class="" aria-checked="false" data-v="wave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18c5 0 5-12 12-12 4 0 6 3 6 5.500-1.500-1.800-5-1.800-5 1S17.500 18 22 18z"/></svg><span>Wave</span></button></div>
+<div id="rhy" role="group" aria-label="Paddle rhythm"><button id="bCard" class="ib" aria-label="Show or hide the coaching card" title="Show or hide the coaching card" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 3.500V16H4z"/></svg></button><div id="strip" tabindex="0" role="slider" aria-label="Place in the stroke" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas></canvas></div><button id="bKey" class="ib" aria-label="What the colors mean" title="What the colors mean" aria-expanded="false" aria-controls="pKey"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M8 6.500v5M15 12.500v5"/></svg></button></div>
+<div id="pKey" class="menu" role="group" aria-label="What the colors mean"><h2>How hard the hands push</h2><div id="ramp"></div><ul><li>Glide</li><li>Low</li><li>Medium</li><li>Strong</li><li>Peak</li></ul><p id="keyT"></p><canvas id="curve" role="img" aria-label="Board speed through the stroke"></canvas><p style="color:var(--mute)">These are simulation estimates, not measurements of a real surfer. Peak is the hardest push in good form.</p><button id="bSide">Try the bar on the left side</button></div>
+
+<style>
+#sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;height:clamp(180px,calc(100% - 352px),min(46%,420px));background:var(--dock);border-radius:20px 20px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#sheet.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+#grab{padding:10px 8px 8px 16px;touch-action:none;display:flex;gap:6px;align-items:center}#grab .seg{flex:1}
+.seg{display:flex;background:var(--well);border-radius:12px;padding:3px}.seg button{flex:1 1 auto;min-height:44px;border-radius:10px;font-weight:500;font-size:15px;padding:0 4px;white-space:nowrap}.seg button[aria-checked=true]{background:var(--on);color:var(--onink)}
+#scroll{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px calc(24px + var(--sb))}
+#scroll h2{font-size:22px;line-height:1.150;font-weight:500;letter-spacing:-.01em;margin:10px 0 8px}#scroll h3{font-size:16px;font-weight:600;margin:16px 0 2px}#scroll p{max-width:62ch}
+#scroll .row{display:flex;gap:10px;margin-top:18px}#scroll .btn{flex:1;min-height:48px;border-radius:12px;background:var(--well);font-weight:500;padding:0 12px}
+.mus{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:2px 14px;align-items:center;text-align:left;padding:11px 10px;border-radius:12px;margin:0 -10px;width:calc(100% + 20px)}
+.mus b{font-weight:600}.mus span{grid-column:1/-1;color:var(--mute);font-size:15px;line-height:1.350}.mus u{height:8px;border-radius:4px;background:var(--well);overflow:hidden;display:block}.mus u i{display:block;height:100%;background:var(--hot);transform-origin:left;transform:scaleX(0)}
+.mus[aria-pressed=true]{background:var(--well)}.mus[aria-pressed=true] u{background:var(--dock)}
+@media(min-width:760px),(orientation:landscape) and (max-height:520px){#sheet{left:auto;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 10px);top:calc(var(--st) + 10px);height:auto;width:min(360px,42vw);border-radius:20px;transform:translateX(106%)}}
+</style>
+<aside id="sheet" aria-label="Coach notes"><div id="grab"><div class="seg" role="radiogroup" aria-label="Notes section" id="sTab"><button role="radio" aria-checked="true" data-v="coach">Coach</button><button role="radio" aria-checked="false" data-v="mus">Muscles</button><button role="radio" aria-checked="false" data-v="about">About</button></div><button id="bShut" class="ib" aria-label="Close coach notes" title="Close coach notes" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="scroll" tabindex="0"></div></aside>
+
+<script src="three.min.js"></script>
+<script src="body-data.js"></script>
+<script src="logo-data.js"></script>
+<script src="motion.js"></script>
+<script src="content.js"></script>
+<script src="voice-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
