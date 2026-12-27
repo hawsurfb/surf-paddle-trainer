@@ -32,7 +32,7 @@ async def main():
     ok('silent until touched',await S('!s.snd.cx'));t0=await S('S.T');await pg.wait_for_timeout(1500);ok('swims by itself',(await S('S.T'))>t0)
     ok('cards off, code kept',await S("s.CARDS===false&&!document.getElementById('card')"));ok('four buttons on the right',await E("()=>[...rail.querySelectorAll('button')].length")==4);ok('no pause button',await E("()=>!document.getElementById('play')"))
     ok('left tools start folded',await E("()=>document.getElementById('left').classList.contains('shut')&&getComputedStyle(tools).visibility==='hidden'"))
-    await pg.click('#bMore');await pg.wait_for_timeout(400);ok('tools open',await pg.is_visible('#bWater'));ok('water sound runs with no breath parts',await S("!!s.snd.cx&&!s.snd.words&&!s.snd.fo&&!s.snd.hf"))
+    await pg.click('#bMore');await pg.wait_for_timeout(400);ok('tools open',await pg.is_visible('#bWater'));ok('water sound runs with no breath parts',await S("!!s.snd.cx&&!s.snd.words&&!s.snd.fo&&!s.snd.hf&&!s.SP.bub.visible&&s.SP.bub.geometry.attributes.position.count===0"))
     for q in['bWater','bMus']: a=await pg.get_attribute('#'+q,'aria-pressed');await pg.click('#'+q);ok(q+' toggles',await pg.get_attribute('#'+q,'aria-pressed')!=a);await pg.click('#'+q)
     await pg.wait_for_timeout(7600);ok('tools fold away by themselves',await E("()=>document.getElementById('left').classList.contains('shut')"))
     await pg.click('#bMore');await pg.wait_for_timeout(350);await pg.click('#bSet');await pg.wait_for_timeout(7000);ok('but wait while you choose',await E("()=>!document.getElementById('left').classList.contains('shut')&&pSet.classList.contains('open')"));await pg.keyboard.press('Escape')
@@ -54,7 +54,12 @@ async def main():
     await pg.wait_for_timeout(3000);a=await S('S.T');await pg.wait_for_timeout(700);ok('then swims on, words gone',(await S('S.T'))>a and not await E("()=>[...document.querySelectorAll('.tag')].some(e=>e.style.display!=='none')"))
     ok('mistake name shown plainly',await pg.inner_text('#fault')=='Legs up');await E("()=>{liftR.value=0;liftR.dispatchEvent(new Event('input'))}");ok('feet height reads out',await pg.inner_text('#liftV')=='½ inch');await pg.click('#scoot');ok('scoot up',await pg.inner_text('#posV')=='right spot')
     await pg.click('#bMode');await pg.click('#pErr [data-v=good]');ok('back to good form',await S('S.pos')=='good' and not await pg.is_visible('#fault') and not await pg.is_visible('#adj'))
-    for m in['wave','rest','good']: await pg.click('#bMode');await pg.click(f'#pTop [data-v={m}]');ok('technique '+m,await S('S.pos')==m)
+    for m in['bump','wave','rest','good']: await pg.click('#bMode');await pg.click(f'#pTop [data-v={m}]');ok('technique '+m,await S('S.pos')==m)
+    await pg.click('#bMode');await pg.click('#pTop [data-v=bump]');await pg.wait_for_timeout(1500);seen=set();y=[]
+    for i in range(70):
+      await pg.wait_for_timeout(250);w=await E("()=>[...document.querySelectorAll('.tag')].filter(e=>e.style.display!=='none').map(e=>e.textContent).join()");y.append(await S('s.boat.position.y'));seen.add(w)
+      if {'Pull up the face','At the top, pull','Let it run'}<=seen: break
+    ok('small waves: all three cues, board rises and falls',{'Pull up the face','At the top, pull','Let it run'}<=seen and max(y)-min(y)>.08,(seen,round(max(y)-min(y),2)));await pg.click('#bMode');await pg.click('#pTop [data-v=good]')
     await pg.click('#bGear');await pg.click('#gLine');await pg.wait_for_timeout(300);ok('hand lines off',await S('S.lines')==False);await pg.click('#gLine');await pg.wait_for_timeout(300);ok('hand lines on',await S('S.lines')==True);a=await E("()=>document.documentElement.dataset.theme||''");await pg.click('#gDay');ok('night switch',await E("()=>document.documentElement.dataset.theme")!=a);await pg.keyboard.press('Escape')
     if await E("()=>document.getElementById('left').classList.contains('shut')"): await pg.click('#bMore');await pg.wait_for_timeout(350)
     for q in["9'6\"","10'0\"","12'0\"",'NSP',"11'0\""]:

@@ -1,5 +1,19 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 6 (not released)
+**Stroke**
+- The 2-hand loop is now three strokes: one with the feet rising, one with the legs down on the board, and one long one with the shoulders right down, chin near the board, a long hold, then the arms whip around.
+- "Legs down" now really touches the deck. Before, the feet hovered about 4 inches above it.
+
+**Small waves** (new, under Technique)
+- Waves about a foot high. First pull up the face, then wait for the top and pull, then let it run. The board slows going up and speeds up down the back. One-arm: right hand up the face, left hand down the back.
+
+**Diajour**
+- New face, eyes, lashes, brows and lips. Full long hair with a center part, no gaps round the ears. A plumeria.
+
+**Water**
+- No bubbles or swirls, seen or heard. Sound is only hands and arms in the water, and water on the board.
+
 ## 1.3, preview 5 (not released)
 - Water fills the screen from the front, top and under-water cameras. Before, it ended in a dark patch, clearest at night.
 - Night side view: the water fades into deep water instead of a hard black band.

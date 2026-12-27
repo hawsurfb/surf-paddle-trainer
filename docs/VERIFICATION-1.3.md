@@ -1,3 +1,13 @@
+# Version 1.3, preview 6: checks, 2026-12-27
+
+`python3 tools/check.py`: 72 of 72 passed, now including the small waves (all three cues shown, board rises and falls).
+
+- Long stroke: chin about 9 inches lower than on the reach. Whip: hand speed about 3 m/s, against about 1.5 m/s on a normal return. Model values, not measured surfers.
+- Small waves, model speeds: coasting over a wave bottoms out near 0.3 m/s; pulling up the face holds about 0.4; pulling at the top gives the fastest run down the back, about 0.9.
+- Sound recording: no rising bubble notes left; low-pitched washes that follow the hands.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 5: checks, 2026-12-27
 
 `python3 tools/check.py`: 70 of 70 passed. All five cameras and the wave rendered day and night at 393x718, and at night at 1200x640. The owner's phone screenshot (Legs up, menu open, night) recreated at the same size: the menu no longer covers the surfer.
