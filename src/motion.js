@@ -30,10 +30,10 @@ function track(ts,vs,loop){
 const K=(x,y,z,p,f,n)=>[x,y,z,...p,...f,...n];
 const FRONT0=K(.535,.085,.405,[-.1,.9,.7],[1,-.1,.03],[0,-1,0]),
       FRONT =K(.575,.03,.345,[0,.8,.9],[1,-.16,0],[-.1,-1,0]),
-      ENTRY =K(.55,-.04,.34,[0,.7,1],[.93,-.36,0],[-.36,-.93,0]),
-      CATCH =K(.45,-.145,.355,[.1,.6,1],[.45,-.9,0],[-.9,-.45,0]),
-      MID1  =K(.15,-.215,.37,[.05,.55,1],[.1,-1,0],[-1,-.1,0]),
-      MID2  =K(-.15,-.20,.365,[-.1,.6,1],[-.2,-1,0],[-1,.2,0]),
+      ENTRY =K(.505,-.055,.345,[.05,.85,1],[.93,-.36,0],[-.36,-.93,0]),
+      CATCH =K(.36,-.165,.365,[.12,.8,1],[.45,-.9,0],[-.9,-.45,0]),
+      MID1  =K(.10,-.205,.365,[.05,.7,1],[.1,-1,0],[-1,-.1,0]),
+      MID2  =K(-.17,-.185,.36,[-.1,.7,1],[-.2,-1,0],[-1,.2,0]),
       PUSH  =K(-.425,-.085,.335,[-.15,.8,.9],[-.75,-.66,0],[-.66,.75,0]),
       BACK  =K(-.545,.022,.295,[-.2,1,.7],[-1,-.18,.02],[-.18,1,0]),
       FLIP  =K(-.475,.065,.39,[-.25,1,.5],[-.92,-.1,.38],[-.25,-.1,-.95]);
@@ -165,20 +165,21 @@ function count(st,mode,t){
   if(ph.glide||(!mode&&t>L.hold-.05))return 0;const m=(mode===2?paced(t)/C1:(()=>{let n=0;for(const s of L.segs)if(t>=s[1])n++;return (n-1)/2})());return (Math.floor(m*2+1e-6)%4)+1;
 }
 // Chest, neck and head. Degrees, added to the resting posture.
-// 2-hand: a small bounce up through the pull, then the shoulders drop low at the finish. That is where the
-// last bit of length comes from. They stay down through the glide and come up as the arms swing round.
+// 2-hand: the chest is tall while the arms swing round. As the hands go in, the body is thrown forward and down
+// over them and stays low through the pull and the finish, then comes back up on the return.
 // Single: shoulders roll toward the pulling arm, and the head goes along with it a little.
-const BODY2=track([0,.6,1.0,1.35,1.85,2.45,2.95,3.35,3.7],[[-3,0],[-6,1],[-3.5,0],[2.5,-2],[-9,-1.5],[-11,-2],[-3,0],[2.5,1],[-3,0]],true);
+const BODY2=track([0,.35,.72,1.05,1.40,1.90,2.45,2.80,3.20,3.7],[[4.5,-1],[6.5,-2],[3,-1],[-13,3],[-17,4],[-15.5,3],[-14,3],[-5,1],[3,0],[4.5,-1]],true);
 function torso(st,mode,t){
   const ph=phase(st,mode,t),at=p=>{if(st==='two'){const b=BODY2(p.r);return{arch:b[0],nod:b[1],roll:0,bend:0}}
-    const a=2*Math.PI*(p.r-.36);return{arch:2.2*Math.cos(2*a+2.4),nod:1.8*Math.cos(2*a+.9),roll:Math.cos(a),bend:Math.cos(a+1.9)}};
+    const a=2*Math.PI*(p.r-.36);return{arch:-3-6*Math.cos(2*a+.25),nod:1+1.6*Math.cos(2*a+.25),roll:Math.cos(a),bend:Math.cos(a+1.9)}};
   const o=at(ph);
   if(ph.rest>=0){ // settle, breathe, then gather for the next stroke
     const g=ph.rest,w=1-ss(0,1.4,g),z=ph.ride?0:ss(RESTT-1.3,RESTT,g),s=ph.ride?null:at(phase(st,mode,0)),br=(1-w)*(1-z)*Math.sin(2*Math.PI*(g-.35)/2.8);
     for(const k in o)o[k]=o[k]*w+(s?s[k]*z:0);o.arch+=1.6*br;o.nod+=1.4*br;
-  }else{const L=loop(st,mode),g=t-(st==='two'?T2+2.2:L.hold);if(!mode&&g>0&&g<GLIDE){const w=Math.sin(Math.PI*g/GLIDE)**2;o.arch-=1*w;o.nod+=2*w}}
+  }else{const L=loop(st,mode),g=t-(st==='two'?T2+2.2:L.hold);if(!mode&&g>0&&g<GLIDE){const w=Math.sin(Math.PI*g/GLIDE)**2;o.arch+=4*w;o.nod-=1*w}}
   // legs answer the chest: as it drops the feet float up an inch or two, then settle
-  o.feet=st==='two'?clamp((2-o.arch)/13):.35+.30*Math.cos(2*2*Math.PI*(ph.r-.2));if(ph.rest>=0)o.feet*=1-ss(0,1.4,ph.rest)*(ph.ride?1:1-ss(RESTT-1.3,RESTT,ph.rest));
+  o.slide=st==='two'&&ph.rest<0?.028*bump(.62,1.02,1.7,2.6,ph.r):0; // the throw forward over the hands
+  o.feet=st==='two'?clamp((4-o.arch)/20):.35+.30*Math.cos(2*2*Math.PI*(ph.r-.2));if(ph.rest>=0)o.feet*=1-ss(0,1.4,ph.rest)*(ph.ride?1:1-ss(RESTT-1.3,RESTT,ph.rest));
   return o;
 }
 window.PADDLE={torso,clamp,mix,ss,bump,loop,arm,beat,env,glide,phase,breath,count,hill,WAVE,RESTT,RIDE};

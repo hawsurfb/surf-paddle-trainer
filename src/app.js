@@ -1,7 +1,7 @@
 {
 const {clamp,mix,ss}=PADDLE,$=i=>document.getElementById(i),V3=THREE.Vector3,Q4=THREE.Quaternion;
 const root=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S={stroke:'two',pos:'good',err:'legs',lift:1,scoot:false,water:true,board:'',who:'',mus:false,iso:0,view:'front',manual:false,rate:1,play:!calm,t:0,T:0,dist:0,c:{legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},w:1,m:0,wv:0};
+const S={stroke:'two',pos:'good',err:'legs',lift:1,scoot:false,water:true,lines:true,board:'',who:'',mus:false,iso:0,view:'front',manual:false,rate:1,play:!calm,t:0,T:0,dist:0,c:{legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},w:1,m:0,wv:0};
 const store={get(k){try{return localStorage.getItem('spt-'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('spt-'+k,v)}catch(e){}}};
 if(store.get('theme'))root.dataset.theme=store.get('theme');
 const mode=()=>S.pos==='rest'?1:S.pos==='wave'?2:0, wrong=()=>!['good','rest','wave'].includes(S.pos);
@@ -10,7 +10,7 @@ const dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefe
 
 /* ---------- scene ---------- */
 let R;try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}
-catch(e){$('wait').textContent='This browser cannot show 3D graphics right now. Try another browser, or turn on hardware acceleration and reload.';for(const i of['left','rail','cz'])$(i).hidden=true;throw e}
+catch(e){$('wait').textContent='This browser cannot show 3D graphics right now. Try another browser, or turn on hardware acceleration and reload.';for(const i of['left','rail','bGear'])$(i).hidden=true;throw e}
 let sharp=Math.min(devicePixelRatio||1,2);R.setPixelRatio(sharp);R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.9;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,80);
@@ -190,7 +190,7 @@ function pose(t){
   const lg=c.legs,ch=c.chin,rs=e.R.rest*(rest?1:0),sway=S.wob||0,A=x=>x*Math.PI/180;
   const pull=k=>e[k].p1+e[k].p2,bd=PADDLE.torso(S.stroke,rest,t),live=(1-.62*ch)*(1-.5*c.weak)*(1-.35*c.side),roll=A(12.5)*bd.roll*live,bow=A(4.5)*bd.bend*live,lift=bd.arch*live;
   const glance=rest===2?PADDLE.bump(.9,1.5,2.0,2.7,t):0,look=c.look+glance*.75,side=c.side,
-    arch=mix(mix(21+rs*6,2,ch),9,side)-lg*2+lift,neck=mix(mix(47-rs*0,31,ch),22,side)-lift*.35+bd.nod*live,turn=A(-(74*look+66*side)),tw=A(-20*look),hip=HIPX+RX-.36*c.back;
+    arch=mix(mix(21+rs*6,2,ch),9,side)-lg*2+lift,neck=mix(mix(47-rs*0,31,ch),22,side)-lift*.35+bd.nod*live,turn=A(-(74*look+66*side)),tw=A(-20*look),hip=HIPX+RX-.36*c.back+(bd.slide||0);
   // trunk
   P[0].set(hip,0,0);Q[0].copy(Q0).multiply(aq(new V3(0,1,0),roll*.12-sway*.35));
   const bend=[.12,.2,.25,.25,.18];
@@ -204,7 +204,7 @@ function pose(t){
     place(k('ca1'));Q[k('ca1')].copy(kn);place(k('ca2'));Q[k('ca2')].copy(kn);place(k('foot'));Q[k('foot')].copy(kn).multiply(aq(X,A(mix(62,34,lg))))}
   // settle the body onto the deck
   let gap=lowest(touch.torso);gap=Math.min(gap,lowest(touch.legs)+mix(.0,.03,lg));const dy=-gap-.012;for(let i=0;i<NB;i++)P[i].y+=dy;
-  shoulderX=hip-RX+.455;
+  shoulderX=hip-(bd.slide||0)-RX+.455;
   for(const s of'RL'){
     const a=AR[s],k=n=>IX[n+s],K=PADDLE.arm(S.stroke,rest,t,s.toLowerCase(),c),g=x=>new V3(x[0],x[1],x[2]*a.sg);
     const tgt=new V3(shoulderX+K[0]*AS,K[1],K[2]*a.sg),pole=g(K.slice(3,6)),ff=g(K.slice(6,9)),pn=g(K.slice(9,12));
@@ -360,14 +360,14 @@ const KEEP=[[1.68,.07,0],[-1.68,0,0],[.1,0,.33],[.1,0,-.33],[1.1,0,.28],[1.1,0,-
 const KEEPW=[[1.75,.05,0],[1.6,1.15,0],[-1.75,1.35,0],[.4,1.4,.5],[.4,1.4,-.5],[-3.1,1.05,1],[-3.1,1.05,-1],[0,-.1,.5]].map(p=>new V3(...p)),FEET=new V3(-1.0,.82,0);
 const box=e=>({l:e.offsetLeft,t:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight});
 // phones: the muscle list stands in the free water at the lower left. Wider screens: a column beside the surfer.
-function listTop(min){let b=box($('cz')).b-104;if(!$('adj').hidden)b=Math.min(b,box($('adj')).t);return Math.max(min,b-(S.iso?1:5)*39-8)}
+function listTop(min){let b=VH-parseFloat(getComputedStyle($('left')).bottom);if(!$('adj').hidden)b=Math.min(b,box($('adj')).t);return Math.max(min,b-(S.iso?1:5)*39-8)}
 function rooms(){ // free rectangles around the controls that are showing
   const seen=i=>{const e=$(i);return e&&!e.hidden&&(!e.classList.contains('menu')||e.classList.contains('open'))},T=$('wm').offsetTop+22;let Rr=VW;
   const sheet=$('sheet').classList.contains('open');if(sheet&&wide)Rr=VW-$('sheet').offsetWidth-14;
   const low=[];
-  for(const i of['rail','left','cz','adj','pMode','pErr','pSet'])if(seen(i)){const q=box($(i));if(i==='cz')q.t=q.b-100;low.push(q)}
+  for(const i of['rail','left','adj','pMode','pSet'])if(seen(i)){const q=box($(i));low.push(q)}
   if(sheet&&!wide)low.push({l:0,r:VW,t:VH-$('sheet').offsetHeight,b:VH});
-  if(S.mus)low.push({l:0,r:190,t:listTop(T),b:VH});
+  if(S.mus&&!wrong())low.push({l:0,r:190,t:listTop(T),b:VH});
   const mid=Rr/2,out=[],add=(l,t,r,b)=>out.push({l:l+8,t:t+6,w:r-l-16,h:b-t-12});
   const wideOnes=low.filter(b=>b.l<mid*.8&&b.r>mid*1.2),L=low.filter(b=>!wideOnes.includes(b)&&b.r<=mid*1.2),Q=low.filter(b=>!wideOnes.includes(b)&&!L.includes(b)),top=a=>a.length?Math.min(...a.map(b=>b.t)):VH;
   const lx=L.length?Math.max(...L.map(b=>b.r)):0,rx=Q.length?Math.min(...Q.map(b=>b.l)):Rr;
@@ -383,7 +383,7 @@ function frameNow(){
   const rcs=rooms(),big=rcs.reduce((a,b)=>b.w*b.h>a.w*a.h?b:a),c={x:big.l+big.w/2,y:big.t+big.h/2};
   if(S.manual){if(rcWas){goal.ox-=c.x-rcWas.x;goal.oy-=c.y-rcWas.y}} // keep the person's own angle and zoom, just slide clear of the controls
   else{const o=views[S.view];if(S.view==='over'){goal.th=wide?0:Math.PI*1.5;goal.ph=.001}else{const d=new V3(...(!wide&&o.p||o.d)).normalize();goal.ph=Math.acos(clamp(d.y,-1,1));goal.th=Math.atan2(d.x,d.z)}
-    KEEP[0].x=NOSE;KEEP[1].x=NOSE-LEN;KEEP[8].x=NOSE-LEN+.2;KEEPW[0].x=NOSE+.07;const pts=S.pos==='wave'?KEEPW:S.pos==='legs'?[...KEEP,FEET]:KEEP,b=fit(goal.th,goal.ph,pts,rcs);if(b){Object.assign(goal,b);goal.r*=(S.pos==='wave'?1.04:1.13)*(openMenu?1.3:wrong()?1.12:1)} // a little zoomed out, and further back whenever there are choices to read
+    KEEP[0].x=NOSE;KEEP[1].x=NOSE-LEN;KEEP[8].x=NOSE-LEN+.2;KEEPW[0].x=NOSE+.07;const pts=S.pos==='wave'?KEEPW:S.pos==='legs'?[...KEEP,FEET]:KEEP,b=fit(goal.th,goal.ph,pts,rcs);if(b){Object.assign(goal,b);goal.r*=(S.pos==='wave'?1.04:1.13)*(openMenu?1.1:wrong()?1.06:1)} // a little zoomed out, and further back whenever there are choices to read
     while(goal.th-orb.th>Math.PI)goal.th-=2*Math.PI;while(goal.th-orb.th<-Math.PI)goal.th+=2*Math.PI}
   rcWas=c;slotKey='';dirty=true;
 }
@@ -391,7 +391,7 @@ document.addEventListener('transitionend',e=>{if(/^(rail|rhy|sheet|err|adj|cz)$/
 const reframe=()=>{frameNow();clearTimeout(reframe.t);reframe.t=setTimeout(frameNow,340)};
 function goView(v,quiet){S.view=v;S.manual=false;frameNow();setCam();if(!quiet)hint(views[v].n+' view')}
 function aim(){const s=Math.sin(orb.ph);cam.position.set(HOME.x+orb.r*s*Math.sin(orb.th),HOME.y+orb.r*Math.cos(orb.ph),HOME.z+orb.r*s*Math.cos(orb.th));cam.up.set(0,1,0);cam.lookAt(HOME);cam.setViewOffset(VW,VH,orb.ox,orb.oy,VW,VH);cam.updateMatrixWorld()}
-function size(snap){VW=innerWidth;VH=innerHeight;wide=matchMedia('(min-width:760px),(orientation:landscape) and (max-height:520px)').matches;R.setSize(VW,VH);cam.aspect=VW/VH;layout();if(snap)Object.assign(orb,goal);dirty=true}
+function size(snap){VW=innerWidth;VH=innerHeight;wide=matchMedia('(min-width:760px),(min-width:600px) and (orientation:landscape) and (max-height:520px)').matches;R.setSize(VW,VH);cam.aspect=VW/VH;layout();if(snap)Object.assign(orb,goal);dirty=true}
 // Slow phones: trade a little sharpness for smooth motion, never the other way round mid-lesson
 let pf={n:0,t:0,last:0};function pace(now){const d=now-pf.last;pf.last=now;if(!S.play||d>400||d<=0)return;pf.t+=d;if(++pf.n<50)return;const ms=pf.t/pf.n;pf.n=pf.t=0;if(ms>30&&sharp>1){sharp=Math.max(1,sharp*.8);R.setPixelRatio(sharp);R.setSize(VW,VH);dirty=true}}
 { // drag to turn, pinch or wheel to zoom, double tap to restore
@@ -428,8 +428,8 @@ function labels(){
   const k=1-Math.exp(-(S.dt||.016)*5),want=[],C=calmLabels;let mv=false;C.hy+=(boat.position.y-C.hy)*(1-Math.exp(-(S.dt||.016)*2.5));
   const topY=box($('wm')).b+34,step=VH<520?35:39;
   const listY=S.mus?listTop(topY):topY;
-  if(S.play&&!S.mus&&!drag){} // words wait for a pause
-  else if(S.mus){
+  if(S.play&&!S.mus&&!held()||!S.play&&!S.mus&&!wrong()){} // words show only in a message moment
+  else if(S.mus&&!held()){
     if(cam.position.z>.35)C.side='R';else if(cam.position.z<-.35)C.side='L';const o=C.side==='R'?0:1,ids=S.iso?[S.iso]:C.rank[C.side],key=C.side+ids+S.view+S.manual+VW+VH+S.pos;
     if(slotKey!==key){slotKey=key;C.order=[...ids].sort((a,b)=>at(a,o)[1]-at(b,o)[1])}
     C.order.forEach((id,i)=>{const m=COPY.mus.find(x=>x[0]===id);want.push({s:m[4]||m[1],x:66,y:listY+i*step,fix:true,a:act[id*2+o]})});
@@ -453,7 +453,19 @@ function labels(){
 /* ---------- colors ---------- */
 const css=n=>{const e=document.createElement('i');e.style.color=`var(--${n})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};let pal={};
 
-/* ---------- coaching cards ----------
+/* ---------- message moments ----------
+   Pick a mistake and he swims quickly to the moment where it shows, stops while the words are up, then goes on. */
+const HOLD={at:-1,until:0,after:0},KEY={two:{legs:-1,short:.95,weak:1.35,wide:1.3,side:.5,look:.5,chin:3.1},one:{legs:-1,short:.45,weak:.95,wide:.95,side:.35,look:.35,chin:1.9}};
+const held=()=>performance.now()<HOLD.until;
+function say(ms){HOLD.ms=ms||3200;const k=wrong()?KEY[S.stroke][S.pos]:-2;HOLD.until=0;if(k===-2){HOLD.at=-1;HOLD.after=0;return}HOLD.after=performance.now()+(k<0?750:450);HOLD.at=k}
+function holdTick(now,dt){ // returns how fast time runs
+  if(now<HOLD.until)return 0;if(!HOLD.after)return 1;if(now<HOLD.after)return HOLD.at<0?1:3.2;
+  if(HOLD.at<0||(S.t<=HOLD.at&&S.t+dt*4>=HOLD.at)){HOLD.after=0;HOLD.until=now+HOLD.ms;slotKey='';dirty=true;return 0}return 4}
+
+/* ---------- coaching cards ---------- */
+// The slide-up cards are switched off at the owner's request, not deleted. Set to true to bring them back.
+const CARDS=false;
+/* ----------
    Each card slides in with its part of the stroke, then leaves while the arms work. At full speed only the
    moments long enough to read get one. Slowed down, every part does. Paused, the card for that moment stays. */
 let cueK='';const card={until:0,off:false,on:false};
@@ -465,7 +477,7 @@ function moment(){const m=mode(),t=S.t,slow=S.rate<=.5;
   if(S.stroke==='two'){const u=PADDLE.phase('two',m,t).r;if(!slow){if(b===3&&u>3.0||b===0){b=0;show=true}else show=b===2||b===4}}
   else if(!slow){show=b===4;if(b!==4&&t<.9){b=0;show=true}}
   return[COPY.cues[S.stroke][b]||COPY.cues.two[b],show]}
-function cardTick(){const now=performance.now();let c,on;
+function cardTick(){if(!CARDS)return false;const now=performance.now();let c,on;
   if(wrong()){c=S.pos==='legs'&&S.scoot?COPY.wrong.scoot:COPY.wrong[S.pos];on=!S.play||now<card.until}else{const q=moment();c=q[0];on=!S.play||q[1]}
   on=on&&!openMenu;if(card.off){if(S.play&&!on)card.off=false;on=false}
   const k=c[0]+(wrong()?G.loss:'');if(on&&k!==cueK){cueK=k;$('cue').textContent=c[0];$('sub').textContent=c[1];$('est').textContent=wrong()?`About ${G.loss}% slower, estimated`:''}
@@ -475,23 +487,32 @@ function cardTick(){const now=performance.now();let c,on;
 const snd={cx:null,last:0,n:0,t:0};
 function startSound(){
   if(snd.cx){snd.cx.resume();return}
-  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor();snd.cx=C;out.gain.value=.9;out.connect(comp).connect(C.destination);C.resume();
-  const len=C.sampleRate*4,buf=C.createBuffer(1,len,C.sampleRate),d=buf.getChannelData(0);let p=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;p=.55*p+.45*w;d[i]=p*1.3}
-  const src=C.createBufferSource();src.buffer=buf;src.loop=true;src.start();
-  const G0=(v,to)=>{const g=C.createGain();g.gain.value=v;g.connect(to);return g},F=(type,f,q,to)=>{const b=C.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.connect(to);src.connect(b);return b};
-  snd.hand={r:G0(0,out),l:G0(0,out)};snd.hf={r:F('lowpass',700,.8,snd.hand.r),l:F('lowpass',700,.8,snd.hand.l)};
-  snd.hull=G0(0,out);F('bandpass',1500,.7,G0(.5,snd.hull));F('bandpass',420,.8,G0(.8,snd.hull));snd.wave=G0(0,out);F('lowpass',260,.5,G0(1.6,snd.wave));F('bandpass',2600,.5,G0(.22,snd.wave));
+  // Everything here is made of small bubbles and short splashes. No long swells of air noise: those read as breathing.
+  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor(),sr=C.sampleRate;snd.cx=C;out.gain.value=.9;out.connect(comp).connect(C.destination);C.resume();
+  const rn=(a,b)=>a+(b-a)*Math.random();
+  // one bubble is a tiny ringing note that rises as it reaches the surface
+  const drop=(d,at,f,amp)=>{const tau=rn(7,16)/f,n=Math.min(sr*.16,tau*6*sr)|0,rise=rn(.5,3.5);let ph=0,i0=at*sr|0;for(let i=0;i<n;i++){const x=i/sr;ph+=2*Math.PI*f*(1+rise*x*4)/sr;d[(i0+i)%d.length]+=amp*Math.sin(ph)*Math.exp(-x/tau)*Math.min(1,i/(sr*.0012))}};
+  const make=(sec,fill)=>{const b=C.createBuffer(1,sec*sr|0,sr),d=b.getChannelData(0);fill(d,sec);let p=0;for(const x of d)p=Math.max(p,Math.abs(x));for(let i=0;i<d.length;i++)d[i]/=p||1;return b};
+  const lo=(a,b)=>a*Math.pow(b/a,Math.random());
+  const gurgle=make(4.3,(d,s)=>{for(let k=0;k<s*9;k++){const a=rn(0,s),n=rn(2,7);for(let i=0;i<n;i++)drop(d,a+rn(0,.07),lo(240,1250),rn(.25,1)**1.6)}}); // clumps of glugs with gaps between them
+  const trickle=make(6.7,(d,s)=>{for(let i=0;i<s*46;i++)drop(d,rn(0,s),lo(700,3400),rn(.1,.8)**2)});
+  const laps=make(11.3,(d,s)=>{for(let k=0;k<13;k++){const a=rn(0,s),n=rn(14,34);for(let i=0;i<n;i++)drop(d,a+rn(0,.30)*rn(.3,1),lo(230,1250),rn(.2,1)**2)}});
+  const loop=(b,g)=>{const q=C.createBufferSource();q.buffer=b;q.loop=true;q.connect(g);q.start(0,Math.random()*b.duration);return q},G0=v=>{const g=C.createGain();g.gain.value=v;return g},side=x=>{if(!C.createStereoPanner)return out;const p=C.createStereoPanner();p.pan.value=x;p.connect(out);return p};
+  snd.hand={};snd.hq={};for(const[s,x]of[['r',.35],['l',-.35]]){const g=G0(0);g.connect(side(x));snd.hand[s]=g;snd.hq[s]=loop(gurgle,g)}
+  snd.hull=G0(0);snd.hull.connect(out);loop(trickle,snd.hull);snd.laps=G0(0);snd.laps.connect(out);loop(laps,snd.laps);snd.wave=G0(0);snd.wave.connect(out);loop(gurgle,snd.wave).playbackRate.value=.55;
+  // splashes: a very short burst with bubbles in its tail
+  snd.splash=[0,1,2,3].map(()=>make(.55,d=>{let h=0,z=0;for(let i=0;i<sr*.12;i++){const w=Math.random()*2-1;h=w-z;z=w;d[i]+=(.35*h+.4*w)*Math.exp(-i/(sr*.017))*Math.min(1,i/(sr*.002))}for(let i=0;i<26;i++)drop(d,.01+.34*Math.random()**1.6,lo(300,1500),rn(.2,.75))}));
   snd.main=out;
 }
-function plop(f0,f1,len,vol){const C=snd.cx,o=C.createOscillator(),g=C.createGain(),t=C.currentTime;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0006,t+len);o.connect(g).connect(snd.main);o.start(t);o.stop(t+len+.02)}
+function splash(vol,rate,pan){const C=snd.cx,b=C.createBufferSource(),g=C.createGain();b.buffer=snd.splash[Math.random()*4|0];b.playbackRate.value=rate*(.92+.16*Math.random());g.gain.value=vol;b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start()}
+function plop(f0,f1,len,vol){const C=snd.cx,o=C.createOscillator(),g=C.createGain(),t=C.currentTime;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0006,t+len);o.connect(g).connect(snd.main);o.start(t);o.stop(t+len+.02)}
 function sound(dt){
-  if(!snd.cx)return;const C=snd.cx,t=C.currentTime,live=S.play&&!drag&&!document.hidden,m=mode(),set=(g,v,k)=>g.gain.setTargetAtTime(v,t,k||.05);
-  const W=live?S.w*.7:0,u=G.U(S.t);
-  for(const s of['r','l']){const d=.03,k=PADDLE.arm(S.stroke,m,Math.min(S.t,G.T-.04),s,S.c),q=PADDLE.arm(S.stroke,m,Math.min(S.t+d,G.T-.01),s,S.c),v=Math.hypot(q[0]-k[0],q[1]-k[1])/d*S.rate,sub=clamp(-k[1]/.12+.25);set(snd.hand[s],W*sub*clamp(v/1.6,0,1.3)*.20,.05);snd.hf[s].frequency.setTargetAtTime(330+520*clamp(v/1.6),t,.07)}
-  set(snd.hull,W*(.018+.030*clamp(u/.8,0,2.6))*(1+.4*Math.sin(t*1.9)+.25*Math.sin(t*5.3)),.12);
-  set(snd.wave,W*(m===2?.42*Math.exp(-Math.pow((G.X(S.t)+2)/7,2)):.03),.25);
-  if(W>.5&&S.t>snd.t&&S.t-snd.t<.3)for(const e of ev)if(e.t>snd.t&&e.t<=S.t){plop(e.w>.9?330:620,e.w>.9?120:880,.10,.05);if(e.w<.9)for(let i=0;i<3;i++)setTimeout(()=>snd.cx&&plop(900+Math.random()*900,1500+Math.random()*900,.05,.014),60+i*90+Math.random()*50)}
-  if(W>.5&&Math.random()<dt*(1.2+3.2*clamp(u,0,3)))plop(420+Math.random()*500,700+Math.random()*900,.03+Math.random()*.05,.006+Math.random()*.012);
+  if(!snd.cx)return;const C=snd.cx,t=C.currentTime,live=S.play&&!held()&&!document.hidden,m=mode(),set=(g,v,k)=>g.gain.setTargetAtTime(v,t,k||.05),u=G.U(S.t);
+  const W=(document.hidden||!S.play?0:S.w),M=live?W:0;
+  // the harder a hand pushes the water back, the louder and quicker it gurgles
+  for(const s of['r','l']){const d=.03,k=PADDLE.arm(S.stroke,m,Math.min(S.t,G.T-.04),s,S.c),q=PADDLE.arm(S.stroke,m,Math.min(S.t+d,G.T-.01),s,S.c),w=Math.max(0,-(q[0]-k[0])/d-u*.35),sub=PADDLE.ss(-.01,-.10,k[1]),f=clamp(w*w*sub*Math.max(.25,Math.abs(k[9]))*.75);set(snd.hand[s],M*f*.30,.045);snd.hq[s].playbackRate.setTargetAtTime((.72+.5*clamp(w/1.6))*Math.pow(S.rate,.35),t,.06)}
+  set(snd.hull,W*(live?.030+.045*clamp(u/.9,0,2.2):.025),.2);set(snd.laps,W*.085,.3);set(snd.wave,W*(m===2?.30*Math.exp(-Math.pow((G.X(S.t)+2)/6,2)):0),.25);
+  if(M>.5&&S.t>snd.t&&S.t-snd.t<.3)for(const e of ev)if(e.t>snd.t&&e.t<=S.t){const p=Math.sign(e.z)*.35;if(e.w>.9)splash(.15,.85,p);else{splash(.075,1.2,p);for(let i=0;i<6;i++)setTimeout(()=>snd.cx&&S.play&&plop(800+Math.random()*1300,1500+Math.random()*1500,.04,.012),70+i*105+Math.random()*80)}}
   snd.t=S.t;
 }
 
@@ -507,9 +528,9 @@ function draw(){
   const xc=rest===2?G.X(S.t):-40,sw=S.w,h=(x,z)=>(hgt(x,z,T,S.dist)+S.wv*swell(x,z,xc))*sw;let hy=(h(.8,0)+h(0,0)+h(-.8,0))/3,pi=(h(1,0)-h(-1,0))/2*.8;
   if(S.wv>.5){pi=(h(1.35,0)-h(-1.35,0))/2.7;hy=mix(hy,Math.max(hy,(h(1.35,0)+h(-1.35,0))/2,h(1.6,0)-pi*1.6),.6)}
   const ro=(h(0,.28)-h(0,-.28))/.56*.6;
-  boat.position.set(0,hy,0);boat.rotation.set(-(ro)+un*1.5*A+wob*3.4*A+bal*.6*A-S.c.look*4.2*A+S.c.side*2.4*A,-un*(.7+3.6*S.c.wide)*A+wob*.9*A+S.c.look*5.5*A-S.c.side*3.5*A,pi+(S.c.back*2.7-S.c.chin*.9-lg*.25)*A+(S.stroke==='two'?(r.p1-r.rec*.4)*.25*A:0),'YZX');
+  boat.position.set(0,hy,0);boat.rotation.set(-(ro)+un*1.5*A+wob*3.4*A+bal*.6*A-S.c.look*4.2*A+S.c.side*2.4*A,-un*(.7+3.6*S.c.wide)*A+wob*.9*A+S.c.look*5.5*A-S.c.side*3.5*A,pi+(S.c.back*2.7-S.c.chin*.9-lg*.25)*A+(S.stroke==='two'?(r.p1-r.rec*.4)*.7*A:0),'YZX');
   WU.uWv.value=WU.uBig.value=S.wv;WU.uXc.value=xc;WU.uT.value=T;WU.uS.value=S.dist;WU.uV.value=clamp(G.U(S.t)/.62,0,1.35);WU.uA.value=sw;WU.uNight.value=pal.night;WU.uSee.value=S.m;WU.uFar.value=clamp(cam.position.z*1.2,-1,1);WU.uHull.value.set(NOSE-LEN/2,LEN/2-.02,at(LEN*.45,1)*.965);wetLook(sw);sprayNow(sw);WU.uTop.value=ss(.25,.45,cam.position.y/orb.r); // looked at from above, the near edge of the water melts away; from the side it stays a clear cut
-  sea.visible=sw>.01;surf.material.visible=sw>.01;sand.material.opacity=sw*(1-S.wv);sand.visible=cam.position.y>-DEEP&&S.wv<.98;skirt.visible=S.wv<.5;trail.visible=S.wv<.5&&wrong();pad.visible=sw<.99&&sand.visible;pad.material.opacity=.17*(1-sw);level.material.opacity=.4*(1-sw);level.visible=sw<.98;
+  sea.visible=sw>.01;surf.material.visible=sw>.01;sand.material.opacity=sw*(1-S.wv);sand.visible=cam.position.y>-DEEP&&S.wv<.98;skirt.visible=S.wv<.5;trail.visible=S.wv<.5&&S.lines&&S.m<.5;pad.visible=sw<.99&&sand.visible;pad.material.opacity=.17*(1-sw);level.material.opacity=.4*(1-sw);level.visible=sw<.98;
   if(sw>.01){let i=0;WU.uN.value=0;const E=ev.map(e=>{let a=S.t-e.t;if(a<0)a+=G.T;return{e,a}}).sort((a,b)=>a.a-b.a);for(;i<8;i++){const o=E[i],u=WU.uE.value[i];if(o&&o.a<3.2){WU.uN.value=i+1;let d=G.D(S.t)-G.D(o.e.t);if(S.t<o.e.t)d+=G.d[G.N];u.set(o.e.x-d,o.e.z,o.a,o.e.w)}else u.set(0,0,-1,0)}
     ['R','L'].forEach((s,j)=>{const p=boat.localToWorld(hands[s].clone()),e=j?l:r;WU.uH.value[j].set(p.x-.05,p.z,clamp(1-Math.abs(p.y+.02)/.11)*clamp(e.p1+e.p2+(S.c.chin*e.rec)+.12),0)})}
   boardMat.opacity=mix(1,cam.position.y<0?.3:.62,S.m);U.uM.value=S.m;U.uIso.value=S.iso;for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who&&S.m<.4;trailMat.opacity=mix(.9,.35,Math.max(S.m,sw*(wrong()?0:.55)));guideMat.opacity=S.m>.5?.3:.75;R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
@@ -522,7 +543,7 @@ function frame(now){
   const to=target();for(const k in to)g(c,k,to[k],5);g(S,'wv',S.pos==='wave'?1:0,6);g(S,'w',S.water?1:0,4);g(S,'m',S.mus?1:0,7);
   for(const k of['th','ph','r'])g(orb,k,goal[k],6);for(const k of['ox','oy'])if(Math.abs(orb[k]-goal[k])>.3){orb[k]+=(goal[k]-orb[k])*(1-Math.exp(-dt*7));mv=true}
   if(cardTick())mv=true;pace(now);
-  if(S.play&&!drag){advance(dt*S.rate);mv=true}
+  if(S.play&&!drag){const q=holdTick(now,dt);if(q){advance(dt*(q===1?S.rate:q));mv=true}else if(HOLD.until)mv=true}
   S.dt=dt;sound(dt);if(mv||dirty||calmLabels.moving){dirty=false;draw()}
 }
 
@@ -530,11 +551,11 @@ function frame(now){
 let drag=false,openMenu=null,hintT;
 const getSide=()=>wide&&$('sheet').classList.contains('open')?$('sheet').offsetWidth+12:0;
 function hint(s){const h=$('hint');h.textContent=s;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),1500)}
-const OWNER={pSet:'bSet',pMode:'bMode',pErr:'err'};
+const OWNER={pSet:'bSet',pMode:'bMode',pGear:'bGear'};
 // one menu at a time; each opens from its own button and closes back into it
 function menu(id,back){if(openMenu===id&&id)id=null;const was=openMenu;openMenu=id;for(const k in OWNER){$(k).classList.toggle('open',k===id);$(OWNER[k]).setAttribute('aria-expanded',k===id)}
   if(id){const e=$(id);(e.querySelector('[aria-checked=true]')||e.querySelector('button')).focus({preventScroll:true})}
-  if(back&&was)$(OWNER[was]).focus({preventScroll:true});if(was!==id){S.manual=false;layout();slotKey=''}}
+  if(id==='pMode'){faults(wrong());if(innerWidth<600&&!$('left').classList.contains('shut'))tools(false)}poke();if(back&&was)$(OWNER[was]).focus({preventScroll:true});if(was!==id){S.manual=false;layout();slotKey=''}}
 for(const k in OWNER)$(OWNER[k]).addEventListener('click',()=>menu(k));
 document.addEventListener('pointerdown',e=>{if(openMenu&&!e.target.closest('.menu')&&!e.target.closest('#'+OWNER[openMenu]))menu(null)},true);
 const seg=(id,cur,fn)=>{const el=$(id),bs=[...el.querySelectorAll('[role=radio]')],set=v=>bs.forEach((b,i)=>{const on=b.dataset.v===v;b.setAttribute('aria-checked',on);b.tabIndex=on||(!bs.some(x=>x.dataset.v===v)&&!i)?0:-1});set(cur);
@@ -543,36 +564,45 @@ const seg=(id,cur,fn)=>{const el=$(id),bs=[...el.querySelectorAll('[role=radio]'
 // layout: which contextual pieces show, then re-frame the surfer around them
 function layout(){
   const sh=$('sheet').classList.contains('open');root.style.setProperty('--lift',sh&&!wide?$('sheet').offsetHeight+'px':'0px');root.style.setProperty('--side',getSide()+'px');
-  $('cz').hidden=sh;
-  root.classList.toggle('bad',wrong()||S.pos==='legs');root.classList.toggle('beside',sh&&wide);$('err').hidden=!wrong();$('adj').hidden=S.pos!=='legs'||!!openMenu;reframe()}
-function go(p){const was=S.pos;S.pos=p;cueK='';if(wrong()){S.err=p;const bs=[...$('pErr').children],i=bs.findIndex(b=>b.dataset.v===p);$('errN').textContent=bs[i].textContent;$('err').setAttribute('aria-label','Choose a mistake, now '+bs[i].textContent)}
+  root.classList.toggle('bad',wrong()||S.pos==='legs');root.classList.toggle('beside',sh&&wide);$('fault').hidden=!wrong();$('bMode').classList.toggle('lit',S.pos!=='good');$('adj').hidden=S.pos!=='legs'||!!openMenu;reframe()}
+function go(p){const was=S.pos;S.pos=p;cueK='';if(wrong()){S.err=p;$('fault').textContent=NAMES[p]}setMode(wrong()?'mist':p);setErr(wrong()?p:'');
   if(p==='wave'&&!S.water){S.water=true;$('bWater').setAttribute('aria-pressed',true)}if(p==='wave')S.t=0;
   plan();if(p==='wave'){S.manual=false;S.view='wave';setCam()}else if(was==='wave'&&S.view==='wave'&&!S.manual){S.view='front';setCam()}
-  layout();sheet();adjust();pokeCard()}
-seg('sStroke','two',v=>{S.stroke=v;plan();sheet();pokeCard()});
-const setMode=seg('pMode','good',(v,e)=>{go(v==='mist'?S.err:v);if(!e.key){if(v==='mist'){openMenu=null;$('pMode').classList.remove('open');$('bMode').setAttribute('aria-expanded',false);menu('pErr')}else menu(null,true)}});
-seg('pErr','legs',(v,e)=>{go(v);if(!e.key)menu(null,true)});
+  layout();sheet();adjust();pokeCard();say()}
+const NAMES={legs:'Legs up',short:'Short reach',weak:'Weak paddle',wide:'Wide hands',side:'Head turned',look:'Looking back',chin:'Chin down'};
+// one button shows the other way to paddle
+$('bArm').addEventListener('click',()=>{S.stroke=S.stroke==='two'?'one':'two';const o=S.stroke==='two';$('bArm').textContent=o?'1':'2';const n=o?'Switch to one-arm paddle':'Switch to 2-hand paddle';$('bArm').setAttribute('aria-label',n);$('bArm').title=n;plan();sheet();say();hint(o?'2-hand paddle':'One-arm paddle')});
+// the same menu turns over to show the mistakes, so nothing jumps to another part of the screen
+const faults=on=>{$('pTop').hidden=on;$('pErr').hidden=!on;$('pMode').classList.toggle('f',on);layoutSoon()};
+const setMode=seg('pTop','good',(v,e)=>{if(v==='mist'){faults(true);if(!e.key)$('pErr').querySelector('button').focus({preventScroll:true});return}go(v);if(!e.key)menu(null,true)});
+const setErr=seg('pErr','',(v,e)=>{if(v==='good'){go('good');menu(null,true);return}go(v);if(!e.key)menu(null,true)});
+const layoutSoon=()=>{slotKey='';reframe()};
 // camera and speed: tap to step through, and round again
 const setCam=()=>{const n=S.manual?'Your angle':views[S.view].n;$('bView').setAttribute('aria-label','Camera, '+n);$('bView').title='Camera, '+n};
 $('bView').addEventListener('click',()=>{const L=['front','side','over','head','under'];if(S.pos==='wave')L.unshift('wave');goView(S.manual?S.view:L[(L.indexOf(S.view)+1)%L.length])});
 const RATES=[[1,'1×'],[.5,'½×'],[.25,'¼×'],[1.5,'1.5×'],[2,'2×']];
-$('bSlow').addEventListener('click',()=>{const i=(RATES.findIndex(r=>r[0]===S.rate)+1)%RATES.length;S.rate=RATES[i][0];$('bSlow').textContent=RATES[i][1];$('bSlow').setAttribute('aria-label','Speed, '+RATES[i][1]);hint('Speed '+RATES[i][1])});
-const setBoard=v=>{shapeBoard(v);store.set('board',v);plan();layout();hint(BOARDS[v].name+' '+BOARDS[v].who.toLowerCase())};
-for(const k in BOARDS){const x=document.createElement('button');x.setAttribute('role','radio');x.dataset.v=k;x.innerHTML=`<span>${BOARDS[k].name}</span><small>${BOARDS[k].who}</small>`;$('pBoard').append(x)}
+const speed=()=>{const r=RATES.find(r=>r[0]===S.rate)[1];$('rateT').textContent=r;$('bSlow').setAttribute('aria-label',S.play?'Speed, '+r:'Play');$('bSlow').title=S.play?'Speed, '+r:'Play';$('bSlow').classList.toggle('lit',S.rate!==1)};
+$('bSlow').addEventListener('click',()=>{if(!S.play){playing(true);return}S.rate=RATES[(RATES.findIndex(r=>r[0]===S.rate)+1)%RATES.length][0];speed();hint('Speed '+$('rateT').textContent)});
+const setBoard=v=>{shapeBoard(v);store.set('board',v);plan();layout();hint(BOARDS[v].name)};
+for(const k of["9'6\"","10'0\"","11'0\"","12'0\"",'NSP']){const x=document.createElement('button');x.setAttribute('role','radio');x.dataset.v=k;x.innerHTML=`<span>${BOARDS[k].name}</span>`;$('pBoard').append(x)}
 seg('pBoard',S.board,(v,e)=>{setBoard(v);if(!e.key)menu(null,true)});
-seg('pWho',S.who,(v,e)=>{wear(v);store.set('who',v);plan();hint({mia:'Coral suit',jay:'Instructor',red:'Red shorts'}[v]);if(!e.key)menu(null,true)});
+seg('pWho',S.who,(v,e)=>{wear(v);store.set('who',v);plan();hint({mia:'Diajour (DJ)',jay:'Jay',red:'Tadeo'}[v]);if(!e.key)menu(null,true)});
 function adjust(){const v=S.lift,d=Math.round(v*90);$('liftV').textContent=d<2?'½ inch':d+'°';$('liftR').setAttribute('aria-valuetext',d<2?'half an inch':d+' degrees');$('posV').textContent=S.scoot?'right spot':'too far back';$('scoot').textContent=S.scoot?'Slide back':'Scoot up'}
-$('scoot').addEventListener('click',()=>{S.scoot=!S.scoot;plan();sheet();adjust();pokeCard()});
+$('scoot').addEventListener('click',()=>{S.scoot=!S.scoot;plan();sheet();adjust();say(2400)});
 $('liftR').addEventListener('input',e=>{S.lift=e.target.value/100;adjust();plan(true)});
 const press=(id,k,name,fn)=>$(id).addEventListener('click',()=>{S[k]=!S[k];fn&&fn();$(id).setAttribute('aria-pressed',S[k]);hint(name+(S[k]?' on':' off'));dirty=true});
 $('bWater').setAttribute('aria-pressed',S.water);press('bWater','water','Water',()=>{if(!S.water&&S.pos==='wave')S.water=true});press('bMus','mus','Muscles',()=>{S.iso=0;slotKey='';if(S.mus)tab='mus'});
-const ICON={a:'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z',b:'M8 4.500v15l12-7.500z'};
-function playing(on){S.play=on;if(!on){card.off=false;cueK=''}const p=$('play');p.setAttribute('aria-label',on?'Pause':'Play');p.title=on?'Pause':'Play';p.querySelector('path').setAttribute('d',on?ICON.a:ICON.b);dirty=true}
-$('play').addEventListener('click',()=>playing(!S.play));
+function playing(on){S.play=on;speed();dirty=true}
+// left side: tools tuck into one button and go away by themselves after a few quiet seconds
+let tuckT;const tools=on=>{$('left').classList.toggle('shut',!on);$('bMore').setAttribute('aria-expanded',on);$('bMore').setAttribute('aria-label',on?'Hide tools':'Show tools');$('bMore').title=on?'Hide tools':'Show tools';if(!on&&openMenu==='pSet')menu(null);poke()};
+function poke(){clearTimeout(tuckT);if(!$('left').classList.contains('shut'))tuckT=setTimeout(()=>{if(openMenu==='pSet'||$('sheet').classList.contains('open')||$('left').matches(':focus-within:has(:focus-visible)'))poke();else tools(false)},6000)}
+$('bMore').addEventListener('click',()=>tools($('left').classList.contains('shut')));$('left').addEventListener('pointerdown',poke);
+// settings
+{const line=$('gLine'),day=$('gDay'),ps=()=>{line.setAttribute('aria-checked',S.lines);day.setAttribute('aria-checked',dark())};if(store.get('lines')==='0')S.lines=false;
+ line.addEventListener('click',()=>{S.lines=!S.lines;store.set('lines',S.lines?1:0);ps();dirty=true});day.addEventListener('click',()=>{root.dataset.theme=dark()?'light':'dark';store.set('theme',root.dataset.theme);theme();ps()});ps()}
 // Water sound is part of the scene. Browsers only allow sound after the first touch, so it starts there.
 {const first=()=>{startSound()};for(const n of['pointerdown','keydown'])addEventListener(n,first,{once:true,capture:true});addEventListener('pointerdown',()=>snd.cx&&snd.cx.state!=='running'&&!document.hidden&&snd.cx.resume(),true);
  document.addEventListener('visibilitychange',()=>{if(snd.cx)document.hidden?snd.cx.suspend():snd.cx.resume()})}
-$('card').addEventListener('click',()=>{card.until=0;card.off=true;dirty=true});
 // arrow keys step through the stroke while paused
 addEventListener('keydown',e=>{const d={ArrowRight:.1,ArrowLeft:-.1}[e.key];if(!d||S.play||/INPUT/.test(document.activeElement.tagName)||document.activeElement.getAttribute('role')==='radio')return;e.preventDefault();const t=clamp(S.t+d,0,G.T*.9995);S.T+=t-S.t;step(t);dirty=true});
 addEventListener('keydown',e=>{if(e.key===' '&&!/BUTTON|INPUT/.test(document.activeElement.tagName)){e.preventDefault();playing(!S.play)}if(e.key==='Escape'){if(openMenu)menu(null,true);else if($('sheet').classList.contains('open'))show(false)}});
@@ -585,10 +615,10 @@ function sheet(){
   else if(tab==='mus'){el.innerHTML='<h2>Muscles at work</h2><p>Bars show estimated effort at this moment. Tap one to see it alone.</p>'+COPY.mus.map(m=>`<button class="mus" data-i="${m[0]}" aria-pressed="${S.iso===m[0]}"><b>${m[1]}</b><u><i></i></u><span>${m[2]} Connects: ${m[3]}.</span></button>`).join('');
     barEls=[...el.querySelectorAll('.mus')].map(b=>[+b.dataset.i,b.querySelector('u i')]);
     el.querySelectorAll('.mus').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i;S.iso=S.iso===i?0:i;S.mus=true;$('bMus').setAttribute('aria-pressed',true);slotKey='';el.querySelectorAll('.mus').forEach(o=>o.setAttribute('aria-pressed',+o.dataset.i===S.iso));if(S.iso)goView([2,13].includes(S.iso)?'under':[15,14,6].includes(S.iso)?'front':'over');dirty=true}))}
-  else{el.innerHTML=COPY.about+'<div class="row"><button class="btn" id="bDay"></button></div><p style="margin-top:14px;color:var(--mute)">Version 1.3, preview 3</p>';const b=$('bDay'),nm=()=>b.textContent=dark()?'Switch to day':'Switch to night';nm();b.addEventListener('click',()=>{root.dataset.theme=dark()?'light':'dark';store.set('theme',root.dataset.theme);theme();nm()})}
+  else el.innerHTML=COPY.about;
 }
 function bars(){if(!$('sheet').classList.contains('open'))return;for(const[i,e]of barEls)e.style.transform=`scaleX(${Math.max(act[i*2],act[i*2+1]).toFixed(2)})`}
-function show(on){menu(null);$('sheet').classList.toggle('open',on);$('sheet').style.transform='';$('bNotes').setAttribute('aria-expanded',on);if(on){setTab(tab);sheet()}layout();(on?$('bShut'):$('bNotes')).focus({preventScroll:true})}
+function show(on){menu(null);$('sheet').classList.toggle('open',on);$('sheet').style.transform='';$('bNotes').setAttribute('aria-expanded',on);if(on){setTab(tab);sheet()}layout();(on?$('bShut'):$('left').classList.contains('shut')?$('bMore'):$('bNotes')).focus({preventScroll:true});poke()}
 $('bNotes').addEventListener('click',()=>show(!$('sheet').classList.contains('open')));$('bShut').addEventListener('click',()=>show(false));
 {let y0=null;const g=$('grab'),s=$('sheet');g.addEventListener('pointerdown',e=>{if(!wide)y0=e.clientY});addEventListener('pointermove',e=>{if(y0!==null){const d=Math.max(0,e.clientY-y0);if(d>6){s.style.transition='none';s.style.transform=`translateY(${d}px)`}}});addEventListener('pointerup',e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;s.style.transition='';s.style.transform='';if(d>90)show(false)})}
 
@@ -597,6 +627,6 @@ new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data
 theme();plan();size(true);if(window.top!==window)root.classList.add('framed'); // leave room for the host page's own corner button
 playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
 $('wait').remove();
-window.__spt={S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.w=S.water?1:0;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
+window.__spt={S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,HOLD,held,tools,CARDS,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.w=S.water?1:0;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
 if(!window.__still)requestAnimationFrame(frame);
 }

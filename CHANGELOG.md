@@ -1,5 +1,23 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 4 (not released)
+Live site stays on 1.1 until the owner approves.
+
+**Motion**
+- The body is tall on the reach, then throws forward and down as the hands go in. Before, it rose at that moment. Elbows bend much more through the pull. All three surfers.
+
+**Screen**
+- Right side, always there: technique, 1 or 2 (shows the other way to paddle), play with speed, camera.
+- Left tools fold into one button and fold away by themselves after about 6 seconds.
+- Settings gear at the top right: hand lines on or off, night.
+- Names: Diajour (DJ), Jay, Tadeo. Boards in a square, NSP below.
+- Orange "!" button and pause button removed.
+- Picking a mistake runs to the moment it shows, stops for about 3 seconds with the words up, then carries on.
+- Coaching cards are off. The code is kept: `CARDS=false` in `src/app.js`. They can be seen working in preview 3 (commit d52110c).
+
+**Sound**
+- The airy swell that sounded like breathing is gone. Water is now built from small separate glugs, splashes and drips that follow the hands.
+
 ## 1.3, preview 3 (not released)
 Live site stays on 1.1 until the owner approves.
 

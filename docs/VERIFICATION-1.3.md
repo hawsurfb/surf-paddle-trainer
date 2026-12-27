@@ -1,3 +1,14 @@
+# Version 1.3, preview 4: checks, 2026-12-27
+
+`python3 tools/check.py`, automated Chromium with a software 3D renderer: 70 of 70 passed.
+
+- Layout for iPhone 16, 17 and up, Galaxy S25/S26 sizes (upright, sideways, with browser bars, in a short app window), tablet and desktop, in 11 states each: nothing overlaps, nothing off screen.
+- All seven mistakes stop with their words showing, then carry on.
+- Two-hand paddle, 1.3 model: head height falls from about 14.4 to 7.6 inches as the hands go in (preview 3: rose from about 10.7 to 12.6). Elbow bend in the pull about 82 to 90 degrees (preview 3: 45 to 65). These describe the model, not measured surfers.
+- Sound recorded and measured: the loud parts are separate events, not steady noise. Loudness -36 LUFS, peak -16 dBFS.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 3: checks, 2026-12-27
 
 `python3 tools/check.py`, automated Chromium with a software 3D renderer: 64 of 64 passed.
