@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 5 (not released)
+- Water fills the screen from the front, top and under-water cameras. Before, it ended in a dark patch, clearest at night.
+- Night side view: the water fades into deep water instead of a hard black band.
+
 ## 1.3, preview 4 (not released)
 Live site stays on 1.1 until the owner approves.
 

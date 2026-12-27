@@ -1,3 +1,9 @@
+# Version 1.3, preview 5: checks, 2026-12-27
+
+`python3 tools/check.py`: 70 of 70 passed. All five cameras and the wave rendered day and night at 393x718, and at night at 1200x640. The owner's phone screenshot (Legs up, menu open, night) recreated at the same size: the menu no longer covers the surfer.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 4: checks, 2026-12-27
 
 `python3 tools/check.py`, automated Chromium with a software 3D renderer: 70 of 70 passed.
