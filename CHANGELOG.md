@@ -22,7 +22,7 @@ Built from 1.2. Live site stays on 1.1 until the owner approves.
 
 **Labels and sound**
 - Coaching labels have no lines and do not follow joints. Muscle labels keep fixed places with faint lines.
-- Breathing about 14 dB quieter, softened, and placed where the surfer's head is.
+- Breathing about 15 dB quieter, softened, and placed where the surfer's head is.
 
 **Branding**
 - Owner's logo set into the board color under the gloss, deck and underside: 7 in wide, 3.9 in tall, 88% opacity, hibiscus on the stringer. `src/logo-data.js` is a scaled copy; the master is not in this repository.
