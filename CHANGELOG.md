@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 9 (not released)
+- Jay: a full head of short textured hair. Lower hairline, sides covered around the ears, fuller at the upper corners so the head is rounder.
+- Sound: the pull now has a real recording of water being pushed (AGFX, CC BY 3.0, credited in Coach). It starts with the splash and dies away. The hollow "drop in a bowl" splashes are gone.
+
 ## 1.3, preview 8 (not released)
 - Sound: all generated noise removed (the pull noise that swelled like a breath, and the hiss under the board). Only real, public domain splash recordings are left: hand in, hand out, and the board meeting a small wave. Silence in between. Sources are listed in `src/sound-data.js`.
 

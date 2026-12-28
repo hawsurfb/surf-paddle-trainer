@@ -1,3 +1,9 @@
+# Version 1.3, preview 9: checks, 2026-12-27
+
+`python3 tools/check.py`: 73 of 73 passed.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 8: checks, 2026-12-27
 
 `python3 tools/check.py`: 73 of 73 passed. Recorded 14 seconds of each: preview 7 had sound 99 percent of the time and took about 0.3 s to swell to each peak; preview 8 has sound 7 percent of the time and each splash starts in about 0.1 s.

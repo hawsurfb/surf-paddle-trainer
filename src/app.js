@@ -130,11 +130,11 @@ let makeCloth;
   c=mix(c,${KHAKI}*.62,max(ln(vR.y-1.028,.0012),ln(vR.x,.0009)));c*=.90+.18*hs(floor(vR.xy*700.)+floor(vR.z*700.));`,'if(vC.a<.5)discard;'));
   o.cloth=[top,sh];o.all=[manEyes(),skin(Object.assign({},BODY.body,JAY.body),bm)];
   // Hair: thin layers over a tight fade. Each layer keeps only the tips of tiny coils, so the edge is soft and full.
-  const LAY=8;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.86,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
-    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0165*smoothstep(.45,1.,color.a)-.0035);');
+  const LAY=11;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.86,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
+    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0290*max(0.,color.a-.5)*2.-.0035);');
       s.fragmentShader='uniform float uK;varying vec3 vP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
       vec3 q=vP*560.;q+=1.7*sin(q.yzx*.37)+.8*sin(q.zxy*.83);float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(vP.y*130.))*sin(vP.z*140.+vP.y*90.));
-      if(uK<.001)diffuseColor.a=smoothstep(.10,.85,vColor.a);else diffuseColor.a=vColor.a>.55+.25*g&&(1.-g)>mix(.26,.80,uK)?1.:0.;
+      if(uK<.001)diffuseColor.a=smoothstep(.50,.62,vColor.a);else diffuseColor.a=vColor.a>.515+.10*g&&(1.-g)>mix(.20,.80,uK*uK)?1.:0.;
       diffuseColor.rgb=mix(vec3(.0035,.0028,.0026),vec3(.030,.022,.018),uK*uK*(1.-g));`).replace('#include <dithering_fragment>',i?'gl_FragColor.a=1.;':'')};
     h.customProgramCacheKey=()=>'hair'+(i?1:0);const hm=skin(JAY.hair,h);if(i<LAY)hm.castShadow=false;o.all.push(hm)}
   // black wrap sunglasses, violet-blue mirror
@@ -522,18 +522,25 @@ function cardTick(){if(!CARDS)return false;const now=performance.now();let c,on;
 const snd={cx:null,last:0,n:0,t:0};
 function startSound(){
   if(snd.cx){snd.cx.resume();return}
-  // Only real recordings of splashes, played when a hand goes in, when it comes out, and when the board meets a small wave.
-  // Nothing runs in the background and nothing swells with the stroke, so there is nothing that can sound like breathing.
+  // Only real recordings: a splash when a hand goes in, water being pushed while it pulls, a splash when it comes out.
+  // The pull starts full with the splash and dies away. It never swells up from nothing, because that is what a breath does.
   const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor();snd.cx=C;out.gain.value=1;out.connect(comp).connect(C.destination);C.resume();snd.main=out;snd.one={};snd.last={};
   for(const k in SPLASH){snd.one[k]=[];for(const s of SPLASH[k]){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);C.decodeAudioData(u.buffer,d=>snd.one[k].push(d),()=>{})}}
 }
 function hit(kind,vol,rate,pan,wait){const L=snd.one[kind];if(!L||!L.length)return;const C=snd.cx,b=C.createBufferSource(),g=C.createGain();let i=Math.random()*L.length|0;if(L.length>1&&i===snd.last[kind])i=(i+1)%L.length;snd.last[kind]=i; // never the same splash twice running
   b.buffer=L[i];b.playbackRate.value=rate*(.92+.16*Math.random());g.gain.value=vol*(.85+.3*Math.random());b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start(C.currentTime+(wait||0));snd.hits=(snd.hits||0)+1}
+// one pull: a different recording each time, as long as the hand is really pushing, softer when the paddle is weak
+function pull(dur,vol,pan){const L=snd.one.pull;if(!L||!L.length)return;const C=snd.cx,t=C.currentTime,b=C.createBufferSource(),g=C.createGain(),d=Math.max(.35,Math.min(1.9,dur));let i=Math.random()*L.length|0;if(L.length>1&&i===snd.last.pull)i=(i+1)%L.length;snd.last.pull=i;
+  b.buffer=L[i];b.playbackRate.value=Math.max(.80,Math.min(1.35,1.45/d))*(.95+.1*Math.random());const a=g.gain;a.setValueAtTime(vol,t);a.linearRampToValueAtTime(vol*.62,t+d*.75);a.linearRampToValueAtTime(0,t+d+.12);
+  b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start(t+.015);b.stop(t+d+.2);snd.pulls=(snd.pulls||[]).filter(v=>v.end>t);snd.pulls.push({g:a,end:t+d+.2})}
 function sound(dt){
   if(!snd.cx)return;const m=mode();
+  if((!S.play||held()||document.hidden)&&snd.pulls&&snd.pulls.length){const t=snd.cx.currentTime;for(const v of snd.pulls){v.g.cancelScheduledValues(t);v.g.setTargetAtTime(0,t,.05)}snd.pulls=[]}
   if(S.play&&!held()&&!document.hidden&&S.w>.5&&S.t>snd.t&&S.t-snd.t<.3){
-    let n=0;for(const e of ev)if(e.t>snd.t&&e.t<=S.t){const p=Math.sign(e.z)*.4,w=n++*(.012+.03*Math.random());if(e.w>.9)hit('in',.62,.92,p,w);else hit('out',PADDLE.phase(S.stroke,m,S.t).whip?.42:.26,1,p,w)}
-    if(m===3){const a=G.X(snd.t),b=G.X(S.t);if(a>1.5&&b<=1.5)hit('big',.30,.72,0)}}
+    const went=ev.filter(e=>e.w>.9&&e.t>snd.t&&e.t<=S.t);
+    if(went.length){const e=went[0];let d=9;for(const o of ev)if(o.w<.9&&Math.sign(o.z)===Math.sign(e.z)){const q=((o.t-e.t)%G.T+G.T)%G.T;if(q<d)d=q}pull(d/S.rate,.50*(1-.6*(S.c.weak||0)),went.length>1?0:Math.sign(e.z)*.35)}
+    let n=0;for(const e of ev)if(e.t>snd.t&&e.t<=S.t){const p=Math.sign(e.z)*.4,w=n++*(.012+.03*Math.random());if(e.w>.9)hit('in',.46,.95,p,w);else hit('out',PADDLE.phase(S.stroke,m,S.t).whip?.40:.24,1,p,w)}
+    if(m===3){const a=G.X(snd.t),b=G.X(S.t);if(a>1.5&&b<=1.5)hit('in',.34,.70,0)}}
   snd.t=S.t;
 }
 
