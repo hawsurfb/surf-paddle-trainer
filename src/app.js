@@ -1,7 +1,7 @@
 {
 const {clamp,mix,ss}=PADDLE,$=i=>document.getElementById(i),V3=THREE.Vector3,Q4=THREE.Quaternion;
 const root=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S={stroke:'two',pos:'good',err:'legs',lift:1,scoot:false,water:true,lines:true,board:'',who:'',mus:false,iso:0,view:'front',manual:false,rate:1,play:!calm,t:0,T:0,dist:0,c:{legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},w:1,m:0,wv:0,bp:0};
+const S={stroke:'two',pos:'good',err:'legs',lift:1,scoot:false,water:true,lines:true,board:'',who:'',mus:false,iso:0,view:'over',manual:false,rate:1,play:!calm,t:0,T:0,dist:0,c:{legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},w:1,m:0,wv:0,bp:0};
 const store={get(k){try{return localStorage.getItem('spt-'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('spt-'+k,v)}catch(e){}}};
 if(store.get('theme'))root.dataset.theme=store.get('theme');
 const mode=()=>S.pos==='rest'?1:S.pos==='wave'?2:S.pos==='bump'?3:0, wrong=()=>!['good','rest','wave','bump'].includes(S.pos);
@@ -291,7 +291,7 @@ function buildTrail(){
 
 /* ---------- water: a cut block of ocean, so the hands stay visible ---------- */
 const WX=5,WZ=2.8,DEEP=.78;
-const wave=`uniform float uT,uS,uWv,uXc,uBp,uXb;float bmp(vec2 p){float d=mod(p.x+.02*p.y*p.y-uXb+${(PADDLE.BUMP.L/2).toFixed(2)},${PADDLE.BUMP.L.toFixed(2)})-${(PADDLE.BUMP.L/2).toFixed(2)};return ${PADDLE.BUMP.H.toFixed(2)}*exp(-d*d/${(PADDLE.BUMP.w**2).toFixed(3)});}float hill(vec2 p){float d=p.x-uXc+.012*p.y*p.y;float w=d>0.?${PADDLE.WAVE.f.toFixed(2)}:${PADDLE.WAVE.b.toFixed(2)};return ${PADDLE.WAVE.H.toFixed(2)}*exp(-d*d/(w*w));}float hgt(vec2 p){float x=p.x+uS;return uWv*hill(p)+uBp*bmp(p)+.013*sin(1.25*x+.5*p.y+2.*uT)+.009*sin(1.9*x-1.5*p.y+2.7*uT)+.005*sin(-1.1*x+3.2*p.y+3.2*uT)+.003*sin(5.*x+3.1*p.y+4.4*uT)+.0018*sin(8.3*x-5.2*p.y+5.6*uT);}`;
+const wave=`uniform float uT,uS,uWv,uXc,uBp,uXb;float bmp(vec2 p){float d=mod(p.x+.02*p.y*p.y-uXb+${(PADDLE.BUMP.L/2).toFixed(2)},${PADDLE.BUMP.L.toFixed(2)})-${(PADDLE.BUMP.L/2).toFixed(2)};return ${PADDLE.BUMP.H.toFixed(2)}*exp(-d*d/${(PADDLE.BUMP.w**2).toFixed(3)})*(1.-smoothstep(9.,17.,length(p)));}float hill(vec2 p){float d=p.x-uXc+.012*p.y*p.y;float w=d>0.?${PADDLE.WAVE.f.toFixed(2)}:${PADDLE.WAVE.b.toFixed(2)};return ${PADDLE.WAVE.H.toFixed(2)}*exp(-d*d/(w*w));}float hgt(vec2 p){float x=p.x+uS;return uWv*hill(p)+uBp*bmp(p)+.013*sin(1.25*x+.5*p.y+2.*uT)+.009*sin(1.9*x-1.5*p.y+2.7*uT)+.005*sin(-1.1*x+3.2*p.y+3.2*uT)+.003*sin(5.*x+3.1*p.y+4.4*uT)+.0018*sin(8.3*x-5.2*p.y+5.6*uT);}`;
 const small=(x,z,xc)=>PADDLE.bumpAt(x+.02*z*z,xc),swell=(x,z,xc)=>PADDLE.hill(x+.012*z*z,xc);
 const hgt=(x,z,T,s)=>{x+=s;return .013*Math.sin(1.25*x+.5*z+2*T)+.009*Math.sin(1.9*x-1.5*z+2.7*T)+.005*Math.sin(-1.1*x+3.2*z+3.2*T)+.003*Math.sin(5*x+3.1*z+4.4*T)+.0018*Math.sin(8.3*x-5.2*z+5.6*T)};
 const WU={uWv:{value:0},uBp:{value:0},uXb:{value:0},uXc:{value:-30},uT:{value:0},uS:{value:0},uV:{value:0},uA:{value:0},uNight:{value:0},uSee:{value:0},uFar:{value:1},uTop:{value:0},uHull:{value:new V3()},uBig:{value:0},uBpF:{value:0},uEm:{value:null},uEp:{value:new THREE.Vector4(99,0,1,0)},uEg:{value:0},uH:{value:[new THREE.Vector4(),new THREE.Vector4()]},uN:{value:0},uE:{value:Array.from({length:8},()=>new THREE.Vector4(0,0,-1,0))}};
@@ -300,13 +300,14 @@ const noise=`float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5
 const surf=new THREE.Mesh(new THREE.PlaneGeometry(WX*2,WZ*2,150,80).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:wave+`uniform float uTop;varying vec3 w;void main(){vec3 p=position;{vec2 r=abs(p.xz)/vec2(${WX.toFixed(1)},${WZ.toFixed(1)});p.xz*=1.+max(vec2(uWv),max(uTop,uBp)*r*r)*vec2(3.32,3.);}p.y=hgt(p.xz);w=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
  fragmentShader:'uniform float uV,uA,uNight,uSee;uniform vec3 uHull;uniform vec4 uH[2],uE[8];uniform int uN;varying vec3 w;'+wave+fade+noise+`
+ float FW;
  float hull(float x){float a=clamp(abs(x-uHull.x)/uHull.y,0.,1.);return uHull.z*pow(max(0.,1.-pow(a,3.2)),.62);}
- float rip(vec2 p){float x=p.x+uS;vec2 q=vec2(x,p.y);float r=.0020*sin(17.*x+6.*p.y+5.6*uT)+.0016*sin(9.*x-21.*p.y+5.*uT)+.0022*sin(-6.*x+11.*p.y+4.3*uT)+.006*(ns(q*7.+vec2(uT*.9,uT*.3))-.5)+.003*(ns(q*17.-vec2(uT*.4,uT*1.2))-.5);
+ float rip(vec2 p){float x=p.x+uS;vec2 q=vec2(x,p.y);float f1=1.-smoothstep(.055,.13,FW),f2=1.-smoothstep(.028,.065,FW),f3=1.-smoothstep(.012,.030,FW);float r=f1*(.0020*sin(17.*x+6.*p.y+5.6*uT)+.0016*sin(9.*x-21.*p.y+5.*uT)+.0022*sin(-6.*x+11.*p.y+4.3*uT))+f2*.006*(ns(q*7.+vec2(uT*.9,uT*.3))-.5)+f3*.003*(ns(q*17.-vec2(uT*.4,uT*1.2))-.5);
   if(dot(p,p)<14.)for(int i=0;i<uN;i++){vec4 e=uE[i];{float d=length(p-e.xy),k=d-.05-.42*e.z;if(k*k<.055)r+=e.w*.009*sin(k*48.)*exp(-k*k*110.)*exp(-e.z*.95);}}
   r/=1.+uBig*.10*dot(p,p)/(1.+.35*length(p));float s=abs(p.y)-hull(min(p.x,uHull.x+uHull.y*.97));float aft=max(0.,1.25-p.x);float wk=abs(p.y)-.10-aft*.30;r+=uV*.010*sin(wk*42.)*exp(-wk*wk*90.)*smoothstep(0.,.5,aft)*exp(-aft*.35);return r;}
- void main(){vec2 p=w.xz;float e=.006;float r0=rip(p)+hgt(p);vec3 n=normalize(vec3(r0-rip(p+vec2(e,0.))-hgt(p+vec2(e,0.)),e,r0-rip(p+vec2(0.,e))-hgt(p+vec2(0.,e))));
+ void main(){vec2 p=w.xz;{vec2 a=fwidth(p);FW=max(a.x,a.y);}float e=.006;float r0=rip(p)+hgt(p);vec3 n=normalize(vec3(r0-rip(p+vec2(e,0.))-hgt(p+vec2(e,0.)),e,r0-rip(p+vec2(0.,e))-hgt(p+vec2(0.,e))));
   vec3 vd=normalize(cameraPosition-w);if(!gl_FrontFacing)n=-n;float fr=pow(1.-clamp(dot(n,vd),0.,1.),3.6);vec3 l=normalize(vec3(1.6,4.2,2.2));
-  float sp=pow(max(0.,dot(reflect(-l,n),vd)),90.);float x=p.x+uS;
+  float sp=pow(max(0.,dot(reflect(-l,n),vd)),90.)*(1.-smoothstep(.022,.070,FW));float x=p.x+uS;
   vec3 deep=mix(vec3(.0,.30,.38),vec3(.0,.09,.14),uNight),lite=mix(vec3(.05,.62,.62),vec3(.02,.26,.32),uNight),sky=mix(vec3(.72,.93,.96),vec3(.10,.30,.38),uNight);
   vec3 c=mix(deep,lite,.45+.35*ns(vec2(x,p.y)*1.3)+n.x*1.6);vec3 rf=reflect(-vd,n);sky=mix(sky,mix(vec3(.30,.62,.80),vec3(.03,.12,.19),uNight),smoothstep(.05,.85,rf.y));c=mix(c,sky,fr*.80);
   float side=abs(p.y)-hull(p.x),fo=0.,g=ns(vec2(x*9.,p.y*16.))*.6+ns(vec2(x*23.,p.y*31.))*.4;
@@ -316,7 +317,7 @@ const surf=new THREE.Mesh(new THREE.PlaneGeometry(WX*2,WZ*2,150,80).rotateX(-Mat
   if(dot(p,p)<14.)for(int i=0;i<uN;i++){vec4 v=uE[i];{float d=length(p-v.xy);float q=(d-.04-.13*v.z)*13.;if(q*q<6.)fo+=v.w*exp(-q*q)*exp(-v.z*1.5)*.8;}}
   float cr=(p.x-uXc)+.012*p.y*p.y;float up=uWv*exp(-pow((cr-.12-.35*ns(vec2(p.y*1.7,uT*.4)))/.34,2.))*smoothstep(-15.,-5.,uXc);fo+=up*(.45+.6*smoothstep(.3,.65,ns(vec2(p.y*.7+uT*.25,uT*.3))));
   {float hh=clamp(hill(p)/${PADDLE.WAVE.H.toFixed(2)},0.,1.),face=smoothstep(-.3,.9,cr)*smoothstep(4.6,1.6,cr);c=mix(c,mix(deep*1.05,vec3(.10,.72,.66)*(1.-.62*uNight),hh*hh),uWv*.72*face);c=mix(c,sky,uWv*.30*(1.-smoothstep(-2.6,.1,cr))*hh);}
-  float bA=0.;{float bh=bmp(p)/${PADDLE.BUMP.H.toFixed(2)},bs=(bmp(p+vec2(.1,0.))-bmp(p-vec2(.1,0.)))*5.;c=mix(c,mix(vec3(.10,.52,.54),vec3(.03,.24,.30),uNight),uBp*.60*bh);c=mix(c,mix(vec3(.02,.33,.40),vec3(.0,.09,.14),uNight),uBp*clamp(bs*4.2,0.,.62));c=mix(c,mix(vec3(.50,.86,.86),vec3(.16,.46,.54),uNight),uBp*clamp(-bs*3.2,0.,.42));bA=uBp*smoothstep(.12,.75,bh);fo+=uBp*.40*smoothstep(.955,.999,bh)*smoothstep(.35,.75,ns(vec2(p.y*1.3+uT*.2,uT*.35)));}
+  float bA=0.;{float bh=bmp(p)/${PADDLE.BUMP.H.toFixed(2)},bs=(bmp(p+vec2(.1,0.))-bmp(p-vec2(.1,0.)))*5.;c=mix(c,mix(vec3(.10,.52,.54),vec3(.03,.24,.30),uNight),uBp*.60*bh);c=mix(c,mix(vec3(.02,.33,.40),vec3(.0,.09,.14),uNight),uBp*clamp(bs*4.2,0.,.62));c=mix(c,mix(vec3(.50,.86,.86),vec3(.16,.46,.54),uNight),uBp*clamp(-bs*3.2,0.,.42));bA=uBp*smoothstep(.12,.75,bh);}
   fo=smoothstep(.34,.80,fo*(.45+1.1*g));
   c=mix(c,mix(vec3(1.),vec3(.62,.80,.84),uNight),fo)+sp*mix(1.1,.5,uNight);
   float a=mix(mix(.52,.80,fr),.95,fo);a*=1.-.38*uSee*(1.-fo);
@@ -327,7 +328,7 @@ const skirt=(()=>{const p=[],ix=[],N=120,pt=[];const run=(ax,az,bx,bz)=>{for(let
  pt.forEach(([x,z])=>p.push(x,1,z,x,0,z));for(let i=0;i<pt.length-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:wave+`uniform float uTop;varying float d;varying vec2 q;void main(){vec3 p=position;{vec2 r=abs(p.xz)/vec2(${WX.toFixed(1)},${WZ.toFixed(1)});p.xz*=1.+max(vec2(uWv),max(uTop,uBp)*r*r)*vec2(3.32,3.);}d=1.-p.y;q=p.xz;p.y=mix(-${DEEP},hgt(p.xz),position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
  fragmentShader:'uniform float uA,uNight,uSee;varying float d;varying vec2 q;'+fade+'void main(){vec3 c=mix(mix(vec3(.22,.74,.76),vec3(.03,.42,.52),d),mix(vec3(.05,.36,.42),vec3(.01,.14,.2),d),uNight);float e=1.-smoothstep(0.,.022,d);gl_FragColor=vec4(mix(c,vec3(.9,1.,1.),e*.7*(1.-.5*uNight)),uA*open(q)*mix(mix(.26,.42,d),.8,e)*(1.-.3*uSee)*(1.-smoothstep(.45,1.,d)));}'}));m.renderOrder=6;m.frustumCulled=false;return m})();
-const sand=new THREE.Mesh(new THREE.PlaneGeometry(WX*2,WZ*2,1,1).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({roughness:1,transparent:true}));sand.position.y=-DEEP;sand.receiveShadow=true;WU.uEm.value=artTex('emblem');
+const sand=new THREE.Mesh(new THREE.PlaneGeometry(WX*2,WZ*2,1,1).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({roughness:1,transparent:true}));sand.position.y=-DEEP;sand.renderOrder=-2;sand.receiveShadow=true;WU.uEm.value=artTex('emblem');
 // hidden: the first one is about 40 seconds in, then one every two minutes or so
 const FIND={first:24,every:72,side:1,a:0,far:true};
 function findNow(){const n=Math.max(0,Math.round((S.dist-FIND.first)/FIND.every)),x=FIND.first+n*FIND.every-S.dist,e=WU.uEp.value;if(Math.abs(x)>7||FIND.far){FIND.far=false;FIND.side=cam.position.z<-.3?-1:1;FIND.a=Math.atan2(-cam.position.z,-cam.position.x);if(Math.abs(cam.position.x)+Math.abs(cam.position.z)<.6)FIND.a=0} // turn it to face whoever is looking, while it is out of sight
@@ -387,7 +388,7 @@ function plan(quick){ // quick: while a slider is moving, the slower parts wait 
 
 /* ---------- cameras: every view is fitted to the space the controls leave free ---------- */
 const views={front:{n:'Front',d:[1.0,.62,.72],p:[1.0,.95,.50]},side:{n:'Side',d:[.10,.20,1]},over:{n:'Top'},head:{n:'Head on',d:[1,.20,.0]},under:{n:'Under water',d:[.55,-.85,.75],p:[.75,-1,.45]},bump:{n:'Small waves',d:[.50,.25,1],p:[.62,.30,1]},wave:{n:'Wave',d:[1,.24,.95],p:[1,.23,.66]}};
-const orb={th:0,ph:1,r:5,ox:0,oy:0},goal={th:0,ph:1,r:5,ox:0,oy:0},HOME=new V3(0,.05,0);let VW=1,VH=1,wide=false,rcWas=null;
+const orb={th:0,ph:1,r:5,ox:0,oy:0},goal={th:0,ph:1,r:5,ox:0,oy:0},HOME=new V3(0,.05,0),ZOUT=40;let VW=1,VH=1,wide=false,rcWas=null;
 // what must stay in the picture: board tip to tail, fins, head, feet, and the reach of the hands
 const KEEP=[[1.68,.07,0],[-1.68,0,0],[.1,0,.33],[.1,0,-.33],[1.1,0,.28],[1.1,0,-.28],[-1.2,0,.24],[-1.2,0,-.24],[-1.45,-.29,0],[.1,.17,.76],[.1,.17,-.76],[.8,.05,.36],[.8,.05,-.36],[.2,-.42,.4],[.2,-.42,-.4],[.42,.5,0]].map(p=>new V3(...p));
 const KEEPW=[[1.75,.05,0],[1.6,1.15,0],[-1.75,1.35,0],[.4,1.4,.5],[.4,1.4,-.5],[-3.1,1.05,1],[-3.1,1.05,-1],[0,-.1,.5]].map(p=>new V3(...p)),FEET=new V3(-1.0,.82,0);
@@ -417,6 +418,7 @@ function frameNow(){
   if(S.manual){if(rcWas){goal.ox-=c.x-rcWas.x;goal.oy-=c.y-rcWas.y}} // keep the person's own angle and zoom, just slide clear of the controls
   else{const o=views[S.view];if(S.view==='over'){goal.th=wide?0:Math.PI*1.5;goal.ph=.001}else{const d=new V3(...(!wide&&o.p||o.d)).normalize();goal.ph=Math.acos(clamp(d.y,-1,1));goal.th=Math.atan2(d.x,d.z)}
     KEEP[0].x=NOSE;KEEP[1].x=NOSE-LEN;KEEP[8].x=NOSE-LEN+.2;KEEPW[0].x=NOSE+.07;const pts=S.pos==='wave'?KEEPW:S.pos==='legs'?[...KEEP,FEET]:KEEP,b=fit(goal.th,goal.ph,pts,rcs);if(b){Object.assign(goal,b);goal.r*=(S.pos==='wave'?1.04:1.13)*(openMenu?1.1:wrong()?1.06:1)} // a little zoomed out, and further back whenever there are choices to read
+    if(S.view==='over'&&!wrong()&&!S.mus){const free=!openMenu&&!$('sheet').classList.contains('open');goal.r=ZOUT;goal.ox=free?0:VW/2-c.x;goal.oy=free?0:VH/2-c.y}
     while(goal.th-orb.th>Math.PI)goal.th-=2*Math.PI;while(goal.th-orb.th<-Math.PI)goal.th+=2*Math.PI}
   rcWas=c;slotKey='';dirty=true;
 }
@@ -431,10 +433,10 @@ let pf={n:0,t:0,last:0};function pace(now){const d=now-pf.last;pf.last=now;if(!S
   const el=$('view'),pt=new Map();let gap=0,tap=0,moved=0;
   el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;moved=0;menu(null)});
   el.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved<5&&pt.size===1)return;p[0]=e.clientX;p[1]=e.clientY;
-    if(pt.size===1){goal.th-=dx*.0085;goal.ph=clamp(goal.ph-dy*.0075,.02,3.0)}else{const a=[...pt.values()],g=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(gap)goal.r=clamp(goal.r*gap/g,1.6,40);gap=g}
+    if(pt.size===1){goal.th-=dx*.0085;goal.ph=clamp(goal.ph-dy*.0075,.02,3.0)}else{const a=[...pt.values()],g=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(gap)goal.r=clamp(goal.r*gap/g,1.6,ZOUT);gap=g}
     orb.th=goal.th;orb.ph=goal.ph;orb.r=goal.r;own()});
   const up=e=>{pt.delete(e.pointerId);gap=0;if(e.type==='pointerup'&&moved<8){const n=e.timeStamp;if(n-tap<330){goView(S.view,true);hint('Framing restored');tap=0}else tap=n}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  el.addEventListener('wheel',e=>{e.preventDefault();goal.r=clamp(goal.r*Math.exp(e.deltaY*.0012),1.6,40);own()},{passive:false});
+  el.addEventListener('wheel',e=>{e.preventDefault();goal.r=clamp(goal.r*Math.exp(e.deltaY*.0012),1.6,ZOUT);own()},{passive:false});
   function own(){if(!S.manual){S.manual=true;setCam()}slotKey='';dirty=true}
 }
 
@@ -596,7 +598,7 @@ function layout(){
   root.classList.toggle('bad',wrong()||S.pos==='legs');root.classList.toggle('beside',sh&&wide);$('fault').hidden=!wrong();$('bMode').classList.toggle('lit',S.pos!=='good');$('adj').hidden=S.pos!=='legs'||!!openMenu;reframe()}
 function go(p){const was=S.pos;S.pos=p;cueK='';if(wrong()){S.err=p;$('fault').textContent=NAMES[p]}setMode(wrong()?'mist':p);setErr(wrong()?p:'');
   if(/wave|bump/.test(p)&&!S.water){S.water=true;$('bWater').setAttribute('aria-pressed',true)}if(/wave|bump/.test(p))S.t=0;
-  plan();if(/wave|bump/.test(p)){S.manual=false;S.view=p;setCam()}else if(/wave|bump/.test(was)&&/wave|bump/.test(S.view)&&!S.manual){S.view='front';setCam()}
+  plan();if(/wave|bump/.test(p)){S.manual=false;S.view=p;setCam()}else if(/wave|bump/.test(was)&&/wave|bump/.test(S.view)&&!S.manual){S.view='over';setCam()}
   layout();sheet();adjust();pokeCard();say()}
 const NAMES={legs:'Legs up',short:'Short reach',weak:'Weak paddle',wide:'Wide hands',side:'Head turned',look:'Looking back',chin:'Chin down'};
 // one button shows the other way to paddle
@@ -608,7 +610,7 @@ const setErr=seg('pErr','',(v,e)=>{if(v==='good'){go('good');menu(null,true);ret
 const layoutSoon=()=>{slotKey='';reframe()};
 // camera and speed: tap to step through, and round again
 const setCam=()=>{const n=S.manual?'Your angle':views[S.view].n;$('bView').setAttribute('aria-label','Camera, '+n);$('bView').title='Camera, '+n};
-$('bView').addEventListener('click',()=>{const L=['front','side','over','head','under'];if(S.pos==='wave'||S.pos==='bump')L.unshift(S.pos);goView(S.manual?S.view:L[(L.indexOf(S.view)+1)%L.length])});
+$('bView').addEventListener('click',()=>{const L=['over','front','side','head','under'];if(S.pos==='wave'||S.pos==='bump')L.unshift(S.pos);goView(S.manual?S.view:L[(L.indexOf(S.view)+1)%L.length])});
 const RATES=[[1,'1×'],[.5,'½×'],[.25,'¼×'],[1.5,'1.5×'],[2,'2×']];
 const speed=()=>{const r=RATES.find(r=>r[0]===S.rate)[1];$('rateT').textContent=r;$('bSlow').setAttribute('aria-label',S.play?'Speed, '+r:'Play');$('bSlow').title=S.play?'Speed, '+r:'Play';$('bSlow').classList.toggle('lit',S.rate!==1)};
 $('bSlow').addEventListener('click',()=>{if(!S.play){playing(true);return}S.rate=RATES[(RATES.findIndex(r=>r[0]===S.rate)+1)%RATES.length][0];speed();hint('Speed '+$('rateT').textContent)});
@@ -620,7 +622,7 @@ function adjust(){const v=S.lift,d=Math.round(v*90);$('liftV').textContent=d<2?'
 $('scoot').addEventListener('click',()=>{S.scoot=!S.scoot;plan();sheet();adjust();say(2400)});
 $('liftR').addEventListener('input',e=>{S.lift=e.target.value/100;adjust();plan(true)});
 const press=(id,k,name,fn)=>$(id).addEventListener('click',()=>{S[k]=!S[k];fn&&fn();$(id).setAttribute('aria-pressed',S[k]);hint(name+(S[k]?' on':' off'));dirty=true});
-$('bWater').setAttribute('aria-pressed',S.water);press('bWater','water','Water',()=>{if(!S.water&&/wave|bump/.test(S.pos))S.water=true});press('bMus','mus','Muscles',()=>{S.iso=0;slotKey='';if(S.mus)tab='mus'});
+$('bWater').setAttribute('aria-pressed',S.water);press('bWater','water','Water',()=>{if(!S.water&&/wave|bump/.test(S.pos))S.water=true});press('bMus','mus','Muscles',()=>{S.iso=0;slotKey='';if(S.mus)tab='mus';if(S.view==='over'&&!S.manual)reframe()});
 function playing(on){S.play=on;speed();dirty=true}
 // left side: tools tuck into one button and go away by themselves after a few quiet seconds
 let tuckT;const tools=on=>{$('left').classList.toggle('shut',!on);$('bMore').setAttribute('aria-expanded',on);$('bMore').setAttribute('aria-label',on?'Hide tools':'Show tools');$('bMore').title=on?'Hide tools':'Show tools';if(!on&&openMenu==='pSet')menu(null);poke()};

@@ -1,3 +1,11 @@
+# Version 1.3, preview 10: checks, 2026-12-27
+
+`python3 tools/check.py`: 76 of 76 passed, now including the opening view, muscles zoom, and small waves never jumping between crests.
+
+- Small waves, frame to frame: preview 9 jumped to about 20 (normal 0.8) at every crest change; preview 10 stays at 0.6 to 0.8. Shimmer in the water down about 75 percent.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 9: checks, 2026-12-27
 
 `python3 tools/check.py`: 73 of 73 passed.

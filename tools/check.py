@@ -30,6 +30,8 @@ async def main():
       ok(f'layout {w}x{h}'+(' inside Claude' if fr else ''),not bad and not pg.er,(bad,pg.er) if bad or pg.er else '');await pg.context.close()
     pg=await page(b,393,740);S=lambda e:pg.evaluate('()=>{const s=__spt,S=s.S;return '+e+'}');E=pg.evaluate
     ok('silent until touched',await S('!s.snd.cx'));t0=await S('S.T');await pg.wait_for_timeout(1500);ok('swims by itself',(await S('S.T'))>t0)
+    ok('opens at 1x, straight down, all the way out, centred',await S("S.rate===1&&S.view==='over'&&!S.manual&&s.goal.r===40&&s.goal.ox===0&&s.goal.oy===0"))
+    await E('()=>bMus.click()');z=await S('s.goal.r');await E('()=>bMus.click()');ok('muscles move in close, then back out',z<15 and await S('s.goal.r')==40,z)
     ok('cards off, code kept',await S("s.CARDS===false&&!document.getElementById('card')"));ok('four buttons on the right',await E("()=>[...rail.querySelectorAll('button')].length")==4);ok('no pause button',await E("()=>!document.getElementById('play')"))
     ok('left tools start folded',await E("()=>document.getElementById('left').classList.contains('shut')&&getComputedStyle(tools).visibility==='hidden'"))
     await pg.click('#bMore');await pg.wait_for_timeout(400);ok('tools open',await pg.is_visible('#bWater'));ok('water sound runs with no breath parts',await S("!!s.snd.cx&&!s.snd.words&&!s.snd.fo&&!s.snd.hf&&!s.snd.hand&&!s.snd.hull&&s.snd.one.in.length===3&&s.snd.one.out.length===3&&s.snd.one.pull.length===3&&!s.SP.bub.visible&&s.SP.bub.geometry.attributes.position.count===0"))
@@ -39,7 +41,7 @@ async def main():
     ok('arm button shows the other way',await pg.inner_text('#bArm')=='1' and await S('S.stroke')=='two');await pg.click('#bArm');ok('tap 1, it becomes 2',await pg.inner_text('#bArm')=='2' and await S('S.stroke')=='one');await pg.click('#bArm');ok('and back',await pg.inner_text('#bArm')=='1')
     v=[]
     for i in range(6): await pg.click('#bView');v.append(await S('S.view'))
-    ok('camera taps through and round',v==['side','over','head','under','front','side'],v);v=[]
+    ok('camera taps through and round',v==['front','side','head','under','over','front'],v);v=[]
     for i in range(6): await pg.click('#bSlow');v.append(await S('S.rate'))
     ok('play button steps speed and round',v==[.5,.25,1.5,2,1,.5] and '½' in await pg.inner_text('#bSlow'),v)
     for i in range(4): await pg.click('#bSlow')
@@ -68,7 +70,8 @@ async def main():
     ok('hidden emblem comes up and lights up',await E("()=>{const s=__spt,k=s.S.dist;s.S.dist=s.FIND.first-9;s.draw();const a=s.WU.uEg.value;s.S.dist=s.FIND.first-.8;s.draw();const b=s.WU.uEg.value;s.S.dist=k;s.draw();return a===0&&b===1&&!!s.WU.uEm.value.image&&s.sand!==0}"))
     await pg.mouse.move(190,150);await pg.mouse.down();await pg.mouse.move(240,175,steps=4);await pg.mouse.up();ok('drag turns the view',await S('S.manual'))
     if await E("()=>document.getElementById('left').classList.contains('shut')"): await pg.click('#bMore');await pg.wait_for_timeout(350)
-    await pg.click('#bNotes');await pg.wait_for_timeout(600);ok('coach opens',await E("()=>document.activeElement.id")=='bShut');await pg.keyboard.press('Escape');await pg.wait_for_timeout(400);ok('Escape closes coach',await E("()=>document.activeElement.id") in('bNotes','bMore'))
+    await E('()=>bNotes.click()');await pg.wait_for_timeout(600);ok('coach opens',await E("()=>document.activeElement.id")=='bShut');await pg.keyboard.press('Escape');await pg.wait_for_timeout(400);ok('Escape closes coach',await E("()=>document.activeElement.id") in('bNotes','bMore'))
+    j=await E("()=>{const s=__spt,G=PADDLE.glide('two',3,s.S.c);let m=0;for(let t=0;t<11;t+=.0007){const a=((G.X(t)-PADDLE.crest(t))%15+15)%15;m=Math.max(m,Math.min(a,15-a))}return m}");ok('small waves never jump between crests',j<1e-6,j)
     ok('no errors in live run',not pg.er,pg.er);await pg.context.close()
     pg=await page(b,393,780,False,reduced_motion='reduce');ok('reduced motion waits for play',not await pg.evaluate("()=>__spt.S.play"));await pg.click('#bSlow');ok('play starts it',await pg.evaluate("()=>__spt.S.play&&__spt.S.rate===1"));await pg.context.close()
     c=await b.new_context(viewport={'width':393,'height':700});pg=await c.new_page();await pg.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null");await pg.route(lambda u:u.startswith('https'),lambda r:r.abort());await pg.goto('file://'+ROOT);await pg.wait_for_timeout(1500);ok('clear message without 3D',"cannot show 3D" in await pg.inner_text('#wait'));await c.close()

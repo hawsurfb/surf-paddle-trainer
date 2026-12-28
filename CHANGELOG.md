@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 10 (not released)
+- Opens at 1x, straight down, zoomed all the way out. Moves in close for mistakes and muscles.
+- Small waves no longer flicker. Cause: the place of the nearest wave was blended between one wave and the next, which threw a wave across the screen for a frame every 3.7 seconds. Also: ripples and glints finer than a pixel now fade out, blinking foam specks removed, waves flatten toward the far edge.
+
 ## 1.3, preview 9 (not released)
 - Jay: a full head of short textured hair. Lower hairline, sides covered around the ears, fuller at the upper corners so the head is rounder.
 - Sound: the pull now has a real recording of water being pushed (AGFX, CC BY 3.0, credited in Coach). It starts with the splash and dies away. The hollow "drop in a bowl" splashes are gone.

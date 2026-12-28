@@ -170,7 +170,7 @@ function glide(st,rest,c,x0){
   }
   u[N]=wv?U:u[0];X[N]=xc;for(let i=0;i<N;i++)d[i+1]=d[i]+(u[i]+u[i+1])*.5*dt;
   f[N]=wv?0:f[0];const at=(A,t)=>{const x=clamp(t/T)*N,i=Math.min(N-1,x|0);return mix(A[i],A[i+1],x-i)};
-  return {T,u,d,N,lift,mean:d[N]/T,U:t=>at(u,t),D:t=>at(d,t),X:t=>at(X,t),
+  return {T,u,d,N,lift,mean:d[N]/T,U:t=>at(u,t),D:t=>at(d,t),X:rest===3?crest:t=>at(X,t),
     F:t=>{let a=0;for(let i=-3;i<=3;i++)a+=at(f,wv?t+i*.03:(t+i*.03+T)%T);return a/7}};
 }
 // A soft Waikiki roller: long back, slightly steeper front. Speed is about right for waist-deep to head-deep reef.
