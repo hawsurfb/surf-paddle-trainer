@@ -187,7 +187,7 @@ let makeCloth;
   // small gold hoops, close to the lobe
   JP.forEach((p,i)=>p.copy(J[i]));const gold=new THREE.MeshStandardMaterial({color:0xe9a93a,metalness:.55,roughness:.26,envMapIntensity:.9,emissive:0x6b3d06,emissiveIntensity:.55}),hoops=[-1,1].map(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(.0088,.00125,10,36),gold);h.position.set(s*(Math.abs(MIA.lobe[0])+.0012),MIA.lobe[1]-.0052,MIA.lobe[2]+.001);h.rotation.set(0,Math.PI/2-s*.35,0);h.castShadow=true;return onHead(h)});wetMats.push(gold);JP.forEach((p,i)=>p.copy(BJ[i]));
   o.all.push(ey,lash,cap,tail,fl,...hoops)}
-function wear(k){S.who=k;const r=RIDERS[k].rig;JP.forEach((p,i)=>r?p.set(...r.jp[i]):p.copy(BJ[i]));fitArms(r||rig);touch=RIDERS[k].touch;for(const n in RIDERS){for(const m of RIDERS[n].all)m.visible=n===k;for(const m of RIDERS[n].cloth)m.visible=n===k}dirty=true}
+const THUMB=.42;function wear(k){S.who=k;const r=RIDERS[k].rig;JP.forEach((p,i)=>r?p.set(...r.jp[i]):p.copy(BJ[i]));fitArms(r||rig);touch=RIDERS[k].touch;for(const n in RIDERS){for(const m of RIDERS[n].all)m.visible=n===k;for(const m of RIDERS[n].cloth)m.visible=n===k}dirty=true}
 // A soft sky for wet things to mirror
 let envRT=null;function skyLight(){const n=dark(),s=new THREE.Scene(),m=new THREE.Mesh(new THREE.SphereGeometry(10,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{n:{value:n?1:0}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec3 d;uniform float n;void main(){vec3 v=normalize(d);float h=smoothstep(-.05,.7,v.y);vec3 c=mix(mix(vec3(.85,.95,.97),vec3(.30,.58,.80),h),mix(vec3(.12,.26,.32),vec3(.02,.06,.10),h),n);c=mix(c,mix(vec3(.04,.34,.38),vec3(.01,.08,.11),n),1.-smoothstep(-.12,.02,v.y));c+=mix(9.,3.,n)*pow(max(0.,dot(v,normalize(vec3(1.6,4.2,2.2)))),160.);gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}'}));
@@ -204,14 +204,44 @@ const AR={};let RX=0,AS=1;const armLen=()=>JP[IX.ua1R].distanceTo(JP[IX.la1R])+J
 function fitArms(rig){RX=SH0-(JP[IX.ua1R].y-JP[0].y);AS=armLen()/AL0;for(const s of'RL'){const sg=s==='R'?1:-1,u=JP[IX['la1'+s]].clone().sub(JP[IX['ua1'+s]]),f=JP[IX['hand'+s]].clone().sub(JP[IX['la1'+s]]);
   const hf=new V3(-sg*-1*rig.hf[0]*1,rig.hf[1],rig.hf[2]),hn=new V3(rig.hp[0],rig.hp[1],rig.hp[2]);if(s==='L'){hf.x=-rig.hf[0];hn.x=-rig.hp[0]}else hf.x=rig.hf[0];
   AR[s]={sg,lu:u.length(),lf:f.length(),u:u.clone().normalize(),bu:basis(u,u.clone().cross(f)).invert(),bf:basis(f,u.clone().cross(f)).invert(),bh:basis(hf,hn).invert(),cl:JP[IX['ua1'+s]].clone().sub(JP[IX['clav'+s]]).normalize()}}}
+{const done=new Set(),ss=PADDLE.ss;for(const k in RIDERS){const r=RIDERS[k].rig,rg=r||rig;for(const m of RIDERS[k].all){if(!m.isSkinnedMesh||done.has(m.geometry))continue;done.add(m.geometry);
+  const g=m.geometry,p=g.attributes.position,no=g.attributes.normal,si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array;
+  for(const s of'RL'){const H=IX['hand'+s],o=r?new V3(...r.jp[H]):BJ[H],sg=s==='R'?1:-1,f=new V3(sg*rg.hf[0],rg.hf[1],rg.hf[2]).normalize(),n=new V3(sg*rg.hp[0],rg.hp[1],rg.hp[2]);n.addScaledVector(f,-n.dot(f)).normalize();const u=f.clone().cross(n).multiplyScalar(sg),a=v(),idx=[];let L=0;
+    for(let i=0;i<p.count;i++){let h=0;for(let j=0;j<4;j++)if(si[i*4+j]===H)h+=sw[i*4+j]/255;if(h>.3){a.fromBufferAttribute(p,i).sub(o);idx.push(i);L=Math.max(L,a.dot(f))}}
+    if(idx.length<200)continue;
+    const t=f.clone().multiplyScalar(.93).addScaledVector(u,.37).normalize(),ax=t.clone().cross(n).normalize(),piv=o.clone().addScaledVector(f,.12*L).addScaledVector(u,.15*L).addScaledVector(n,.03*L),q4=new Q4();
+    for(const i of idx){a.fromBufferAttribute(p,i).sub(o);const F=a.dot(f)/L,W=a.dot(u)/L,N=a.dot(n)/L;if(F>.64)continue;const e=ss(.38,.46,F),w=Math.max(ss(mix(.065,.100,e),mix(.125,.135,e),N),ss(mix(.215,.243,e),mix(.262,.260,e),W))*ss(.10,.32,F);if(w<=0)continue;
+      q4.setFromAxisAngle(ax,-THUMB*w);a.fromBufferAttribute(p,i).sub(piv).applyQuaternion(q4).add(piv);p.setXYZ(i,a.x,a.y,a.z);a.fromBufferAttribute(no,i).applyQuaternion(q4);no.setXYZ(i,a.x,a.y,a.z)}}}}}
 wear(RIDERS[store.get('who')]?store.get('who'):'jay');
 const twist=(rel,ax)=>{const d=rel.x*ax.x+rel.y*ax.y+rel.z*ax.z,t=new Q4(ax.x*d,ax.y*d,ax.z*d,rel.w);return t.lengthSq()<1e-9?new Q4():t.normalize()};
 const HIPX=-.33,hands={R:v(),L:v()},elbows={R:v(),L:v()};let shoulderX=0;
 const tw=v(),ta=v();
 function lowest(set){let lo=9;for(let i=0;i<set.p.length/3;i++){tw.set(0,0,0);for(let k=0;k<4;k++){const w=set.w[i*4+k]/255;if(!w)continue;const b=set.i[i*4+k];ta.set(set.p[i*3],set.p[i*3+1],set.p[i*3+2]).sub(JP[b]).applyQuaternion(Q[b]).add(P[b]);tw.addScaledVector(ta,w)}
   lo=Math.min(lo,tw.y-deckY(tw.x,Math.min(.2,Math.abs(tw.z))))}return lo}
+// A spread of points on each hand and forearm, so the arms can feel the board they are paddling.
+const FEEL={};function feelOf(k){if(FEEL[k])return FEEL[k];const o=FEEL[k]={};let g=null;for(const m of RIDERS[k].all)if(m.isSkinnedMesh&&(!g||m.geometry.attributes.position.count>g.attributes.position.count))g=m.geometry;
+  const p=g.attributes.position.array,si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array;
+  for(const s of'RL'){const H=IX['hand'+s],F=[IX['la1'+s],IX['la2'+s]],hand=[],fore=[];for(let i=0;i<p.length/3;i++){let h=0,f=0;for(let j=0;j<4;j++){const b=si[i*4+j],w=sw[i*4+j]/255;if(b===H)h+=w;else if(F.includes(b))f+=w}if(h>.45)hand.push(i);else if(h+f>.9)fore.push(i)}
+    const pick=(L,n)=>{const out=[L[0]],D=L.map(()=>9);while(out.length<Math.min(n,L.length)){const a=out[out.length-1];let far=0,best=0;L.forEach((b,j)=>{const d=(p[a*3]-p[b*3])**2+(p[a*3+1]-p[b*3+1])**2+(p[a*3+2]-p[b*3+2])**2;D[j]=Math.min(D[j],d);if(D[j]>best){best=D[j];far=j}});out.push(L[far])}return out};
+    const rg=RIDERS[k].rig||rig,sg=s==='R'?1:-1,ff=new V3(sg*rg.hf[0],rg.hf[1],rg.hf[2]),nn=new V3(sg*rg.hp[0],rg.hp[1],rg.hp[2]),uu=ff.clone().cross(nn),low=new Set(); // the spots that touch first when the palm lies flat, whichever way it tips
+    for(let a=-.3;a<=.31;a+=.1)for(let b=-.3;b<=.31;b+=.1){let best=-9,at=0;const dx=nn.x+a*ff.x+b*uu.x,dy=nn.y+a*ff.y+b*uu.y,dz=nn.z+a*ff.z+b*uu.z;for(const i of hand){const d=p[i*3]*dx+p[i*3+1]*dy+p[i*3+2]*dz;if(d>best){best=d;at=i}}low.add(at)}
+    const hs=[...new Set([...low,...pick(hand,72)])],L=[...hs,...pick(fore,30)],t=o[s]={n:L.length,m:hs.length,p:[],i:[],w:[]};for(const i of L){t.p.push(p[i*3],p[i*3+1],p[i*3+2]);for(let j=0;j<4;j++){t.i.push(si[i*4+j]);t.w.push(sw[i*4+j]/255)}}}return o}
+const ease0=(x,k)=>x<=-k?0:x>=k?x:(x+k)*(x+k)/(4*k),FELT={out:0,up:0,gap:0};
+// The room each arm needs is worked out once for the whole loop, softened, and played back, so the arm never twitches off the rail.
+let feeling=null;const FEELR=16,ROOMS=new Map(),roomKey=()=>S.who+S.stroke+S.pos+S.board+S.scoot;
+const spline=(a,x,wrap)=>{const n=a.length,i=Math.floor(x),u=x-i,g=j=>a[wrap?((j%n)+n)%n:clamp(j,0,n-1)],v=1-u;return (v*v*v*g(i-1)+(3*u*u*u-6*u*u+4)*g(i)+(-3*u*u*u+3*u*u+3*u+1)*g(i+1)+u*u*u*g(i+2))/6};
+function room(fresh){const key=roomKey();if(!fresh&&ROOMS.has(key))return ROOMS.get(key);const T=PADDLE.loop(S.stroke,mode()).T,n=Math.max(8,Math.round(T*FEELR)),wrap=mode()!==2,was=S.c,wob=S.wob;S.c=target();S.wob=0;const raw={R:[[],[]],L:[[],[]]};feeling={R:[0,0],L:[0,0]};
+  for(let i=0;i<n;i++){pose(Math.min(T-.001,T*i/(wrap?n:n-1)));for(const s of'RL'){raw[s][0].push(feeling[s][0]);raw[s][1].push(feeling[s][1])}}
+  feeling=null;S.c=was;S.wob=wob;const at=(a,i)=>a[wrap?(i+n)%n:clamp(i,0,n-1)],
+    soft=a=>{const m=a.map((_,i)=>Math.max(at(a,i-2),at(a,i-1),at(a,i),at(a,i+1),at(a,i+2)));let o=m;for(let k=0;k<2;k++)o=o.map((_,i)=>(at(o,i-1)+2*at(o,i)+at(o,i+1))/4);return o};
+  const r={T,n,wrap,R:raw.R.map(soft),L:raw.L.map(soft)};ROOMS.set(key,r);return r}
+// how far this arm must move out past the rail, and up off the deck
+function feel(set,sg){let out=-1,up=-1,gap=9;for(let n=0;n<set.n;n++){tw.set(0,0,0);for(let j=0;j<4;j++){const w=set.w[n*4+j];if(!w)continue;const b=set.i[n*4+j];ta.set(set.p[n*3],set.p[n*3+1],set.p[n*3+2]).sub(JP[b]).applyQuaternion(Q[b]).add(P[b]);tw.addScaledVector(ta,w)}
+    const d=NOSE-tw.x;if(d<=0||d>=LEN)continue;const w=halfW(d),z=tw.z*sg,top=-DRAFT+rock(d)+thk(d);out=Math.max(out,(w-z)*(1-PADDLE.ss(.004,.075,tw.y-top)));
+    if(Math.abs(z)<w){const y=tw.y-deckY(tw.x,z);up=Math.max(up,n<set.m?-y:-y*2);gap=Math.min(gap,y)}}
+  FELT.out=out;FELT.up=up;FELT.gap=gap;return FELT}
 function pose(t){
-  const c=S.c,rest=mode(),e={R:PADDLE.env(S.stroke,rest,t,'r'),L:PADDLE.env(S.stroke,rest,t,'l')};
+  const ROOM=feeling?null:room(),c=S.c,rest=mode(),e={R:PADDLE.env(S.stroke,rest,t,'r'),L:PADDLE.env(S.stroke,rest,t,'l')};
   const lg=c.legs,ch=c.chin,rs=e.R.rest*(rest?1:0),sway=S.wob||0,A=x=>x*Math.PI/180;
   const pull=k=>e[k].p1+e[k].p2,bd=PADDLE.torso(S.stroke,rest,t),live=(1-.62*ch)*(1-.5*c.weak)*(1-.35*c.side),roll=A(12.5)*bd.roll*live,bow=A(4.5)*bd.bend*live,lift=bd.arch*live;
   const glance=rest===2?PADDLE.bump(.9,1.5,2.0,2.7,t):0,look=c.look+glance*.75,side=c.side,
@@ -232,24 +262,28 @@ function pose(t){
   shoulderX=hip-(bd.slide||0)-RX+.455;
   for(const s of'RL'){
     const a=AR[s],k=n=>IX[n+s],K=PADDLE.arm(S.stroke,rest,t,s.toLowerCase(),c),g=x=>new V3(x[0],x[1],x[2]*a.sg);
-    const tgt=new V3(shoulderX+K[0]*AS,K[1],K[2]*a.sg),pole=g(K.slice(3,6)),ff=g(K.slice(6,9)),pn=g(K.slice(9,12));
+    const set=feelOf(S.who)[s],on0=bd.on||0,on1=bd.flat||0;let outBy=0,upBy=0,el,wr,ff;if(!feeling){const x=t/ROOM.T*(ROOM.wrap?ROOM.n:ROOM.n-1);outBy=spline(ROOM[s][0],x,ROOM.wrap);upBy=spline(ROOM[s][1],x,ROOM.wrap)}
+    for(let pass=feeling?0:12;pass<13;pass++){ // place the arm, feel for the board, and place it again clear of it
+    const tgt=new V3(shoulderX+K[0]*AS,K[1]+upBy,(K[2]+outBy)*a.sg),pole=g(K.slice(3,6)),f1=g(K.slice(6,9)),pn=g(K.slice(9,12));
     // shoulder blade follows the hand a little: that is where the extra reach comes from
     place(k('clav'));const base=a.cl.clone().applyQuaternion(Q[5]),want=tgt.clone().sub(P[k('clav')]).normalize();
     const full=new Q4().setFromUnitVectors(base,want),am=2*Math.acos(clamp(Math.abs(full.w))),fr=Math.min(.32,.5/Math.max(am,.01));Q[k('clav')].copy(new Q4().slerp(full,fr)).multiply(Q[5]);
     place(k('ua1'));const sh=P[k('ua1')],to=tgt.clone().sub(sh),full2=a.lu+a.lf;let D=to.length();{const r=D/full2;if(r>.94){const n=.94+.05*(1-Math.exp(-(r-.94)/.05));to.multiplyScalar(n/r);D=n*full2}} // the elbow softens near full reach and never locks
     const dir=to.clone().normalize(),ca=clamp((a.lu*a.lu+D*D-a.lf*a.lf)/(2*a.lu*D),-1,1),pp=pole.addScaledVector(dir,-pole.dot(dir)).normalize();
-    const el=sh.clone().addScaledVector(dir,a.lu*ca).addScaledVector(pp,a.lu*Math.sqrt(1-ca*ca)),wr=sh.clone().add(to),du=el.clone().sub(sh).normalize(),df=wr.clone().sub(el).normalize(),hinge=dir.clone().cross(pp).negate();
+    ff=f1;el=sh.clone().addScaledVector(dir,a.lu*ca).addScaledVector(pp,a.lu*Math.sqrt(1-ca*ca));wr=sh.clone().add(to);const du=el.clone().sub(sh).normalize(),df=wr.clone().sub(el).normalize(),hinge=dir.clone().cross(pp).negate();
     const Qu=basis(du,hinge).multiply(a.bu),Qf=basis(df,hinge).multiply(a.bf);
     // spread the arm's turn along its length so the skin does not wring
     const sw=new Q4().setFromUnitVectors(a.u.clone().applyQuaternion(Q[k('clav')]),du).multiply(Q[k('clav')]);
     Q[k('ua1')].copy(sw).slerp(Qu,.5);place(k('ua2'));P[k('ua2')].copy(sh).addScaledVector(du,JP[k('ua2')].distanceTo(JP[k('ua1')]));Q[k('ua2')].copy(sw).slerp(Qu,.85);
     // the hand follows the forearm: a wrist gives a little, it does not fold
-    {const f0=ff.normalize(),th=Math.acos(clamp(f0.dot(df),-1,1)),most=.30,lim=most*Math.tanh(th/most);if(th>1e-4){const ax=df.clone().cross(f0).normalize(),turnBack=aq(ax,lim-th);f0.applyQuaternion(turnBack);pn.applyQuaternion(turnBack)}}
+    {const f0=ff.normalize(),th=Math.acos(clamp(f0.dot(df),-1,1)),most=mix(.30,1.25,on1),lim=mix(most*Math.tanh(th/most),th,on1);if(th>1e-4){const ax=df.clone().cross(f0).normalize(),turnBack=aq(ax,lim-th);f0.applyQuaternion(turnBack);pn.applyQuaternion(turnBack)}}
     const Qh=basis(ff,pn).multiply(a.bh);
     const rel=Qh.clone().multiply(Qf.clone().invert()),tq=twist(rel,df);if(tq.w<0){tq.x*=-1;tq.y*=-1;tq.z*=-1;tq.w*=-1}
     P[k('la1')].copy(el);Q[k('la1')].copy(new Q4().slerp(tq,.25).multiply(Qf));
     P[k('la2')].copy(el).addScaledVector(df,JP[k('la2')].distanceTo(JP[k('la1')]));Q[k('la2')].copy(new Q4().slerp(tq,.68).multiply(Qf));
     P[k('hand')].copy(wr);Q[k('hand')].copy(Qh);
+    if(pass<12){const f=feel(set,a.sg),o1=ease0(f.out,.006)*(1-on0),u1=on0*(ease0(f.up,.004)*(1-on1)-(f.gap<9?f.gap-.001:0)*on1);outBy+=o1;upBy+=u1;if(Math.abs(o1)+Math.abs(u1)<3e-4)pass=11}}
+    if(feeling){feeling[s][0]=outBy;feeling[s][1]=upBy}
     elbows[s].copy(el);hands[s].copy(wr).addScaledVector(ff.normalize(),.09);
   }
   for(let i=0;i<NB;i++)bones[i].matrix.compose(P[i],Q[i],one);
@@ -383,6 +417,7 @@ function plan(quick){ // quick: while a slider is moving, the slower parts wait 
   G=PADDLE.glide(S.stroke,m,c);G.m=m;Good=wrong()?PADDLE.glide(S.stroke,0,{...target(),legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0}):null;G.loss=Good?Math.round((1-G.mean/Good.mean)*100):0;
   S.t=clamp(keep)*G.T%G.T;ev=[];
   for(const s of['r','l']){let y0=PADDLE.arm(S.stroke,m,0,s,c)[1];for(let i=1;i<=G.T*50;i++){const t=i/50,k=PADDLE.arm(S.stroke,m,Math.min(t,G.T-.001),s,c);if((k[1]<-.01)!==(y0<-.01))ev.push({t,x:h+.455+k[0]+.08*k[6],z:(k[2]+.05*k[8])*(s==='r'?1:-1),w:(k[1]<y0?1:.55)});y0=k[1]}}
+  if(!quick&&S.pos==='legs')room(true); // the lift slider moved the body
   const cc=S.c;S.c=c;S.wob=0;buildTrail();settle();S.c=cc;dirty=true;clearTimeout(plan.t);const rest=()=>{const k=S.c;S.c=target();S.wob=0;buildEffort();buildSpray(S.c,HIPX-.36*S.c.back);S.c=k;dirty=true};if(quick)plan.t=setTimeout(rest,180);else rest();
 }
 
@@ -447,7 +482,7 @@ const AN={1:['sp2',[.15,1.22,-.09]],2:['sp1',[.12,1.36,.09]],3:['ua2',[.31,1.28,
 const tagsEl=$('tags'),linesEl=$('lines');
 const tags=[0,1,2,3,4].map(()=>{const d=document.createElement('div');d.className='tag';d.style.display='none';d.append(document.createElement('span'),document.createElement('i'));tagsEl.append(d);const p=document.createElementNS('http://www.w3.org/2000/svg','path');linesEl.append(p);return{d,s:d.firstChild,b:d.lastChild,p,x:null,y:0,lx:0,ly:0,w:0,a:0}});
 const bp=(bone,p)=>{const i=IX[bone];return new V3(...p).sub(JP[i]).applyQuaternion(Q[i]).add(P[i])};
-const bumpBeat=()=>{const t=S.t,x=G.X(t),B=COPY.bump;if(S.stroke==='two')return t>.35&&t<2.25?B[0]:t>5.2&&t<6.9?B[1]:t>6.9&&t<9.6?B[2]:'';return x>-.2&&x<4.2?B[3]:x<=-.2&&x>-4.6?B[4]:''};
+const bumpBeat=()=>{const x=G.X(S.t),B=COPY.bump;return x>-.6&&x<4.2?B[0]:S.stroke==='two'&&x<=-.6&&x>-5?B[1]:''};
 const waveBeat=()=>S.t<2.8?0:S.t<G.lift?1:S.t<PADDLE.loop(S.stroke,2).hold?2:3;
 const calmLabels={spot:{},rank:{R:[],L:[]},side:'R',moving:false,hy:0};let slotKey='';
 // average place of each body part, and the busiest muscles, over one loop
@@ -658,6 +693,6 @@ new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data
 theme();plan();size(true);if(window.top!==window)root.classList.add('framed'); // leave room for the host page's own corner button
 playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
 $('wait').remove();
-window.__spt={S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
+window.__spt={feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
 if(!window.__still)requestAnimationFrame(frame);
 }

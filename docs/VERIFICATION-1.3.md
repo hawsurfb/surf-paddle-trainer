@@ -1,3 +1,15 @@
+# Version 1.3, preview 11: checks, 2026-12-28
+
+`python3 tools/check.py`: 78 of 78 passed on the single file, now including hands staying out of the board and a pull on every small wave.
+
+- Deepest point of a hand inside the board, Wave: preview 10, 1.7 inches; preview 11, 0. Measured on 3 surfers, both strokes, all modes. All 5 boards for Jay and Diajour, and in the wave modes for Tadeo; the 7 mistakes on 3 boards with Jay and Diajour.
+- Known: Jay's and Tadeo's forearms still press about 0.3 inch into the deck edge in Rest (was 1.6).
+- Slender forearm brushes up to 0.2 inch were seen for Diajour in some single paddle mistakes on the widest board.
+- Motion peaks (hand acceleration) stay close to preview 10, except the single paddle over small waves, which is meant to be faster.
+- Small waves, modelled board speed, 2-hand: average 0.63 to 0.89, slowest moment 0.23 to 0.61. Single: average 0.51 to 1.13, slowest 0.18 to 0.78. For comparing only, not real speeds.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 10: checks, 2026-12-27
 
 `python3 tools/check.py`: 76 of 76 passed, now including the opening view, muscles zoom, and small waves never jumping between crests.

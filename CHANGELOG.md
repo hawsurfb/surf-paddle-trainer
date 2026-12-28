@@ -1,5 +1,16 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 11 (not released)
+**Hands and the board, all three surfers**
+- Hands no longer go through the board. Riding the wave, palms and fingers rest flat on the deck (they were sunk 1.7 inches). While paddling, hands and forearms now pass outside the rail (they cut through it by up to 1.5 inches). Works for every board, width by width.
+- Cause: hand positions were fixed numbers that did not know the board. Each arm now feels for the chosen board once per loop; the result is softened so the motion stays smooth.
+- Thumbs lie beside the palm. They used to hang an inch below it and held the hand off the deck.
+
+**Small waves rhythm**
+- One stroke for every wave. Before, there were two strokes for three waves, so the second pull was late and the third wave had none.
+- Pull up the face, finish as the crest passes under the chest, run down the back, reach in the trough.
+- Single paddle: two full cycles a wave, with a right hand finishing on every crest.
+
 ## 1.3, preview 10 (not released)
 - Opens at 1x, straight down, zoomed all the way out. Moves in close for mistakes and muscles.
 - Small waves no longer flicker. Cause: the place of the nearest wave was blended between one wave and the next, which threw a wave across the screen for a frame every 3.7 seconds. Also: ripples and glints finer than a pixel now fade out, blinking foam specks removed, waves flatten toward the far edge.
