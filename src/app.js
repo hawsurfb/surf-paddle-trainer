@@ -522,36 +522,18 @@ function cardTick(){if(!CARDS)return false;const now=performance.now();let c,on;
 const snd={cx:null,last:0,n:0,t:0};
 function startSound(){
   if(snd.cx){snd.cx.resume();return}
-  // Only three things make sound: arms and hands moving through the water, hands going in and out, and water against the board.
-  // No bubbles: nothing here rings or pops. Everything is soft, uneven washes of water, low in pitch.
-  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor(),sr=C.sampleRate;snd.cx=C;out.gain.value=.9;out.connect(comp).connect(C.destination);C.resume();
-  const rn=(a,b)=>a+(b-a)*Math.random(),lo=(a,b)=>a*Math.pow(b/a,Math.random());
-  // one lump of moving water: band of noise that swells in quickly and falls away unevenly
-  const lump=(d,at,len,f,q,amp,att)=>{const n=len*sr|0,i0=at*sr|0,w=2*Math.PI*f/sr,al=Math.sin(w)/(2*q),a0=1+al,b0=al/a0,a1=-2*Math.cos(w)/a0,a2=(1-al)/a0;let x1=0,x2=0,y1=0,y2=0,wob=rn(0,6);const wf=rn(5,14);
-    for(let i=0;i<n;i++){const x=Math.random()*2-1,y=b0*(x-x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;const u=i/n,e=Math.min(1,u/att)*Math.pow(1-u,1.6)*(1+.35*Math.sin(wob+wf*6.28*i/sr));d[(i0+i)%d.length]+=y*e*amp/Math.sqrt(b0)}};
-  const make=(sec,fill)=>{const b=C.createBuffer(1,sec*sr|0,sr),d=b.getChannelData(0);fill(d,sec);let p=0;for(const x of d)p=Math.max(p,Math.abs(x));for(let i=0;i<d.length;i++)d[i]/=p||1;return b};
-  const drag=make(5.3,(d,s)=>{for(let i=0;i<s*15;i++)lump(d,rn(0,s),rn(.07,.24),lo(150,560),rn(.7,1.5),rn(.25,1)**2,.18);for(let i=0;i<s*9;i++)lump(d,rn(0,s),rn(.04,.13),lo(520,1300),rn(.7,1.2),.22*rn(.2,1),.25)}); // arm and hand
-  const run=make(7.1,(d,s)=>{for(let i=0;i<s*13;i++)lump(d,rn(0,s),rn(.18,.55),lo(260,900),.8,rn(.4,.8),.45)});                         // water sliding along the rails
-  const pat=()=>make(.6,d=>{lump(d,0,.34,lo(95,170),1.1,1,.05);lump(d,.01,.42,lo(260,480),.8,.55,.10);lump(d,.05,.38,lo(600,1000),.8,.14,.2)});  // water patting the hull
-  const inn=()=>make(.7,d=>{lump(d,0,.10,lo(900,1500),.7,.75,.04);lump(d,.004,.26,lo(320,520),.8,1,.06);lump(d,.05,.45,lo(180,320),.9,.6,.18)});  // a hand going in
-  const outs=()=>make(.6,d=>{lump(d,0,.22,lo(500,900),.7,.8,.22);lump(d,.06,.40,lo(1100,1900),.6,.35,.18)});                                     // a hand coming out, water falling off it
-  const loop=(b,g)=>{const q=C.createBufferSource();q.buffer=b;q.loop=true;q.connect(g);q.start(0,Math.random()*b.duration);return q},G0=v=>{const g=C.createGain();g.gain.value=v;return g},low=(f,to)=>{const a=C.createBiquadFilter(),b=C.createBiquadFilter();a.type=b.type='lowpass';a.frequency.value=b.frequency.value=f;a.Q.value=b.Q.value=.6;a.connect(b);b.connect(to);return a},side=x=>{if(!C.createStereoPanner)return out;const p=C.createStereoPanner();p.pan.value=x;p.connect(out);return p};
-  snd.hand={};snd.hq={};for(const[s,x]of[['r',.35],['l',-.35]]){const g=G0(0);g.connect(low(1250,side(x)));snd.hand[s]=g;snd.hq[s]=loop(drag,g)}
-  snd.hull=G0(0);snd.hull.connect(low(620,out));loop(run,snd.hull);snd.wave=G0(0);snd.wave.connect(low(900,out));loop(drag,snd.wave).playbackRate.value=.5;
-  snd.one={pat:[pat(),pat(),pat()],in:[inn(),inn(),inn()],out:[outs(),outs(),outs()]};snd.master=out;snd.main=low(2600,out);snd.next=0;
+  // Only real recordings of splashes, played when a hand goes in, when it comes out, and when the board meets a small wave.
+  // Nothing runs in the background and nothing swells with the stroke, so there is nothing that can sound like breathing.
+  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor();snd.cx=C;out.gain.value=1;out.connect(comp).connect(C.destination);C.resume();snd.main=out;snd.one={};snd.last={};
+  for(const k in SPLASH){snd.one[k]=[];for(const s of SPLASH[k]){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);C.decodeAudioData(u.buffer,d=>snd.one[k].push(d),()=>{})}}
 }
-function hit(kind,vol,rate,pan){const C=snd.cx,b=C.createBufferSource(),g=C.createGain();b.buffer=snd.one[kind][Math.random()*3|0];b.playbackRate.value=rate*(.9+.2*Math.random());g.gain.value=vol;b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start()}
+function hit(kind,vol,rate,pan,wait){const L=snd.one[kind];if(!L||!L.length)return;const C=snd.cx,b=C.createBufferSource(),g=C.createGain();let i=Math.random()*L.length|0;if(L.length>1&&i===snd.last[kind])i=(i+1)%L.length;snd.last[kind]=i; // never the same splash twice running
+  b.buffer=L[i];b.playbackRate.value=rate*(.92+.16*Math.random());g.gain.value=vol*(.85+.3*Math.random());b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start(C.currentTime+(wait||0));snd.hits=(snd.hits||0)+1}
 function sound(dt){
-  if(!snd.cx)return;const C=snd.cx,t=C.currentTime,live=S.play&&!held()&&!document.hidden,m=mode(),set=(g,v,k)=>g.gain.setTargetAtTime(v,t,k||.05),u=G.U(S.t);
-  const W=(document.hidden||!S.play?0:S.w),M=live?W:0;let rush=0;
-  // the harder a hand pushes the water back, the louder and quicker the rush
-  for(const s of['r','l']){const d=.03,k=PADDLE.arm(S.stroke,m,Math.min(S.t,G.T-.04),s,S.c),q=PADDLE.arm(S.stroke,m,Math.min(S.t+d,G.T-.01),s,S.c),w=Math.max(0,-(q[0]-k[0])/d-u*.35),sub=PADDLE.ss(-.01,-.10,k[1]),f=clamp(w*w*sub*Math.max(.25,Math.abs(k[9]))*.75);set(snd.hand[s],M*f*.62,.03);snd.hq[s].playbackRate.setTargetAtTime((.80+.45*clamp(w/1.6))*Math.pow(S.rate,.35),t,.05);rush+=f}
-  set(snd.hull,M*(.010+.075*clamp((u-.25)/1.1,0,1.8)),.25);set(snd.wave,W*(m===2?.34*Math.exp(-Math.pow((G.X(S.t)+2)/6,2)):0),.25);
-  if(M>.5&&S.t>snd.t&&S.t-snd.t<.3){
-    for(const e of ev)if(e.t>snd.t&&e.t<=S.t){const p=Math.sign(e.z)*.35;if(e.w>.9)hit('in',.30,1,p);else hit('out',PADDLE.phase(S.stroke,m,S.t).whip?.17:.10,1,p)}
-    // the board pats down on the chop, and lands softly after each small wave
-    snd.next-=S.t-snd.t;if(snd.next<0){snd.next=1.5+2.4*Math.random();hit('pat',.07+.05*Math.random(),1,Math.random()*.4-.2)}
-    if(m===3){const a=G.X(snd.t),b=G.X(S.t);if(a>1.5&&b<=1.5)hit('pat',.30,.85,0);if(a>-1.6&&b<=-1.6)hit('pat',.22,.75,0)}}
+  if(!snd.cx)return;const m=mode();
+  if(S.play&&!held()&&!document.hidden&&S.w>.5&&S.t>snd.t&&S.t-snd.t<.3){
+    let n=0;for(const e of ev)if(e.t>snd.t&&e.t<=S.t){const p=Math.sign(e.z)*.4,w=n++*(.012+.03*Math.random());if(e.w>.9)hit('in',.62,.92,p,w);else hit('out',PADDLE.phase(S.stroke,m,S.t).whip?.42:.26,1,p,w)}
+    if(m===3){const a=G.X(snd.t),b=G.X(S.t);if(a>1.5&&b<=1.5)hit('big',.30,.72,0)}}
   snd.t=S.t;
 }
 

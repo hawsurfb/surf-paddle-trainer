@@ -1,5 +1,8 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 8 (not released)
+- Sound: all generated noise removed (the pull noise that swelled like a breath, and the hiss under the board). Only real, public domain splash recordings are left: hand in, hand out, and the board meeting a small wave. Silence in between. Sources are listed in `src/sound-data.js`.
+
 ## 1.3, preview 7 (not released)
 - Diajour: small gold hoops. Flower logo, 8 inches wide, on a pale panel below her shoulder blades (owner chose the panel so the black lettering shows). Tagline and background removed. Hair a little shorter so it does not cover the logo.
 - Tadeo: gold Surf Lessons badge, 2 1/4 inches tall, on the outside seam of his right leg.
