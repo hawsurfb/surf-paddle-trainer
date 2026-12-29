@@ -1,5 +1,14 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 13 (not released)
+**Paddle rhythm**
+- New rhythm for the 2-hand paddle: Follow. One hand leads, the other goes in half a second behind. It works in every mode. On the last dig for a wave both hands finish together, and the small-wave boost keeps its quarter-second gap.
+- Pick Long or Follow in the same menu as the surfer and the board. Each surfer starts on a favorite: Diajour on Follow, Jay and Tadeo on Long.
+
+**Fixed: hands too far from the rail**
+- Preview 11 kept arms out of the board by pushing the whole hand outward, up to 7 inches, and the pull wobbled. Now the elbow opens to carry the forearm around the rail, and the hand stays close in one clean curve.
+- Trade: a forearm can brush the rail, most on Diajour's single paddle.
+
 ## 1.3, preview 12 (not released)
 **Small waves, the owner's rhythm**
 - Paddle toward the wave to build a little speed: one stroke for the first wave, two for the next. Let the wave roll the board up while the arms come round. Reach over the top and wait. As the nose lands on the other side, pull all the way back (the boost), then let it run.

@@ -1,3 +1,13 @@
+# Version 1.3, preview 13: checks, 2026-12-28
+
+`python3 tools/check.py`: 82 of 82 passed on the single file. New: rhythm choice and favorites, the half-second gap, hands close to the rail, forearm limit.
+
+- Hands inside the board: 0. Center of the hand while pulling: at most 6.9 inches outside the board edge.
+- Known: forearms brush the rail. Deepest 0.8 inch, on Diajour's single paddle.
+- Second-hand gap, modelled board speed in good form: average is the same at every gap from 0 to 1.25 s. The difference between fastest and slowest shrinks a little (0.19 at 0 s, 0.17 at 0.5 s). For comparing only, so no claim that Follow is faster.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 12: checks, 2026-12-28
 
 `python3 tools/check.py`: 78 of 78 passed on the single file. The small-waves check now holds the owner's rhythm: one stroke then two strokes of approach, no pull while the crest passes, a boost right after every crest, all four labels shown.
