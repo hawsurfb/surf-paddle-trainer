@@ -1,3 +1,12 @@
+# Version 1.3, preview 12: checks, 2026-12-28
+
+`python3 tools/check.py`: 78 of 78 passed on the single file. The small-waves check now holds the owner's rhythm: one stroke then two strokes of approach, no pull while the crest passes, a boost right after every crest, all four labels shown.
+
+- Hands against the board in small waves: 0 on the 9'6", 11'0" and NSP, all three surfers, both strokes.
+- Modelled board speed is lowest as the board rolls up and highest during the boost. For comparing only, not real speeds.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 11: checks, 2026-12-28
 
 `python3 tools/check.py`: 78 of 78 passed on the single file, now including hands staying out of the board and a pull on every small wave.

@@ -3,7 +3,7 @@ window.COPY={
  cues:{two:[['Reach','Both hands forward, stretch long.'],['Pull','All the way back to your hips.'],['Hold','Leave your hands back there. Feel it run.'],['Flip and come back','Turn the wrists over, wings out wide.'],['Glide','Hands stay back. Let the board run.'],['Rest','Elbows on the board. Stay balanced.']],
   one:[['Reach','One hand stretches as the other finishes.'],,,,['Glide','One hand forward, one back. Stay long.'],['Rest','Elbows on the board. Stay balanced.'],['Right pulls','Left hand comes back over the water.'],['Left pulls','Right hand comes back over the water.']]},
  wave:[['See it coming','One quick look back, then eyes forward.'],['Paddle','Long and steady. Build it up.'],['Dig','The tail lifts. A few more strong ones.'],['You are on it','Chest up, hands flat. Ready to stand.']],
- bump:['Pull up the face','Let it run'],
+ bump:['Build speed','Roll up, reach over','Boost','Let it run'],
  waveTags:[[['head','Quick look back']],[['head','Eyes forward']],[['tail','Tail lifts first'],['head','Keep paddling']],[['handR','Hands by the chest'],['head','Eyes forward']]],
  // name, what it costs
  wrong:{legs:['Legs up','Too far back, so the nose rides high.'],scoot:['Legs up, scooted up','Nose settles. Now lower the legs.'],short:['Short reach','Hands go in by the head, so the pull starts late.'],weak:['Weak paddle','Soft, shallow hands slip through the water.'],wide:['Wide hands','The push goes out to the side, not straight back.'],side:['Head turned','One shoulder gets short and the board drifts.'],look:['Looking back','The board tips and turns off line.'],chin:['Chin down','Fine for a sprint. Here is where it hurts.']},
@@ -19,7 +19,7 @@ window.COPY={
   look:{h:'Looking back over the shoulder',a:'Twisting drops one rail and slows you when you need speed.',b:'One quick look, then eyes forward.'},
   chin:{h:'Chin down',a:'Fine for a sprint. On a long paddle you cannot see and the hands drag.',b:'Lift the chin about a fist off the board.',c:'A test of 20 competitive surfers found sprints were faster with the chest low than high.'},
   rest:{h:'Rest',a:'The board still runs on your last strokes.',b:'Elbows down softly, just inside the rails.'},
-  bump:{h:'Small waves',a:'The board slows as the nose lifts, so pull up the face and finish as the crest passes under your chest. Let it run down the back while you reach for the next one.',b:'Watch the wave, not your hands. Every wave gets a stroke.'},
+  bump:{h:'Small waves',a:'Paddle once or twice toward the wave to build a little speed. Then let the wave roll the board up while your arms come around to the front. Reach over the top and wait. When the nose lands on the other side, pull all the way back and let it run.',b:'One at a time works too. For the boost, most surfers bring both hands in, or let the second hand follow close behind the first.'},
   wave:{h:'Paddling for a rolling wave',a:'The tail lifts first. Pull harder then, do not stop.',b:'Quick look, long strokes, a few strong ones, then up.'}},
  // id, name, what it does, where it connects
  mus:[[1,'Lats','The main puller. Drags the arm from out front down to the hip.','Lower spine and pelvis to the inside of the upper arm'],

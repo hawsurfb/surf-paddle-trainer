@@ -1,5 +1,12 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 12 (not released)
+**Small waves, the owner's rhythm**
+- Paddle toward the wave to build a little speed: one stroke for the first wave, two for the next. Let the wave roll the board up while the arms come round. Reach over the top and wait. As the nose lands on the other side, pull all the way back (the boost), then let it run.
+- Single paddle: one arm at a time to build speed, then both come round together. The left hand follows the right one in by about a quarter of a second.
+- Waves are 9 seconds apart (were 3.7), so there is room for all of it.
+- Four labels: Build speed. Roll up, reach over. Boost. Let it run.
+
 ## 1.3, preview 11 (not released)
 **Hands and the board, all three surfers**
 - Hands no longer go through the board. Riding the wave, palms and fingers rest flat on the deck (they were sunk 1.7 inches). While paddling, hands and forearms now pass outside the rail (they cut through it by up to 1.5 inches). Works for every board, width by width.

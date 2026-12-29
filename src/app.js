@@ -482,7 +482,7 @@ const AN={1:['sp2',[.15,1.22,-.09]],2:['sp1',[.12,1.36,.09]],3:['ua2',[.31,1.28,
 const tagsEl=$('tags'),linesEl=$('lines');
 const tags=[0,1,2,3,4].map(()=>{const d=document.createElement('div');d.className='tag';d.style.display='none';d.append(document.createElement('span'),document.createElement('i'));tagsEl.append(d);const p=document.createElementNS('http://www.w3.org/2000/svg','path');linesEl.append(p);return{d,s:d.firstChild,b:d.lastChild,p,x:null,y:0,lx:0,ly:0,w:0,a:0}});
 const bp=(bone,p)=>{const i=IX[bone];return new V3(...p).sub(JP[i]).applyQuaternion(Q[i]).add(P[i])};
-const bumpBeat=()=>{const x=G.X(S.t),B=COPY.bump;return x>-.6&&x<4.2?B[0]:S.stroke==='two'&&x<=-.6&&x>-5?B[1]:''};
+const bumpBeat=()=>COPY.bump[PADDLE.part(S.t)];
 const waveBeat=()=>S.t<2.8?0:S.t<G.lift?1:S.t<PADDLE.loop(S.stroke,2).hold?2:3;
 const calmLabels={spot:{},rank:{R:[],L:[]},side:'R',moving:false,hy:0};let slotKey='';
 // average place of each body part, and the busiest muscles, over one loop

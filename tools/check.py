@@ -58,11 +58,13 @@ async def main():
     await pg.click('#bMode');await pg.click('#pErr [data-v=good]');ok('back to good form',await S('S.pos')=='good' and not await pg.is_visible('#fault') and not await pg.is_visible('#adj'))
     for m in['bump','wave','rest','good']: await pg.click('#bMode');await pg.click(f'#pTop [data-v={m}]');ok('technique '+m,await S('S.pos')==m)
     await pg.click('#bMode');await pg.click('#pTop [data-v=bump]');await pg.wait_for_timeout(1500);seen=set();y=[]
-    for i in range(70):
+    for i in range(260):
       await pg.wait_for_timeout(250);w=await E("()=>[...document.querySelectorAll('.tag')].filter(e=>e.style.display!=='none').map(e=>e.textContent).join()");y.append(await S('s.boat.position.y'));seen.add(w)
-      if {'Pull up the face','Let it run'}<=seen and max(y)-min(y)>.08: break
-    ok('small waves: both cues, board rises and falls',{'Pull up the face','Let it run'}<=seen and max(y)-min(y)>.08,(seen,round(max(y)-min(y),2)))
-    ok('small waves: every crest gets a pull, and the board never stalls',await E("()=>{const P=PADDLE,c={legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0};return ['two','one'].every(st=>{const g=P.glide(st,3,c);let slow=9;for(let t=0;t<g.T;t+=.05)slow=Math.min(slow,g.U(t));let n=0;for(let i=0;i<3;i++){const t0=P.BUMP.CT+i*P.BUMP.P;let a=0;for(let t=t0-1;t<t0+.1;t+=.05){const e=P.env(st,3,t,'r'),l=P.env(st,3,t,'l');a=Math.max(a,e.p1+e.p2,l.p1+l.p2)}if(a>.8)n++}return n===3&&slow>.5})}"))
+      if {'Build speed','Roll up, reach over','Boost','Let it run'}<=seen and max(y)-min(y)>.08: break
+    ok('small waves: all four cues, board rises and falls',{'Build speed','Roll up, reach over','Boost','Let it run'}<=seen and max(y)-min(y)>.08,(seen,round(max(y)-min(y),2)))
+    ok('small waves: no pull over the top, a boost right after every crest, 1 then 2 strokes before it',await E("""()=>{const P=PADDLE,c={legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},T=P.loop('two',3).T,e=(st,t,s)=>{const o=P.env(st,3,((t%T)+T)%T,s);return o.p1+o.p2};
+      const pulls=(a,b)=>{let n=0,on=false;for(let t=a;t<b;t+=.03){const q=e('two',t,'r')>.6;if(q&&!on)n++;on=q}return n};
+      return ['two','one'].every(st=>{const g=P.glide(st,3,c);let slow=9;for(let t=0;t<T;t+=.05)slow=Math.min(slow,g.U(t));let good=true;for(let i=0;i<2;i++){const t0=P.BUMP.CT+i*P.BUMP.P;for(let t=t0-.9;t<t0+.25;t+=.05)if(e(st,t,'r')+e(st,t,'l')>.3)good=false;let a=0,b=0;for(let t=t0+.4;t<t0+1.4;t+=.04){a=Math.max(a,e(st,t,'r'));b=Math.max(b,e(st,t,'l'))}if(a<.8||b<.8)good=false}return good&&slow>.3})&&pulls(-.2,P.BUMP.CT)===1&&pulls(P.BUMP.CT+1.6,P.BUMP.CT+P.BUMP.P)===2}"""))
     deep=await E("""()=>{const s=__spt,S=s.S,was=[S.who,S.stroke,S.pos,S.c,S.t],{LEN,NOSE,DRAFT}=s.dims(),v=new THREE.Vector3(),a=new THREE.Vector3();let worst=0;S.c={legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0};
       for(const who of['jay','mia','red']){s.wear(who);for(const pos of['wave','bump','good'])for(const st of['two','one']){S.pos=pos;S.stroke=st;const T=PADDLE.loop(st,pos==='wave'?2:pos==='bump'?3:0).T;for(let t=0;t<T;t+=.15){s.pose(t);for(const k of'RL'){const f=s.feelOf(who)[k];for(let n=0;n<f.n;n++){v.set(0,0,0);for(let j=0;j<4;j++){const w=f.w[n*4+j];if(!w)continue;const b=f.i[n*4+j];v.addScaledVector(a.set(f.p[n*3],f.p[n*3+1],f.p[n*3+2]).sub(s.JP[b]).applyQuaternion(s.Q[b]).add(s.P[b]),w)}
         const d=NOSE-v.x;if(d<=0||d>=LEN)continue;const p=Math.min(s.halfW(d)-Math.abs(v.z),s.deckY(v.x,v.z)-v.y,v.y+DRAFT-s.rock(d));worst=Math.max(worst,p)}}}}}

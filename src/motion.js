@@ -46,6 +46,7 @@ const REST=K(.335,.075,.09,[-.12,-.85,.8],[.8,-.03,-.6],[0,-1,0]), RESTVIA=K(.0,
 
 const two=track([0,.55,.85,1.08,1.32,1.54,1.74,1.95,2.45,2.70,2.93,3.13,3.33,3.52,3.7],[FRONT0,FRONT,ENTRY,CATCH,MID1,MID2,PUSH,BACK,BACK,FLIP,...WING,FRONT0],true);
 const one=track([0,.10,.19,.27,.35,.43,.50,.575,.645,.735,.835,.925,1],[FRONT0,FRONT,ENTRY,CATCH,MID1,MID2,PUSH,BACK,FLIP,...CRAWL,FRONT0],true);
+const crawl=track([0,.55,.85,1.08,1.32,1.54,1.74,1.95,2.45,2.70,3.0,3.3,3.52,3.7],[FRONT0,FRONT,ENTRY,CATCH,MID1,MID2,PUSH,BACK,BACK,FLIP,...CRAWL,FRONT0],true);
 const READY=K(-.06,.065,.245,[-.7,1,.35],[1,-.065,-.05],[-.065,-1,0]);   // hands flat by the chest, ready to stand
 const T2=3.7, C1=3.1, GLIDE=2.4, RESTT=5.6, RIDE=4.8;
 // mode: 0 paddle paddle glide, 1 rest, 2 paddle for a wave
@@ -56,7 +57,7 @@ const unpace=m=>{let i=0;while(PACE[i]<m)i++;return (i-1+(m-PACE[i-1])/(PACE[i]-
 const WM={two:3*T2+2.2,one:4*C1}, WH={two:unpace(WM.two),one:unpace(WM.one)};
 
 // Small bumps coming at you, one crest every P seconds, L metres apart. CT is when the first crest is under the chest.
-const BUMP={H:.29,w:1.65,L:15,P:3.7,CT:1.55};
+const BUMP={H:.29,w:1.65,L:36,P:9,CT:4.3};
 function bumpAt(x,xc){const L=BUMP.L,d=((x-xc+L/2)%L+L)%L-L/2;return BUMP.H*Math.exp(-d*d/(BUMP.w*BUMP.w))}
 const crest=t=>{const L=BUMP.L,x=(BUMP.CT-t)/BUMP.P*L;return ((x+L/2)%L+L)%L-L/2}; // where the nearest crest is, metres ahead of the chest
 
@@ -71,15 +72,35 @@ const mk=(at,dur,hold,whip,o)=>{ // pull to u=1.95, stay for "hold" seconds, com
   const p=dur-hold-whip;return Object.assign({at,dur,f:clock([0,p*.36,p*.7,p,p+hold,p+hold+whip*.4,dur],[0,.70,1.36,1.95,2.45,2.96,T2]),h0:at+p,h1:at+p+hold,feet:1,deep:0,whip:0},o)};
 const PLAIN=(at,o)=>Object.assign({at,dur:T2,f:t=>t,h0:at+1.95,h1:at+2.45,feet:1,deep:0,whip:0},o);
 const TWO={0:[PLAIN(0),PLAIN(T2,{feet:0}),mk(2*T2,LONG,2.35,WHIP,{feet:.1,deep:1,whip:1})]};
-TWO[3]=[mk(0,T2,.95,1.05,{feet:0}),mk(T2,T2,.95,1.05,{feet:0}),mk(2*T2,T2,1.25,.75,{feet:.1,deep:1,whip:1})]; // T2 and BUMP.P are the same 3.7 s, so stroke and wave stay together
 for(const k in TWO)TWO[k].forEach((s,i,a)=>s.pre=1-a[(i+a.length-1)%a.length].feet);
 const strokeAt=(mode,t)=>{const L=TWO[mode];let i=L.length-1;while(i&&t<L[i].at)i--;return L[i]};
+
+// Small waves. Each line is [seconds, stroke clock]: 0 reaching, 1.95 finished at the back, 2.45 leaving the back, 3.7 in front again.
+// Crests pass under the chest at 4.3 and 13.3 s. The boost goes in about half a second later, as the nose lands.
+const A=BUMP.CT,B=BUMP.CT+BUMP.P,TS=2*BUMP.P;
+const turn=(a,o)=>a.map(([t,u])=>[t,u+o*T2]);
+const pull=(a,b)=>[[a,0],[a+(b-a)*.36,.70],[a+(b-a)*.7,1.36],[b,1.95]];
+const boost=(c,d)=>[[c-.12+d*.5,.05],[c+.24+d,.52],[c+.50+d,1.08],[c+.78+d,1.54],[c+1.18+d,1.95]]; // still travelling over the nose, then in and all the way back
+const LAG=.24;
+function program(turns){const P=[];turns.forEach((x,i)=>P.push(...turn(x,i)));const n=turns.length*T2,q=[...P.slice(-4).map(([t,u])=>[t-TS,u-n]),...P,...P.slice(0,4).map(([t,u])=>[t+TS,u+n])];return clock(q.map(x=>x[0]),q.map(x=>x[1]))}
+const both=program([[...pull(.3,1.8),[2.95,2.45]],[...boost(A,0),[A+2.0,2.45]],[...pull(A+3.05,A+4.5),[A+4.8,2.45]],[...pull(A+5.95,A+7.4),[A+7.7,2.45]],[...boost(B,0),[B+3.55,2.45]]]);
+// One at a time to build speed, then both come round together. The left hand follows the right one in.
+const SM={two:{r:both,l:both},one:{
+  r:program([[...pull(.0,1.45),[2.35,2.45]],[...boost(A,0),[A+1.8,2.45]],[...pull(A+2.75,A+4.05),[A+4.25,2.45]],[...pull(A+5.2,A+6.5),[A+7.35,2.45]],[...boost(B,0),[B+3.0,2.45]]]),
+  l:program([[...pull(1.4,2.85),[3.0,2.45]],[...boost(A,LAG),[A+3.0,2.45]],[...pull(A+4.0,A+5.3),[A+5.5,2.45]],[...pull(A+6.35,A+7.55),[A+7.7,2.45]],[...boost(B,LAG),[B+4.2,2.45]]])}};
+const around=(t,c)=>((t-c+TS/2)%TS+TS)%TS-TS/2;
+// 0 build speed, 1 roll up with the arms coming round, 2 boost, 3 let it run
+function part(t){for(const c of[A,B]){const d=around(t,c);if(d>-1.45&&d<=.42)return 1;if(d>.42&&d<=1.3)return 2;if(d>1.3&&d<=(c===A?2.7:4.2))return 3}return 0}
+function smallWave(st,t){const w=p=>((p(t)%T2)+T2)%T2,r=w(SM[st].r),l=w(SM[st].l),k=part(t);let deep=0,g=0;
+  for(const c of[A,B]){const d=around(t,c);if(d>-.1&&d<(c===A?3:4.6))deep=1;const e=c===A?0:1;if(e&&d>1.3&&d<3.4)g=(d-1.3)/2.1}
+  let over=0;for(const c of[A,B])over=Math.max(over,bump(-.75,-.15,.20,.50,around(t,c))); // arms high and long while the board tips over the top
+  return {duo:true,r,l,feet:0,down:1,deep,glide:g>0,g,over}}
 
 // Loop: paddle, paddle, one long paddle and glide.   Rest swaps the glide for elbows on the deck.
 function loop(stroke,rest){
   const tail=rest?RESTT:GLIDE;
   if(rest===2){const h=WH[stroke],a=h-2.2;return {T:h+RIDE,segs:[['Paddle',0,a],['Dig',a,h],['Glide',h,h+RIDE]],hold:h}}
-  if(rest===3)return {T:3*BUMP.P,segs:[['1',0,BUMP.P],['2',BUMP.P,2*BUMP.P],['3',2*BUMP.P,3*BUMP.P]],hold:TWO[3][2].h0};
+  if(rest===3)return {T:TS,segs:[['1',0,BUMP.P],['2',BUMP.P,TS]],hold:B+1.3};
   if(stroke==='two'){
     const h=T2+2.35;                       // moment of the second hold at the back
     if(rest)return {T:h+tail,segs:[['Paddle',0,T2],['Paddle',T2,h],['Rest',h,h+tail]],hold:h};
@@ -91,13 +112,13 @@ function loop(stroke,rest){
 const U0=.10;                              // one hand reaching, the other finishing
 const none={rest:-1,glide:false,feet:1,deep:0,whip:0,down:0};
 function phase(stroke,rest,t){             // where each arm is in its own stroke
+  if(rest===3)return {...none,...smallWave(stroke,t)};
   const L=loop(stroke,rest);
   if(rest===2){const M=paced(Math.min(t,L.hold)),ride=t>L.hold;if(stroke==='two'){const u=Math.min(M,WM.two)%T2;return {...none,r:u,l:u,rest:ride?t-L.hold:-1,ride}}const x=(M/C1+U0)%1;return {...none,r:x,l:(x+.5)%1,rest:ride?t-L.hold:-1,ride}}
-  if(stroke==='two'&&(!rest||rest===3)){
+  if(stroke==='two'&&!rest){
     const S=strokeAt(rest||0,t),u=Math.min(T2-1e-6,S.f(t-S.at));
     return {...none,r:u,l:u,glide:S.h1-S.h0>1&&t>S.h0&&t<S.h1,g:S.h1-S.h0>1?clamp((t-S.h0)/(S.h1-S.h0)):0,feet:S.feet,deep:S.deep,whip:S.whip,down:mix(S.pre,1-S.feet,ss(.15,1.15,u))};
   }
-  if(rest===3){const x=(2*t/BUMP.P+.081)%1;return {...none,r:x,l:(x+.5)%1,feet:0,down:1}} // two quick cycles a wave: a right hand finishes on every crest
   if(stroke==='two'){
     let u=t<T2?t:t-T2;if(t>=T2)u=Math.min(u,2.35);
     return {...none,r:u,l:u,rest:t>L.hold?t-L.hold:-1,feet:t<T2?1:0,down:ss(T2-.2,T2+.9,t)*(1-ss(L.T-1.1,L.T,t))};
@@ -121,7 +142,8 @@ const rt={}; for(const st of['two','one']){const L=loop(st,true),a=phase(st,true
 // c = {legs 0..1, chin 0..1}
 function arm(st,rest,t,s,c){
   const ph=phase(st,rest,t);
-  let k=ph.rest>=0?rt[ph.ride?st+2:st][s](ph.rest):key(st,ph[s]);
+  let k=ph.rest>=0?rt[ph.ride?st+2:st][s](ph.rest):ph.duo?(st==='two'?two:crawl)(ph[s]):key(st,ph[s]);
+  if(ph.over){k[0]+=.03*ph.over;k[1]+=.075*ph.over;k[2]-=.03*ph.over}
   const r=ph.ride?1:ph.rest>=0?bump(.6,1.5,RESTT-1.5,RESTT-.5,ph.rest):0;
   if(ph.whip&&st==='two'){const w=ph.whip*bump(2.45,2.85,3.25,3.68,ph.r),q=ph.whip*bump(1.25,1.8,2.45,2.7,ph.r);k[1]+=.085*w;k[2]+=.05*w;k[6]-=.75*w;k[7]-=.25*w;k[0]-=.035*q}
   if(c.legs)k[0]*=1-.13*c.legs*(1-r);
@@ -139,15 +161,16 @@ function beat(st,rest,t){                  // 0 reach, 1 pull, 2 hold, 3 come ba
   if(ph.ride)return 11;
   if(ph.rest>=0)return ph.rest<.9||ph.rest>RESTT-.9?(st==='two'&&ph.rest<.4?2:5):5;
   if(ph.glide)return 4;
+  if(ph.duo&&st==='one'){const p=u=>u>.7&&u<1.9,a=p(ph.r),b=p(ph.l);return a&&b?1:a?6:b?7:0}
   if(st==='two'){const u=ph.r;return u<.7?0:u<1.9?1:u<2.5?2:3}
   const p=x=>x>.17&&x<.56;return p(ph.r)?6:p(ph.l)?7:0;
 }
 // 0..1 effort envelopes for one arm
 function env(st,rest,t,s){
-  const ph=phase(st,rest,t),u=st==='two'?ph[s]:null,x=ph[s],o={reach:0,p1:0,p2:0,hold:0,rec:0,rest:0};
+  const ph=phase(st,rest,t),u=st==='two'||ph.duo?ph[s]:null,x=ph[s],o={reach:0,p1:0,p2:0,hold:0,rec:0,rest:0};
   if(ph.ride){o.rest=ss(.7,1.5,ph.rest);o.rec=bump(.05,.35,.7,1.3,ph.rest)*.7;return o}
   if(ph.rest>=0){o.rest=bump(.8,1.5,RESTT-1.6,RESTT-.9,ph.rest);o.rec=bump(.05,.35,.7,1.3,ph.rest)*.7+bump(RESTT-1.4,RESTT-1,RESTT-.3,RESTT,ph.rest)*.7;return o}
-  if(st==='two'){o.reach=bump(-.1,.25,.65,1,u)+ss(3.4,3.7,u);o.p1=bump(.75,1.08,1.3,1.6,u);o.p2=bump(1.2,1.5,1.72,1.98,u);o.hold=bump(1.75,2,2.4,2.65,u);o.rec=bump(2.4,2.75,3.3,3.68,u)}
+  if(st==='two'||ph.duo){o.reach=bump(-.1,.25,.65,1,u)+ss(3.4,3.7,u);o.p1=bump(.75,1.08,1.3,1.6,u);o.p2=bump(1.2,1.5,1.72,1.98,u);o.hold=bump(1.75,2,2.4,2.65,u);o.rec=bump(2.4,2.75,3.3,3.68,u)}
   else{o.reach=bump(-.03,.05,.14,.24,x)+ss(.93,1,x);o.p1=bump(.17,.27,.36,.45,x);o.p2=bump(.32,.42,.5,.57,x);o.hold=bump(.5,.57,.6,.66,x);o.rec=bump(.58,.68,.88,.98,x)}
   return o;
 }
@@ -181,7 +204,7 @@ function breath(st,mode,t){
   const ph=phase(st,mode,t);let o=0,i=0;
   if(ph.ride){const g=ph.rest;o=bump(0,.35,.9,1.5,g)+bump(3.0,3.4,3.9,4.5,g)*.7;i=bump(1.7,2.0,2.5,2.9,g)*.8}
   else if(ph.rest>=0){const g=ph.rest;i=bump(.2,.5,1.0,1.4,g)+bump(3.0,3.3,3.8,4.2,g);o=bump(1.5,1.9,2.5,2.95,g)+bump(4.3,4.6,5.1,5.55,g);i*=.8;o*=.8}
-  else if(st==='two'){const u=ph.r,L=loop(st,mode),g=-1;if(!mode&&g>0&&g<GLIDE){i=bump(.45,.75,1.0,1.3,g)*.7;o=bump(1.35,1.65,2.0,2.4,g)*.6}
+  else if(st==='two'||ph.duo){const u=ph.r,L=loop(st,mode),g=-1;if(!mode&&g>0&&g<GLIDE){i=bump(.45,.75,1.0,1.3,g)*.7;o=bump(1.35,1.65,2.0,2.4,g)*.6}
     else{o=bump(.72,.98,1.75,2.3,u);i=bump(2.5,2.78,3.25,3.65,u)}}
   else{const x=ph.r,L=loop(st,mode),g=t-L.hold;if(!mode&&g>0){o=bump(.1,.4,.8,1.15,g)*.6;i=bump(1.3,1.6,1.95,2.3,g)*.7}else{o=bump(.16,.25,.42,.58,x);i=bump(.64,.73,.88,.99,x)}}
   return {in:clamp(i),out:clamp(o)};
@@ -189,7 +212,7 @@ function breath(st,mode,t){
 // Which number is being called: 0 for none, else 1..4
 function count(st,mode,t){
   const ph=phase(st,mode,t),L=loop(st,mode);if(ph.rest>=0)return 0;
-  if(st==='two'){const u=ph.r;return u<.7?1:u<1.9?2:u<2.5?3:4}
+  if(st==='two'||ph.duo){const u=ph.r;return u<.7?1:u<1.9?2:u<2.5?3:4}
   if(ph.glide||(!mode&&t>L.hold-.05))return 0;const m=(mode===2?paced(t)/C1:(()=>{let n=0;for(const s of L.segs)if(t>=s[1])n++;return (n-1)/2})());return (Math.floor(m*2+1e-6)%4)+1;
 }
 // Chest, neck and head. Degrees, added to the resting posture.
@@ -198,7 +221,8 @@ function count(st,mode,t){
 // Single: shoulders roll toward the pulling arm, and the head goes along with it a little.
 const BODY2=track([0,.35,.72,1.05,1.40,1.90,2.45,2.80,3.20,3.7],[[4.5,-1],[6.5,-2],[3,-1],[-13,3],[-17,4],[-15.5,3],[-14,3],[-5,1],[3,0],[4.5,-1]],true);
 function torso(st,mode,t){
-  const ph=phase(st,mode,t),at=p=>{if(st==='two'){const b=BODY2(p.r);return{arch:b[0],nod:b[1],roll:0,bend:0}}
+  const ph=phase(st,mode,t),at=p=>{if(p.duo){const a=BODY2(p.r),b=BODY2(p.l),pl=u=>bump(.75,1.25,1.5,2.1,u),re=u=>ss(3.0,3.6,u)+1-ss(.5,1.0,u),roll=pl(p.r)-pl(p.l);return{arch:(a[0]+b[0])/2,nod:(a[1]+b[1])/2,roll,bend:re(p.r)-re(p.l)-.32*roll}}
+    if(st==='two'){const b=BODY2(p.r);return{arch:b[0],nod:b[1],roll:0,bend:0}}
     const a=2*Math.PI*(p.r-.36);return{arch:-3-6*Math.cos(2*a+.25),nod:1+1.6*Math.cos(2*a+.25),roll:Math.cos(a),bend:Math.cos(a+1.9)}};
   const o=at(ph);
   if(ph.rest>=0){ // settle, breathe, then gather for the next stroke
@@ -206,16 +230,17 @@ function torso(st,mode,t){
     for(const k in o)o[k]=o[k]*w+(s?s[k]*z:0);o.arch+=1.6*br;o.nod+=1.4*br;
   }else{
     if(ph.glide&&!ph.deep){const w=Math.sin(Math.PI*ph.g)**2;o.arch+=4*w;o.nod-=1*w}
-    if(st==='two'){const d=ph.deep*bump(.70,1.45,2.20,2.72,ph.r);o.arch-=6.5*d;o.tuck=14*d;                 // shoulders right down, chin near the board
+    if(ph.over){o.arch+=3*ph.over;o.nod-=2*ph.over}
+    if(st==='two'||ph.duo){const d=ph.deep*bump(.70,1.45,2.20,2.72,ph.r);o.arch-=6.5*d;o.tuck=14*d;                 // shoulders right down, chin near the board
       const h=ph.whip*bump(2.55,2.95,3.3,3.7,ph.r);o.arch+=3*h}                                              // the whip lifts the chest again
     else{o.arch-=9*ph.deep;o.tuck=13*ph.deep}
   }
   // legs answer the chest: as it drops the feet float up an inch or two, then settle
-  o.slide=st==='two'&&ph.rest<0?.028*bump(.62,1.02,1.7,2.6,ph.r):0; // the throw forward over the hands
+  const thr=u=>.028*bump(.62,1.02,1.7,2.6,u);o.slide=(st==='two'||ph.duo)&&ph.rest<0?(thr(ph.r)+thr(ph.l))/2+.02*(ph.over||0):0; // the throw forward over the hands
   o.feet=st==='two'?clamp((4-o.arch)/20):.35+.30*Math.cos(2*2*Math.PI*(ph.r-.2));if(ph.rest>=0)o.feet*=1-ss(0,1.4,ph.rest)*(ph.ride?1:1-ss(RESTT-1.3,RESTT,ph.rest));
   o.on=ph.ride?ss(.30,.85,ph.rest):ph.rest>=0?bump(.35,.9,RESTT-1.4,RESTT-.75,ph.rest):0;o.flat=ph.ride?ss(.6,1.3,ph.rest):0; // over the deck; palms flat on it
   o.down=ph.down;o.feet*=ph.feet; // some strokes keep the legs down on the board
   return o;
 }
-window.PADDLE={bumpAt,crest,BUMP,TWO,torso,clamp,mix,ss,bump,loop,arm,beat,env,glide,phase,breath,count,hill,WAVE,RESTT,RIDE};
+window.PADDLE={bumpAt,crest,BUMP,TWO,part,torso,clamp,mix,ss,bump,loop,arm,beat,env,glide,phase,breath,count,hill,WAVE,RESTT,RIDE};
 })();
