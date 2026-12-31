@@ -565,7 +565,7 @@ function startSound(){
   if(snd.cx){snd.cx.resume();return}
   // Only real recordings: a splash when a hand goes in, water being pushed while it pulls, a splash when it comes out.
   // The pull starts full with the splash and dies away. It never swells up from nothing, because that is what a breath does.
-  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor();snd.cx=C;out.gain.value=1;out.connect(comp).connect(C.destination);C.resume();snd.main=out;snd.one={};snd.last={};
+  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor();snd.cx=C;out.gain.value=1;const LOUD=.30,vol=C.createGain();vol.gain.value=LOUD;out.connect(comp).connect(vol).connect(C.destination);snd.vol=vol;C.resume();snd.main=out;snd.one={};snd.last={};
   for(const k in SPLASH){snd.one[k]=[];for(const s of SPLASH[k]){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);C.decodeAudioData(u.buffer,d=>snd.one[k].push(d),()=>{})}}
 }
 function hit(kind,vol,rate,pan,wait){const L=snd.one[kind];if(!L||!L.length)return;const C=snd.cx,b=C.createBufferSource(),g=C.createGain();let i=Math.random()*L.length|0;if(L.length>1&&i===snd.last[kind])i=(i+1)%L.length;snd.last[kind]=i; // never the same splash twice running

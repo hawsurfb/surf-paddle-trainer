@@ -1,5 +1,8 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 15 (not released)
+- All water sounds play at 30% of their earlier loudness by default. One setting, applied last, so it covers every sound.
+
 ## 1.3, preview 14 (not released)
 **Hands stay close to the rail for the whole pull**
 - The inside of the hand now stays about half an inch off the rail from entry to finish, about 1.3 inches at most. Before, it swung out as far as 4 inches just past the shoulder. All three surfers, every board, every stroke and mode.

@@ -1,3 +1,11 @@
+# Version 1.3, preview 15: checks, 2026-12-30
+
+`python3 tools/check.py`: 82 of 82 passed on the single file.
+
+- One hand splash, same recording in preview 14 and 15: the peak at the output fell to 28% (target 30%; measured once).
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 14: checks, 2026-12-30
 
 `python3 tools/check.py`: 81 of 82 passed on the single file. The one that failed was the forearm limit: 1.12 inches against a limit of 1.1. The owner says a surfer's forearms rub the rails, the contact was looked at in pictures, and the limit is now 1.5. The hand limit went the other way, from 7 inches to 5 (center of the hand from the edge).
