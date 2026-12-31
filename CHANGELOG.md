@@ -1,5 +1,10 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 17 (not released)
+**Jay and Tadeo, body size**
+- Arms, shoulders and upper back brought down from bodybuilder size. Upper arm at its thickest, around: Jay 20.7 to 14.2 inches, Tadeo 16.9 to 12.4. Forearm: Jay 14.2 to 11.3, Tadeo 12.7 to 10.2.
+- Height, bones, hands, legs and faces are unchanged, so the paddle itself is the same.
+
 ## 1.3, preview 16 (not released)
 **Diajour's arms**
 - Her arms are shorter, so she was almost straight-armed over the rail and her forearm pressed in up to 1.4 inches. She now keeps a little more bend at those moments. The forearm only brushes, the hand stays by the rail, and the pull is as long as before.

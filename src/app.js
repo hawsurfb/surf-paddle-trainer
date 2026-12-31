@@ -206,6 +206,17 @@ const AR={};let RX=0,AS=1;const armLen=()=>JP[IX.ua1R].distanceTo(JP[IX.la1R])+J
 function fitArms(rig){RX=SH0-(JP[IX.ua1R].y-JP[0].y);AS=armLen()/AL0;for(const s of'RL'){const sg=s==='R'?1:-1,u=JP[IX['la1'+s]].clone().sub(JP[IX['ua1'+s]]),f=JP[IX['hand'+s]].clone().sub(JP[IX['la1'+s]]);
   const hf=new V3(-sg*-1*rig.hf[0]*1,rig.hf[1],rig.hf[2]),hn=new V3(rig.hp[0],rig.hp[1],rig.hp[2]);if(s==='L'){hf.x=-rig.hf[0];hn.x=-rig.hp[0]}else hf.x=rig.hf[0];
   AR[s]={sg,lu:u.length(),lf:f.length(),u:u.clone().normalize(),bu:basis(u,u.clone().cross(f)).invert(),bf:basis(f,u.clone().cross(f)).invert(),bh:basis(hf,hn).invert(),cl:JP[IX['ua1'+s]].clone().sub(JP[IX['clav'+s]]).normalize()}}}
+// upper: around the upper arm from shoulder to elbow. fore: elbow to wrist. torso: width and depth of the upper back and chest. 1 = as modelled.
+const SHAPE={jay:{upper:[.78,.77,.80,.85],fore:[.86,.86,.88,.93,1],torso:[.89,.96]},red:{upper:[.76,.77,.80,.85],fore:[.87,.87,.89,.94,1],torso:[.87,.94]}};
+{const tab=(a,x)=>{x=clamp(x)*(a.length-1);const i=Math.min(a.length-2,x|0),u=x-i;return mix(a[i],a[i+1],u*u*(3-2*u))},done=new Set();
+ const reshape=(sh,p,I,W,n)=>{const B=n=>BJ[IX[n]],q=v(),ax=v(),d=v(),out=v(),up=new Set(['ua1','ua2','la1','la2','hand'].flatMap(b=>[IX[b+'R'],IX[b+'L']])),cl=new Set([IX.clavR,IX.clavL]),tr=new Set([IX.sp1,IX.sp2,IX.sp3,IX.clavR,IX.clavL]);
+  for(let i=0;i<n;i++){let a=0,c=0,t=0;for(let j=0;j<4;j++){const b=I[i*4+j],w=W[i*4+j]/255;if(up.has(b))a+=w;if(cl.has(b))c+=w;if(tr.has(b))t+=w}if(a+t<.001)continue;
+   q.set(p[i*3],p[i*3+1],p[i*3+2]);out.set(0,0,0);const k=q.x<0?'R':'L',S=B('ua1'+k),E=B('la1'+k),H=B('hand'+k);
+   {const f=(P0,P1)=>{d.copy(P1).sub(P0);const u=clamp(ax.copy(q).sub(P0).dot(d)/d.lengthSq());return [u,P0.clone().addScaledVector(d,u)]},[u1,c1]=f(S,E),[u2,c2]=f(E,H),near=q.distanceTo(c1)<=q.distanceTo(c2),g=near?tab(sh.upper,u1):tab(sh.fore,u2),o=near?c1:c2,am=clamp(a+c*.35*PADDLE.ss(.16,.06,q.distanceTo(S)));out.addScaledVector(ax.copy(q).sub(o),(g-1)*am)}
+   {const y=q.y,b=PADDLE.ss(1.08,1.24,y)*(1-PADDLE.ss(1.46,1.54,y))*clamp(t+a*.5);out.x+=q.x*(sh.torso[0]-1)*b;out.z+=(q.z+.01)*(sh.torso[1]-1)*b}
+   p[i*3]+=out.x;p[i*3+1]+=out.y;p[i*3+2]+=out.z}};
+ for(const k in SHAPE){for(const m of[...RIDERS[k].all,...RIDERS[k].cloth]){if(!m.isSkinnedMesh||done.has(m.geometry))continue;done.add(m.geometry);const g=m.geometry.attributes;reshape(SHAPE[k],g.position.array,g.skinIndex.array,g.skinWeight.array,g.position.count);g.position.needsUpdate=true}
+  for(const n of['torso','legs','chin']){const t=RIDERS[k].touch[n];if(t&&t.p&&t.i&&!done.has(t)){done.add(t);reshape(SHAPE[k],t.p,t.i,t.w,t.p.length/3)}}}}
 {const done=new Set(),ss=PADDLE.ss;for(const k in RIDERS){const r=RIDERS[k].rig,rg=r||rig;for(const m of RIDERS[k].all){if(!m.isSkinnedMesh||done.has(m.geometry))continue;done.add(m.geometry);
   const g=m.geometry,p=g.attributes.position,no=g.attributes.normal,si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array;
   for(const s of'RL'){const H=IX['hand'+s],o=r?new V3(...r.jp[H]):BJ[H],sg=s==='R'?1:-1,f=new V3(sg*rg.hf[0],rg.hf[1],rg.hf[2]).normalize(),n=new V3(sg*rg.hp[0],rg.hp[1],rg.hp[2]);n.addScaledVector(f,-n.dot(f)).normalize();const u=f.clone().cross(n).multiplyScalar(sg),a=v(),idx=[];let L=0;
