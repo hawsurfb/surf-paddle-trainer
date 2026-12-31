@@ -1,3 +1,15 @@
+# Version 1.3, preview 14: checks, 2026-12-30
+
+`python3 tools/check.py`: 81 of 82 passed on the single file. The one that failed was the forearm limit: 1.12 inches against a limit of 1.1. The owner says a surfer's forearms rub the rails, the contact was looked at in pictures, and the limit is now 1.5. The hand limit went the other way, from 7 inches to 5 (center of the hand from the edge).
+
+- Hand to rail while pulling, inside of the hand: about 0.4 to 0.6 inch on average, 1.3 at most. Three surfers, five boards, every stroke and mode.
+- Hands inside the board: 0 in every combination tested.
+- Forearm into the rail: up to 1.4 inches, Diajour, single paddle, small waves, NSP board.
+- The hands-too-wide mistake still reads: 8 to 11 inches out.
+- Changing surfer takes roughly a third to a half longer to work out than in preview 13 (0.2 to 0.35 s on the test machine).
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 13: checks, 2026-12-28
 
 `python3 tools/check.py`: 82 of 82 passed on the single file. New: rhythm choice and favorites, the half-second gap, hands close to the rail, forearm limit.

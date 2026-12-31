@@ -230,13 +230,15 @@ const FEEL={};function feelOf(k){if(FEEL[k])return FEEL[k];const o=FEEL[k]={};le
     const hs=[...new Set([...low,...pick(hand,72)])],L=[...hs,...pick(fore,30)],t=o[s]={n:L.length,m:hs.length,p:[],i:[],w:[]};for(const i of L){t.p.push(p[i*3],p[i*3+1],p[i*3+2]);for(let j=0;j<4;j++){t.i.push(si[i*4+j]);t.w.push(sw[i*4+j]/255)}}}return o}
 const ease0=(x,k)=>x<=-k?0:x>=k?x:(x+k)*(x+k)/(4*k),FELT={out:0,fore:0,up:0,gap:0};
 // The room each arm needs is worked out once for the whole loop, softened, and played back, so the arm never twitches off the rail.
-const FOREK=.05;let feeling=null;const FEELR=16,SOFT=6,ELB=4,ROOMS=new Map(),roomKey=()=>S.who+stk()+S.pos+S.board+S.scoot;
+const HUG=.011;let feeling=null;const FEELR=16,SOFT=6,ELB=4,ROOMS=new Map(),roomKey=()=>S.who+stk()+S.pos+S.board+S.scoot;
 const spline=(a,x,wrap)=>{const n=a.length,i=Math.floor(x),u=x-i,g=j=>a[wrap?((j%n)+n)%n:clamp(j,0,n-1)],v=1-u;return (v*v*v*g(i-1)+(3*u*u*u-6*u*u+4)*g(i)+(-3*u*u*u+3*u*u+3*u+1)*g(i+1)+u*u*u*g(i+2))/6};
 function room(fresh){const key=roomKey();if(!fresh&&ROOMS.has(key))return ROOMS.get(key);const T=PADDLE.loop(stk(),mode()).T,n=Math.max(8,Math.round(T*FEELR)),wrap=mode()!==2,was=S.c,wob=S.wob;S.c=target();S.wob=0;const raw={R:[[],[],[]],L:[[],[],[]]};feeling={R:[0,0,0],L:[0,0,0]};
   for(let i=0;i<n;i++){pose(Math.min(T-.001,T*i/(wrap?n:n-1)));for(const s of'RL'){raw[s][0].push(feeling[s][0]);raw[s][1].push(feeling[s][1]);raw[s][2].push(feeling[s][2])}}
   feeling=null;S.c=was;S.wob=wob;const at=(a,i)=>a[wrap?(i+n)%n:clamp(i,0,n-1)],
-    soft=(a,j)=>{const D=j===1?2:5,m=a.map((_,i)=>{let q=-9;for(let k=-D;k<=D;k++)q=Math.max(q,at(a,i+k));return q});let o=m;for(let k=0;k<(j===1?2:SOFT);k++)o=o.map((_,i)=>(at(o,i-1)+2*at(o,i)+at(o,i+1))/4);return o};
-  const r={T,n,wrap,R:raw.R.map(soft),L:raw.L.map(soft)};ROOMS.set(key,r);return r}
+    soft=(a,j)=>{const D=j===2?4:j?2:0,m=a.map((_,i)=>{let q=-9;for(let k=-D;k<=D;k++)q=Math.max(q,at(a,i+k));return q});let o=m;for(let k=0;k<(j===1?2:j?SOFT:3);k++)o=o.map((_,i)=>(at(o,i-1)+2*at(o,i)+at(o,i+1))/4);return o};
+  const r={T,n,wrap,R:raw.R.map(soft),L:raw.L.map(soft)};ROOMS.set(key,r);mend(r);return r}
+function mend(r){let near=new Set();const {n,T,wrap}=r,at=(a,i)=>a[wrap?(i+n)%n:clamp(i,0,n-1)],was=S.c,wob=S.wob;S.c=target();S.wob=0;for(let go=0;go<4;go++){const bad={R:Array(n).fill(0),L:Array(n).fill(0)};let any=false;for(let i=0;i<n*2;i++){if(go&&!near.has(i))continue;pose(Math.min(T-.001,T*i/2/(wrap?n:n-1)));for(const s of'RL'){const q=dig(feelOf(S.who)[s],s==='R'?1:-1);if(q>0){any=true;for(const k of[i>>1,(i+1)>>1]){const m=wrap?k%n:Math.min(k,n-1);bad[s][m]=Math.max(bad[s][m],q+.003)}}}}if(!any)break;near=new Set();for(let i=0;i<n;i++)if(bad.R[i]||bad.L[i])for(let k=-7;k<8;k++)near.add(((2*i+k)%(2*n)+2*n)%(2*n));for(const s of'RL'){const w=bad[s].map((_,i)=>Math.max(at(bad[s],i-1),at(bad[s],i),at(bad[s],i+1))),v=w.map((_,i)=>(at(w,i-1)+2*at(w,i)+at(w,i+1))/4);r[s][0]=r[s][0].map((x,i)=>x+v[i])}}S.c=was;S.wob=wob}
+function dig(set,sg){let q=0;for(let n=0;n<set.m;n++){tw.set(0,0,0);for(let j=0;j<4;j++){const w=set.w[n*4+j];if(!w)continue;const b=set.i[n*4+j];ta.set(set.p[n*3],set.p[n*3+1],set.p[n*3+2]).sub(JP[b]).applyQuaternion(Q[b]).add(P[b]);tw.addScaledVector(ta,w)}const d=NOSE-tw.x;if(d<=0||d>=LEN)continue;const e=halfW(d)-tw.z*sg,y=tw.y+DRAFT-rock(d);if(e>0&&e<.06&&y>0&&y<thk(d)-.004)q=Math.max(q,e)}return q}
 // how far this arm must move out past the rail, and up off the deck
 function feel(set,sg){let out=-1,fore=-1,up=-1,gap=9;for(let n=0;n<set.n;n++){tw.set(0,0,0);for(let j=0;j<4;j++){const w=set.w[n*4+j];if(!w)continue;const b=set.i[n*4+j];ta.set(set.p[n*3],set.p[n*3+1],set.p[n*3+2]).sub(JP[b]).applyQuaternion(Q[b]).add(P[b]);tw.addScaledVector(ta,w)}
     const d=NOSE-tw.x;if(d<=0||d>=LEN)continue;const w=halfW(d),z=tw.z*sg,top=-DRAFT+rock(d)+thk(d);{const q=(w-z)*(1-PADDLE.ss(.004,.075,tw.y-top));if(n<set.m)out=Math.max(out,q);else fore=Math.max(fore,q)}
@@ -284,7 +286,7 @@ function pose(t){
     P[k('la1')].copy(el);Q[k('la1')].copy(new Q4().slerp(tq,.25).multiply(Qf));
     P[k('la2')].copy(el).addScaledVector(df,JP[k('la2')].distanceTo(JP[k('la1')]));Q[k('la2')].copy(new Q4().slerp(tq,.68).multiply(Qf));
     P[k('hand')].copy(wr);Q[k('hand')].copy(Qh);
-    if(pass<12){const f=feel(set,a.sg),o2=ease0(f.fore,.006)*(1-on0),o1=ease0(f.out,.006)*(1-on0)+o2*FOREK,e1=Math.min(o2*14,ELB-open),u1=on0*(ease0(f.up,.004)*(1-on1)-(f.gap<9?f.gap-.001:0)*on1);outBy+=o1;upBy+=u1;open+=e1;if(e1+Math.abs(o1)+Math.abs(u1)<3e-4)pass=11}}
+    if(pass<12){const f=feel(set,a.sg),o2=ease0(f.fore,.006)*(1-on0),dip=1-PADDLE.ss(-.045,.035,wr.y),o1=mix(ease0(f.out,.004),f.out+HUG,dip)*(1-on0),e1=Math.min(o2*14,ELB-open),u1=on0*(ease0(f.up,.004)*(1-on1)-(f.gap<9?f.gap-.001:0)*on1);outBy+=o1;upBy+=u1;open+=e1;if(e1+Math.abs(o1)+Math.abs(u1)<3e-4)pass=11}}
     if(feeling){feeling[s][0]=outBy;feeling[s][1]=upBy;feeling[s][2]=open}
     elbows[s].copy(el);hands[s].copy(wr).addScaledVector(ff.normalize(),.09);
   }

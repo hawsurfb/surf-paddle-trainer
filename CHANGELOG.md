@@ -1,5 +1,12 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 14 (not released)
+**Hands stay close to the rail for the whole pull**
+- The inside of the hand now stays about half an inch off the rail from entry to finish, about 1.3 inches at most. Before, it swung out as far as 4 inches just past the shoulder. All three surfers, every board, every stroke and mode.
+- The elbow opens to carry the forearm round the board, and the forearm may brush the rail, as it does for a real surfer. Checked by the owner in a separate test page first.
+- A last pass finds any moment a hand still touches the board and moves only that moment out. No hand enters a board in any combination tested.
+- The mistake that shows hands too far from the board still shows them about 11 inches out.
+
 ## 1.3, preview 13 (not released)
 **Paddle rhythm**
 - New rhythm for the 2-hand paddle: Follow. One hand leads, the other goes in half a second behind. It works in every mode. On the last dig for a wave both hands finish together, and the small-wave boost keeps its quarter-second gap.
