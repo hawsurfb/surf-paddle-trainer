@@ -230,10 +230,10 @@ const FEEL={};function feelOf(k){if(FEEL[k])return FEEL[k];const o=FEEL[k]={};le
     const hs=[...new Set([...low,...pick(hand,72)])],L=[...hs,...pick(fore,30)],t=o[s]={n:L.length,m:hs.length,p:[],i:[],w:[]};for(const i of L){t.p.push(p[i*3],p[i*3+1],p[i*3+2]);for(let j=0;j<4;j++){t.i.push(si[i*4+j]);t.w.push(sw[i*4+j]/255)}}}return o}
 const ease0=(x,k)=>x<=-k?0:x>=k?x:(x+k)*(x+k)/(4*k),FELT={out:0,fore:0,up:0,gap:0};
 // The room each arm needs is worked out once for the whole loop, softened, and played back, so the arm never twitches off the rail.
-const HUG=.011;let feeling=null;const FEELR=16,SOFT=6,ELB=4,ROOMS=new Map(),roomKey=()=>S.who+stk()+S.pos+S.board+S.scoot;
+const HUG=.011,TUCK=.07,TUCKG=.7;let feeling=null;const FEELR=16,SOFT=6,ELB=4,ROOMS=new Map(),roomKey=()=>S.who+stk()+S.pos+S.board+S.scoot;
 const spline=(a,x,wrap)=>{const n=a.length,i=Math.floor(x),u=x-i,g=j=>a[wrap?((j%n)+n)%n:clamp(j,0,n-1)],v=1-u;return (v*v*v*g(i-1)+(3*u*u*u-6*u*u+4)*g(i)+(-3*u*u*u+3*u*u+3*u+1)*g(i+1)+u*u*u*g(i+2))/6};
-function room(fresh){const key=roomKey();if(!fresh&&ROOMS.has(key))return ROOMS.get(key);const T=PADDLE.loop(stk(),mode()).T,n=Math.max(8,Math.round(T*FEELR)),wrap=mode()!==2,was=S.c,wob=S.wob;S.c=target();S.wob=0;const raw={R:[[],[],[]],L:[[],[],[]]};feeling={R:[0,0,0],L:[0,0,0]};
-  for(let i=0;i<n;i++){pose(Math.min(T-.001,T*i/(wrap?n:n-1)));for(const s of'RL'){raw[s][0].push(feeling[s][0]);raw[s][1].push(feeling[s][1]);raw[s][2].push(feeling[s][2])}}
+function room(fresh){const key=roomKey();if(!fresh&&ROOMS.has(key))return ROOMS.get(key);const T=PADDLE.loop(stk(),mode()).T,n=Math.max(8,Math.round(T*FEELR)),wrap=mode()!==2,was=S.c,wob=S.wob;S.c=target();S.wob=0;const raw={R:[[],[],[],[]],L:[[],[],[],[]]};feeling={R:[0,0,0,0],L:[0,0,0,0]};
+  for(let i=0;i<n;i++){pose(Math.min(T-.001,T*i/(wrap?n:n-1)));for(const s of'RL'){raw[s][0].push(feeling[s][0]);raw[s][1].push(feeling[s][1]);raw[s][2].push(feeling[s][2]);raw[s][3].push(feeling[s][3])}}
   feeling=null;S.c=was;S.wob=wob;const at=(a,i)=>a[wrap?(i+n)%n:clamp(i,0,n-1)],
     soft=(a,j)=>{const D=j===2?4:j?2:0,m=a.map((_,i)=>{let q=-9;for(let k=-D;k<=D;k++)q=Math.max(q,at(a,i+k));return q});let o=m;for(let k=0;k<(j===1?2:j?SOFT:3);k++)o=o.map((_,i)=>(at(o,i-1)+2*at(o,i)+at(o,i+1))/4);return o};
   const r={T,n,wrap,R:raw.R.map(soft),L:raw.L.map(soft)};ROOMS.set(key,r);mend(r);return r}
@@ -266,11 +266,11 @@ function pose(t){
   shoulderX=hip-(bd.slide||0)-RX+.455;
   for(const s of'RL'){
     const a=AR[s],k=n=>IX[n+s],K=PADDLE.arm(stk(),rest,t,s.toLowerCase(),c),g=x=>new V3(x[0],x[1],x[2]*a.sg);
-    const set=feelOf(S.who)[s],on0=bd.on||0,on1=bd.flat||0;let outBy=0,upBy=0,open=0,el,wr,ff;if(!feeling){const x=t/ROOM.T*(ROOM.wrap?ROOM.n:ROOM.n-1);outBy=spline(ROOM[s][0],x,ROOM.wrap);upBy=spline(ROOM[s][1],x,ROOM.wrap);open=spline(ROOM[s][2],x,ROOM.wrap)}
+    const set=feelOf(S.who)[s],on0=bd.on||0,on1=bd.flat||0;let outBy=0,upBy=0,open=0,tuck=0,el,wr,ff;if(!feeling){const x=t/ROOM.T*(ROOM.wrap?ROOM.n:ROOM.n-1);outBy=spline(ROOM[s][0],x,ROOM.wrap);upBy=spline(ROOM[s][1],x,ROOM.wrap);open=spline(ROOM[s][2],x,ROOM.wrap);tuck=spline(ROOM[s][3],x,ROOM.wrap)}
     for(let pass=feeling?0:12;pass<13;pass++){ // place the arm, feel for the board, and place it again clear of it
     const tgt=new V3(shoulderX+K[0]*AS,K[1]+upBy,(K[2]+outBy)*a.sg),pole=g([K[3],K[4],K[5]+open]),f1=g(K.slice(6,9)),pn=g(K.slice(9,12));
     // shoulder blade follows the hand a little: that is where the extra reach comes from
-    place(k('clav'));const base=a.cl.clone().applyQuaternion(Q[5]),want=tgt.clone().sub(P[k('clav')]).normalize();
+    place(k('clav'));tgt.x=mix(tgt.x,P[k('clav')].x,tuck);tgt.y=mix(tgt.y,P[k('clav')].y,tuck);const base=a.cl.clone().applyQuaternion(Q[5]),want=tgt.clone().sub(P[k('clav')]).normalize();
     const full=new Q4().setFromUnitVectors(base,want),am=2*Math.acos(clamp(Math.abs(full.w))),fr=Math.min(.32,.5/Math.max(am,.01));Q[k('clav')].copy(new Q4().slerp(full,fr)).multiply(Q[5]);
     place(k('ua1'));const sh=P[k('ua1')],to=tgt.clone().sub(sh),full2=a.lu+a.lf;let D=to.length();{const r=D/full2;if(r>.94){const n=.94+.05*(1-Math.exp(-(r-.94)/.05));to.multiplyScalar(n/r);D=n*full2}} // the elbow softens near full reach and never locks
     const dir=to.clone().normalize(),ca=clamp((a.lu*a.lu+D*D-a.lf*a.lf)/(2*a.lu*D),-1,1),pp=pole.addScaledVector(dir,-pole.dot(dir)).normalize();
@@ -286,8 +286,8 @@ function pose(t){
     P[k('la1')].copy(el);Q[k('la1')].copy(new Q4().slerp(tq,.25).multiply(Qf));
     P[k('la2')].copy(el).addScaledVector(df,JP[k('la2')].distanceTo(JP[k('la1')]));Q[k('la2')].copy(new Q4().slerp(tq,.68).multiply(Qf));
     P[k('hand')].copy(wr);Q[k('hand')].copy(Qh);
-    if(pass<12){const f=feel(set,a.sg),o2=ease0(f.fore,.006)*(1-on0),dip=1-PADDLE.ss(-.045,.035,wr.y),o1=mix(ease0(f.out,.004),f.out+HUG,dip)*(1-on0),e1=Math.min(o2*14,ELB-open),u1=on0*(ease0(f.up,.004)*(1-on1)-(f.gap<9?f.gap-.001:0)*on1);outBy+=o1;upBy+=u1;open+=e1;if(e1+Math.abs(o1)+Math.abs(u1)<3e-4)pass=11}}
-    if(feeling){feeling[s][0]=outBy;feeling[s][1]=upBy;feeling[s][2]=open}
+    if(pass<12){const f=feel(set,a.sg),o2=ease0(f.fore,.006)*(1-on0),dip=1-PADDLE.ss(-.045,.035,wr.y),o1=mix(ease0(f.out,.004),f.out+HUG,dip)*(1-on0),e1=Math.min(o2*14,ELB-open),u1=on0*(ease0(f.up,.004)*(1-on1)-(f.gap<9?f.gap-.001:0)*on1);outBy+=o1;upBy+=u1;open+=e1;const g1=S.who==='mia'?Math.min(ease0(f.fore-.012,.004)*(1-on0)*TUCKG,TUCK-tuck):0;tuck+=g1;if(g1+e1+Math.abs(o1)+Math.abs(u1)<3e-4)pass=11}}
+    if(feeling){feeling[s][0]=outBy;feeling[s][1]=upBy;feeling[s][2]=open;feeling[s][3]=tuck}
     elbows[s].copy(el);hands[s].copy(wr).addScaledVector(ff.normalize(),.09);
   }
   for(let i=0;i<NB;i++)bones[i].matrix.compose(P[i],Q[i],one);

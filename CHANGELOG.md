@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 16 (not released)
+**Diajour's arms**
+- Her arms are shorter, so she was almost straight-armed over the rail and her forearm pressed in up to 1.4 inches. She now keeps a little more bend at those moments. The forearm only brushes, the hand stays by the rail, and the pull is as long as before.
+
 ## 1.3, preview 15 (not released)
 - All water sounds play at 30% of their earlier loudness by default. One setting, applied last, so it covers every sound.
 
