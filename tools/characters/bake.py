@@ -1,0 +1,113 @@
+# Builds Jay and Tadeo from Diajour's proportions: her skeleton and build, scaled to their height, blended with the male body, then set to a slim surfer's measures.
+import json,base64,numpy as np,sys
+from scipy.spatial import cKDTree
+IN=.0254
+def load(f):
+    s=open(f).read();return json.loads(s[s.index('{'):s.rindex('}')+1]),s[:s.index('{')],s[s.rindex('}')+1:]
+B,_,_=load('body-data.orig.js');J,_,_=load('jay-data.p18.js');M,_,_=load('site/mia-data.js')
+off=np.array(B['rig']['off']);names=B['rig']['names'];IX={n:i for i,n in enumerate(names)}
+P=lambda s:np.frombuffer(base64.b64decode(s),np.int16).reshape(-1,3)/32000+off
+U8=lambda s,k=4:np.frombuffer(base64.b64decode(s),np.uint8).reshape(-1,k)
+F=np.frombuffer(base64.b64decode(B['body']['f']),np.uint16).reshape(-1,3).astype(int)
+I=U8(B['body']['i']).astype(int);W=U8(B['body']['w'])/255.;W=W/W.sum(1,keepdims=True)
+jm=np.array(B['rig']['jp']);jd0=np.array(M['rig']['jp']);pd0=P(M['body']['p'])
+pm={'red':P(B['body']['p']),'jay':P(J['body']['p'])}
+H=pm['red'][:,1].max()-pm['red'][:,1].min();Hd=pd0[:,1].max()-pd0[:,1].min();sc=H/Hd
+y0=pm['red'][:,1].min();jd=(jd0-[0,pd0[:,1].min(),0])*sc+[0,y0,0];pd=(pd0-[0,pd0[:,1].min(),0])*sc+[0,y0,0]
+# joints: how far each goes from the old male skeleton toward hers
+bj=np.array([0 if n in('head','nk2') else .25 if n=='nk1' else .62 if n[:2] in('ua','la') or n.startswith('hand') else .5 if n.startswith('clav') else .55 for n in names])[:,None]
+jn=jm+(jd-jm)*bj
+jn[:,0][[i for i,n in enumerate(names) if n in('root','sp1','sp2','sp3','sp4','sp5','nk1','nk2','head')]]=0
+for n,k in(('th1',.95),('th2',.93),('ca1',.87),('ca2',.87),('foot',.87)):
+    for side in 'RL':jn[IX[n+side],0]*=k # legs a little closer together, so the thighs meet
+W1=lambda *ns:sum((W*(I==IX[n])).sum(1) for n in ns)
+LR=lambda *b:[x+s for x in b for s in 'RL']
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def tri_girth(p,o,n,ok):
+    t=F[ok[F].all(1)];v=p[t]-o;h=v@n;L=0
+    for a,b in((0,1),(1,2),(2,0)):pass
+    s=(h>0).sum(1);c=(s==1)|(s==2);v=p[t[c]];h=h[c];pts=[]
+    for a,b in((0,1),(1,2),(2,0)):
+        m=(h[:,a]*h[:,b]<0);q=np.full((len(h),3),np.nan);u=(h[m,a]/(h[m,a]-h[m,b]))[:,None];q[m]=v[m,a]+(v[m,b]-v[m,a])*u;pts.append(q)
+    q=np.stack(pts,1);ok2=~np.isnan(q[:,:,0]);d=0
+    for r,k in zip(q,ok2):
+        r=r[k]
+        if len(r)==2:d+=np.linalg.norm(r[0]-r[1])
+    return d/IN
+def limb_fit(p,j,chain,weights,target,ends):
+    # target: {position along the chain (0..n): inches round}; scales each cross-section about the bone
+    for side in 'RL':
+        js=np.array([j[IX[c+side]] for c in chain]);ok=W1(*[w+side for w in weights])
+        for it in range(3):
+            T=sorted(target);r=[]
+            for t in T:
+                k=min(int(t),len(js)-2);d=js[k+1]-js[k];o=js[k]+d*(t-k);g=tri_girth(p,o,d/np.linalg.norm(d),ok>.5);r.append(target[t]/g if g>1 else 1)
+            best=np.full(len(p),9.);ax=np.zeros_like(p);u=np.zeros(len(p))
+            for k in range(len(js)-1):
+                d=js[k+1]-js[k];t=np.clip((p-js[k])@d/(d@d),0,1);c=js[k]+t[:,None]*d;q=np.linalg.norm(p-c,axis=1);m=q<best;best[m]=q[m];ax[m]=c[m];u[m]=k+t[m]
+            s=np.interp(u,[ends[0]]+T+[ends[1]],[1 if ends[2] else r[0]]+r+[1 if ends[3] else r[-1]])
+            p=p+(p-ax)*((s-1)*np.clip(ok,0,1))[:,None]
+    return p
+arm=W1(*LR('ua1','ua2','la1','la2','hand'));leg=W1(*LR('th1','th2','ca1','ca2','foot'));head=W1('head','nk2')+.5*W1('nk1')
+def level(p,y):
+    m=(abs(p[:,1]/IN-y)<.8)&(arm<.4);q=p[m];return 2*abs(q[:,0]).max()/IN,(q[:,2].max()-q[:,2].min())/IN,(q[:,2].max()+q[:,2].min())/2
+def outline(p,goal):
+    for it in range(4):
+        ys=sorted(goal);r=[]
+        for y in ys:w,d,c=level(p,y);r.append((goal[y][0]/w,goal[y][1]/d,c))
+        r=np.array(r);y=p[:,1]/IN;S=np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))
+        b=np.clip(1-arm-head+.5*arm*(1-ss(.07,.16,S)),0,1)*ss(ys[0]-3,ys[0],y)*(1-ss(ys[-1],ys[-1]+2,y))
+        p=p.copy();p[:,0]+=p[:,0]*(np.interp(y,ys,r[:,0])-1)*b;c=np.interp(y,ys,r[:,2]);p[:,2]+=(p[:,2]-c)*(np.interp(y,ys,r[:,1])-1)*b
+    return p
+def volume(p):t=p[F];return abs(np.einsum('ij,ij->i',t[:,0],np.cross(t[:,1],t[:,2])).sum()/6)*1000*2.2046
+def normals(p,key):
+    u,inv=np.unique(np.round(key,5),axis=0,return_inverse=True);inv=inv.reshape(-1);f=F
+    return _n(p,f,inv,len(u))
+def _n(p,f,inv,n):
+    c=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);a=np.zeros((n,3))
+    for k in range(3):np.add.at(a,inv[f[:,k]],c)
+    a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-12;return a[inv]
+CFG=json.load(open('men.cfg.json'));out={}
+for k in('jay','red'):
+    c=CFG[k];p0=pm[k];cm=np.einsum('ij,ijk->ik',W,jm[I]);cd=np.einsum('ij,ijk->ik',W,jd[I]);cn=np.einsum('ij,ijk->ik',W,jn[I])
+    # how much of her shape each part takes: none at the head, a male chest in front, a male hand
+    front=ss(.02,.07,p0[:,2])*ss(46,48.5,p0[:,1]/IN)*(1-ss(55,57,p0[:,1]/IN))*(1-np.clip(arm,0,1))
+    hips=ss(29,33,p0[:,1]/IN)*(1-ss(40,44,p0[:,1]/IN))
+    bv=c['build']*(1-np.clip(head,0,1))*(1-.9*front)*(1-.5*hips)
+    bv=bv*(1-np.clip(W1(*LR('hand'))*1.0+.0,0,1))
+    o=(p0-cm)*(1-bv)[:,None]+(pd-cd)*bv[:,None]
+    hd=np.clip(W1(*LR('hand')),0,1);o*=(1-.09*hd)[:,None]
+    p=cn+o
+    p=outline(p,{float(a):b for a,b in c['outline'].items()})
+    p=limb_fit(p,jn,['ua1','la1','hand'],['ua1','ua2','la1','la2','hand'],{float(a):b for a,b in c['arm'].items()},(0,2,False,False))
+    p=limb_fit(p,jn,['th1','ca1','foot'],['th1','th2','ca1','ca2'],{float(a):b for a,b in c['leg'].items()},(.1,1.95,True,True))
+    hk=np.clip(head,0,1)[:,None];p=p*(1-hk*(head>.98)[:,None])+p0*(hk*(head>.98)[:,None])
+    disp=p-p0;print(k,'pounds',round(volume(p),1),'| widths',{y:tuple(round(v,1) for v in level(p,y)[:2]) for y in(32,34,36,38,40,42,44,46,48,50,52,54,56,58)})
+    out[k]=dict(p=p,p0=p0,nr=normals(p,p0),disp=disp)
+# clothes, hair, eyes and contact points ride on the nearest skin
+def ride(k,q,fit=None):
+    t=cKDTree(out[k]['p0']);d,i=t.query(q,k=8);w=1/(d+.002)**2;w/=w.sum(1,keepdims=True);base=(out[k]['p0'][i]*w[...,None]).sum(1);new=(out[k]['p'][i]*w[...,None]).sum(1);o=q-base
+    if fit is not None:
+        o=o*fit(q)[:,None];nb=(out[k]['nr'][i]*w[...,None]).sum(1);nb/=np.linalg.norm(nb,axis=1,keepdims=True);h=(o*nb).sum(1);o=o+nb*np.maximum(0,.0052-h)[:,None] # cloth always sits just above the skin
+    return new+o
+def enc(p):
+    a=np.round((p-off)*32000);assert abs(a).max()<32767;return base64.b64encode(a.astype(np.int16).tobytes()).decode()
+encn=lambda n:None
+def cloth(k,d,fit=None):
+    q=P(d['p']);n=ride(k,q,fit);f=np.frombuffer(base64.b64decode(d['f']),np.uint16).reshape(-1,3).astype(int);u,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);a=_n(n,f,inv.reshape(-1),len(u));old=np.frombuffer(base64.b64decode(d['nr']),np.int8)
+    b=_n(q,f,inv.reshape(-1),len(u));cnt=len(old)//len(q);on=old.reshape(len(q),cnt)[:,:3]/127.;s=np.sign((b*on).sum(1))[:,None];s[s==0]=1
+    r=old.reshape(len(q),cnt).copy();r[:,:3]=np.clip(np.round(a*s*127),-127,127);return dict(p=enc(n),nr=base64.b64encode(r.tobytes()).decode())
+def body(k,nr):
+    old=np.frombuffer(base64.b64decode(nr),np.int8).reshape(len(W),-1).copy();r=np.clip(np.round(out[k]['nr']*127),-127,127);b=normals(out[k]['p0'],out[k]['p0']);s=np.sign((b*old[:,:3]).sum(1))[:,None];s[s==0]=1;keep=head>.9;r=r*s;r[keep]=old[keep,:3];old[:,:3]=r;return dict(p=enc(out[k]['p']),nr=base64.b64encode(old.tobytes()).decode())
+band=lambda top,hem:(lambda q:hem+(top-hem)*ss(33,39,q[:,1]/IN))
+def touch(k,T):
+    r={}
+    for n,t in T.items():
+        q=np.array(t['p']).reshape(-1,3);r[n]=dict(t,p=[round(float(x),4) for x in ride(k,q).reshape(-1)])
+    return r
+res={'rig':{'jp':[[round(float(x),5) for x in r] for r in jn]},'al0':float(np.linalg.norm(jm[IX['ua1R']]-jm[IX['la1R']])+np.linalg.norm(jm[IX['la1R']]-jm[IX['handR']])),'sh0':float(jm[IX['ua1R']][1]-jm[0][1]),
+'red':{'body':body('red',B['body']['nr']),'shorts':cloth('red',B['shorts'],band(*CFG['red']['shorts'])),'touch':touch('red',B['touch'])},
+'jay':{'body':body('jay',J['body']['nr']),'shorts':cloth('jay',J['shorts'],band(*CFG['jay']['shorts'])),'top':cloth('jay',J['top']),'touch':touch('jay',J['touch'])}}
+json.dump(res,open('men.json','w'))
+q=lambda a,b:np.linalg.norm(jn[IX[a]]-jn[IX[b]])/IN
+print('shoulders',round(q('ua1R','ua1L'),1),'upper arm',round(q('ua1R','la1R'),1),'forearm',round(q('la1R','handR'),1),'hips',round(q('th1R','th1L'),1),'height',round(H/IN,1))

@@ -1,5 +1,12 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 19 (not released)
+**Jay and Tadeo rebuilt from Diajour's proportions**
+- Their skeletons were the reason the arms looked wrong: shoulders 16.4 inches between the joints and long forearms. Both are now blended toward hers: shoulders 14.6, forearms 9.8 instead of 10.8.
+- Slim male build: Jay about 146 pounds, Tadeo about 139, by body volume. Jay has the wider back, stronger shoulders and straight sides. Tadeo keeps the curve at the hips.
+- Shorts sit flush at the waist, and the legs are closer together.
+- Heads and faces unchanged, height unchanged. Hands a little smaller. The paddles and Diajour are untouched.
+
 ## 1.3, preview 18 (not released)
 **Jay and Tadeo, the whole outline**
 - Shoulders, chest, ribs, waist, hips and thighs are now set level by level, so the body matches the slimmer arms. Less muscle beside the neck and down the sides of the back.
