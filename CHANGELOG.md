@@ -1,5 +1,12 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 33 (not released)
+- Muscles look like real muscle: fine strands that fan to where each muscle attaches, pale tendons, rounded shapes.
+- Simple joints and bones where the tendons attach: shoulder blade ridge, collarbone, spine, elbow, wrist, hip and knee.
+- Five color groups: pull, arms, shoulders, shoulder blades, holding steady. Color shows the group, brightness shows how hard it works. The names and the list use the same colors.
+- The muscle view is only available with no water. Its button and its list are gone everywhere else, and it turns off when water comes back.
+- The file grew from 6.2 to 8.2 MB.
+
 ## 1.3, preview 32 (not released)
 - Muscle view: muscles come forward with a deeper red, stronger lines and a soft inner light. Skin and hair keep their color without the shine; clothes sit back a little.
 

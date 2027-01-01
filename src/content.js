@@ -22,6 +22,8 @@ window.COPY={
   rest:{h:'Rest',a:'The board still runs on your last strokes.',b:'Elbows down softly, just inside the rails.'},
   bump:{h:'Small waves',a:'Paddle once or twice toward the wave to build a little speed. Then let the wave roll the board up while your arms come around to the front. Reach over the top and wait. When the nose lands on the other side, pull all the way back and let it run.',b:'One at a time works too. For the boost, most surfers bring both hands in, or let the second hand follow close behind the first.'},
   wave:{h:'Paddling for a rolling wave',a:'The tail lifts first. Pull harder then, do not stop.',b:'Quick look, long strokes, a few strong ones, then up.'}},
+ // group, what it does, color, muscles in it
+ groups:[["Pull","Drag the board past your hands.","#fd1a06",[1,2]],["Arms","Finish the pull and keep the hand firm.","#e3aa00",[3,15,14]],["Shoulders","Carry the arm out and around.","#2c84ff",[4,5,6,9]],["Shoulder blades","Slide and set the blade for a long reach.","#e041d9",[17,7,8]],["Holding steady","Keep the chest, head and legs up.","#0dc7a0",[10,16,13,11,12]]],
  // id, name, what it does, where it connects
  mus:[[1,'Lats','The main puller. Drags the arm from out front down to the hip.','Lower spine and pelvis to the inside of the upper arm'],
   [3,'Triceps','Straightens the elbow to finish the push at the back.','Shoulder blade and upper arm to the elbow'],

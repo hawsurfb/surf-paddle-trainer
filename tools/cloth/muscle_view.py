@@ -6,7 +6,7 @@ shutil.rmtree('site',ignore_errors=True);shutil.copytree('site-bl','site');T=jso
 def data(f,fn):
     s=open('site/'+f).read();i=s.index('{');e=s.rindex('}')+1;D=json.loads(s[i:e]);fn(D);open('site/'+f,'w').write(s[:i]+json.dumps(D,separators=(',',':'))+s[e:])
 data('jay-data.js',lambda D:(D['top'].update(T['jay_top']),D['shorts'].update(T['jay_shorts'])));enc=lambda f,t:f'data:image/{t};base64,'+base64.b64encode(open(f,'rb').read()).decode()
-data('body-data.js',lambda D:(D['shorts'].update(T['red_shorts']),D.update(id=enc('bl2/id2.png','png'),fib=enc('bl2/fib2.jpg','jpeg'))));data('mia-data.js',lambda D:D['suit'].update(T['mia_suit']))
+data('body-data.js',lambda D:(D['shorts'].update(T['red_shorts']),D.update(id=enc('bl2/id3.png','png'),fib=enc('bl2/fib2.jpg','jpeg'))));data('mia-data.js',lambda D:D['suit'].update(T['mia_suit']))
 s=open('site/app.js').read()
 MUSG=r"""// The muscle view: every muscle shows in a resting red, warms to bright when it works and fades back. Between the muscles it is the surfer's own skin.
 const MUSG=`uniform float uAct[36];uniform float uM,uIso;vec3 mGlow;

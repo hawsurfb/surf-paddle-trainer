@@ -1,3 +1,12 @@
+# Version 1.3, preview 33: checks, 2027-01-01
+
+`python3 tools/check.py`: 85 of 85 passed, as a single file. One check is new (muscles only with no water) and one was changed to match that rule.
+
+- Strand directions and tendon lengths are drawn from general anatomy, simplified. They are not measured from scans. Effort is still an estimate.
+- Motion is unchanged. Speed of the new muscle view was not measured.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 32: checks, 2027-01-01
 
 `python3 tools/check.py`: 84 of 84 passed, as a single file. Motion is unchanged.

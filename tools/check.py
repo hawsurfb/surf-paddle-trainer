@@ -22,7 +22,7 @@ async def main():
     for w,h,fr in[(393,430,1),(402,520,1),(393,650,1),(402,680,1),(440,770,1),(360,650,1),(1440,900,1)]+[(*q,0) for q in[(360,780),(384,832),(393,852),(402,874),(412,891),(420,912),(440,956),(780,360),(852,393),(956,440),(768,1024),(1024,768),(1440,900)]]:
       pg=await page(b,w,h,True,reduced_motion='reduce');bad=[]
       if fr: await pg.evaluate("()=>document.documentElement.classList.add('framed')")
-      for name,js in[('start',''),('tools',"bMore.click()"),('board',"bSet.click()"),('surfer and paddle',"bWho.click()"),('technique',"bMode.click()"),('mistakes',"document.querySelector('#pTop [data-v=mist]').click()"),('legs',"document.querySelector('#pErr [data-v=legs]').click()"),('coach',"bNotes.click()"),('closed',"bShut.click()"),('muscles',"bMus.click()"),('folded',"bMore.click()"),('settings',"bGear.click()")]:
+      for name,js in[('start',''),('tools',"bMore.click()"),('board',"bSet.click()"),('surfer and paddle',"bWho.click()"),('technique',"bMode.click()"),('mistakes',"document.querySelector('#pTop [data-v=mist]').click()"),('legs',"document.querySelector('#pErr [data-v=legs]').click()"),('coach',"bNotes.click()"),('closed',"bShut.click()"),('muscles',"__spt.setSea('dry');bMus.click()"),('muscle notes',"bNotes.click()"),('closed again',"bShut.click()"),('folded',"bMore.click()"),('settings',"bGear.click()")]:
         await pg.evaluate('()=>{'+js+';__spt.setT(__spt.S.t)}');await pg.wait_for_timeout(450);o=await pg.evaluate(E_)
         for k in['small','off','hit']:
           if o[k]: bad.append((name,k,o[k]))
@@ -31,7 +31,9 @@ async def main():
     pg=await page(b,393,740);S=lambda e:pg.evaluate('()=>{const s=__spt,S=s.S;return '+e+'}');E=pg.evaluate
     ok('silent until touched',await S('!s.snd.cx'));t0=await S('S.T');await pg.wait_for_timeout(1500);ok('swims by itself',(await S('S.T'))>t0)
     ok('opens at 1.5x, straight down, all the way out, centred',await S("S.rate===1.5&&S.view==='over'&&!S.manual&&s.goal.r===40&&s.goal.ox===0&&s.goal.oy===0"))
-    await E('()=>bMus.click()');z=await S('s.goal.r');await E('()=>bMus.click()');ok('muscles move in close, then back out',z<15 and await S('s.goal.r')==40,z)
+    hid="()=>getComputedStyle(bMus).display==='none'&&getComputedStyle(document.querySelector('#sTab [data-v=mus]')).display==='none'"
+    h1=await E(hid);await E("()=>__spt.setSea('cut')");h2=await E(hid);await E("()=>__spt.setSea('dry')");h3=await E(hid);await E('()=>bMus.click()');m1=await S('s.S.mus');z=await S('s.goal.r');await E("()=>__spt.setSea('ocean')");m2=await S('s.S.mus');await pg.wait_for_timeout(300)
+    ok('muscles only with no water',h1 and h2 and not h3 and m1 and not m2 and await E(hid),[h1,h2,h3,m1,m2]);ok('muscles move in close, then back out with the ocean',z<15 and await S('s.goal.r')==40,z)
     ok('cards off, code kept',await S("s.CARDS===false&&!document.getElementById('card')"));ok('four buttons on the right',await E("()=>[...rail.querySelectorAll('button')].length")==4);ok('no pause button',await E("()=>!document.getElementById('play')"))
     ok('left tools start folded',await E("()=>document.getElementById('left').classList.contains('shut')&&getComputedStyle(tools).visibility==='hidden'"))
     await pg.click('#bMore');await pg.wait_for_timeout(400);ok('tools open',await pg.is_visible('#bWater'));ok('water sound runs with no breath parts',await S("!!s.snd.cx&&!s.snd.words&&!s.snd.fo&&!s.snd.hf&&!s.snd.hand&&!s.snd.hull&&s.snd.one.in.length===3&&s.snd.one.out.length===3&&s.snd.one.pull.length===3&&!s.SP.bub.visible&&s.SP.bub.geometry.attributes.position.count===0"))
@@ -39,7 +41,7 @@ async def main():
     for i in range(3): await pg.click('#bWater');seq.append(await S('[S.sea,S.water,S.view].join()')+('!' if (await pg.get_attribute('#bWater','aria-label')).split(': ')[1]!=['Cutaway','No water','Ocean'][i] else ''))
     ok('water goes round: ocean, cutaway, no water, ocean, and the camera comes back',seq==['ocean,true,over','cut,true,front','dry,false,front','ocean,true,over'],seq)
     calm=await E("()=>{const s=__spt,S=s.S,k=S.k,r=()=>{let m=0;for(let x=-2;x<2;x+=.1)for(let t=0;t<9;t+=.3)m=Math.max(m,Math.abs(s.hgt(x+.12,.4,t,0)-s.hgt(x,.4,t,0)));return m};S.k=0;const a=r();S.k=1;const b=r();S.k=k;return [a,b]}");ok('cutaway water is smoother than the ocean',calm[1]<calm[0]*.95,[round(x*1000,2) for x in calm])
-    for q in['bMus']: a=await pg.get_attribute('#'+q,'aria-pressed');await pg.click('#'+q);ok(q+' toggles',await pg.get_attribute('#'+q,'aria-pressed')!=a);await pg.click('#'+q)
+    for q in['bMus']: await E("()=>__spt.setSea('dry')");a=await pg.get_attribute('#'+q,'aria-pressed');await pg.click('#'+q);ok(q+' toggles',await pg.get_attribute('#'+q,'aria-pressed')!=a);await pg.click('#'+q);await E("()=>__spt.setSea('ocean')")
     await pg.wait_for_timeout(7600);ok('tools fold away by themselves',await E("()=>document.getElementById('left').classList.contains('shut')"))
     await pg.click('#bMore');await pg.wait_for_timeout(350);await pg.click('#bSet');await pg.wait_for_timeout(7000);ok('but wait while you choose',await E("()=>!document.getElementById('left').classList.contains('shut')&&pSet.classList.contains('open')"));await pg.keyboard.press('Escape')
     ok('arm button shows the other way',await pg.inner_text('#bArm')=='1' and await S('S.stroke')=='two');await pg.click('#bArm');ok('tap 1, it becomes 2',await pg.inner_text('#bArm')=='2' and await S('S.stroke')=='one');await pg.click('#bArm');ok('and back',await pg.inner_text('#bArm')=='1')
