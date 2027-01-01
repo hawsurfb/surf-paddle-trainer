@@ -1,3 +1,12 @@
+# Version 1.3, preview 22: checks, 2027-01-01
+
+`python3 tools/check.py`: 82 of 82 passed, as a single file.
+
+- Both heads looked at from the side, front, above and behind. No skin showing through the hair in those views.
+- Diajour's data and the paddle motion files are byte for byte the same as preview 21.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 21: checks, 2027-01-01
 
 `python3 tools/check.py`: 82 of 82 passed, as a single file.

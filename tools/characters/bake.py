@@ -70,6 +70,14 @@ def _n(p,f,inv,n):
     for k in range(3):np.add.at(a,inv[f[:,k]],c)
     a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-12;return a[inv]
 CFG=json.load(open('men.cfg.json'));out={}
+# the skull: the mesh is a narrow egg, so the part above the brow and ears is drawn toward a rounder dome. Face, ears and jaw stay put.
+YT=pm['red'][:,1].max()/IN;SC=np.array([0,YT-3.95,2.12]);_hd=(head>.9)&(pm['red'][:,1]/IN>YT-6.5);_q=pm['red'][_hd]/IN-SC;_r=np.linalg.norm(_q,axis=1);_u=_q/_r[:,None]
+_ok=(abs(_q[:,0])<3.0)|(_q[:,1]>.6);_st=cKDTree(_u[_ok]);_sr=_r[_ok]
+def skull(q):
+    v=q/IN-SC;r=np.linalg.norm(v,axis=1)+1e-9;u=v/r[:,None];d,i=_st.query(u,k=6);w=1/(d+.02)**2;w/=w.sum(1,keepdims=True);r0=(_sr[i]*w).sum(1)
+    d=YT-q[:,1]/IN;rx=3.12-.30*ss(0,1,u[:,2])+.02*ss(0,1,-u[:,2]);rz=np.where(u[:,2]>0,3.86,3.80);R=(((abs(u[:,0])/rx)**2.6+(abs(u[:,1])/3.95)**2.6)**(2.25/2.6)+(abs(u[:,2])/rz)**2.25)**(-1/2.25)
+    side=ss(1.9,2.7,abs(v[:,0]));front=ss(1.6,3.2,v[:,2]);w=(1-ss(3.9,6.2,d))*(1-side*ss(2.9,3.9,d))*(1-front*ss(1.5,3.2,d))
+    return q+u*(w*np.clip(R/r0-1,-.2,.24)*r)[:,None]*IN*(q[:,1]/IN>YT-7)[:,None]
 for k in('jay','red'):
     c=CFG[k];p0=pm[k];cm=np.einsum('ij,ijk->ik',W,jm[I]);cd=np.einsum('ij,ijk->ik',W,jd[I]);cn=np.einsum('ij,ijk->ik',W,jn[I])
     # how much of her shape each part takes: none at the head, a male chest in front, a male hand
@@ -91,6 +99,7 @@ for k in('jay','red'):
     nw={float(a):b for a,b in c['neckw'].items()};ky=sorted(nw);yn=p[:,1]/IN;g=(curve(yn,ky,[nw[y] for y in ky])-1)*(1-ss(2.5,4.4,p[:,2]/IN))*np.clip(1-arm,0,1)*(yn>ky[0]) # a fuller neck: sides and back, never the jaw
     hk=np.clip(head,0,1)[:,None];p=p*(1-hk*((head>.98)&(yy>62.9))[:,None])+p0*(hk*((head>.98)&(yy>62.9))[:,None])
     p=p.copy();p[:,0]*=1+g;p[:,2]+=(p[:,2]-1.7*IN)*.6*g
+    sk=(yy>YT-7)&(arm<.05);p=np.where(sk[:,None],p+skull(p0)-p0,p)
     m_=(abs(p[:,1]/IN-53)<3.5);print(k,'across the shoulders',round(2*abs(p[m_&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085),0]).max()/IN,1));disp=p-p0;print(k,'pounds',round(volume(p),1),'| widths',{y:tuple(round(v,1) for v in level(p,y)[:2]) for y in(32,34,36,38,40,42,44,46,48,50,52,54,56,58)})
     out[k]=dict(p=p,p0=p0,nr=normals(p,p0),disp=disp)
 # clothes, hair, eyes and contact points ride on the nearest skin
@@ -107,7 +116,7 @@ def cloth(k,d,fit=None):
     b=_n(q,f,inv.reshape(-1),len(u));cnt=len(old)//len(q);on=old.reshape(len(q),cnt)[:,:3]/127.;s=np.sign((b*on).sum(1))[:,None];s[s==0]=1
     r=old.reshape(len(q),cnt).copy();r[:,:3]=np.clip(np.round(a*s*127),-127,127);return dict(p=enc(n),nr=base64.b64encode(r.tobytes()).decode())
 def body(k,nr):
-    old=np.frombuffer(base64.b64decode(nr),np.int8).reshape(len(W),-1).copy();r=np.clip(np.round(out[k]['nr']*127),-127,127);b=normals(out[k]['p0'],out[k]['p0']);s=np.sign((b*old[:,:3]).sum(1))[:,None];s[s==0]=1;keep=head>.9;r=r*s;r[keep]=old[keep,:3];old[:,:3]=r;return dict(p=enc(out[k]['p']),nr=base64.b64encode(old.tobytes()).decode())
+    old=np.frombuffer(base64.b64decode(nr),np.int8).reshape(len(W),-1).copy();r=np.clip(np.round(out[k]['nr']*127),-127,127);b=normals(out[k]['p0'],out[k]['p0']);s=np.sign((b*old[:,:3]).sum(1))[:,None];s[s==0]=1;keep=(head>.9)&(np.linalg.norm(out[k]['p']-out[k]['p0'],axis=1)<.0004);r=r*s;r[keep]=old[keep,:3];old[:,:3]=r;return dict(p=enc(out[k]['p']),nr=base64.b64encode(old.tobytes()).decode())
 band=lambda top,hem:(lambda q:hem+(top-hem)*ss(33,39,q[:,1]/IN))
 def touch(k,T):
     r={}
@@ -153,6 +162,28 @@ res={'rig':{'jp':[[round(float(x),5) for x in r] for r in jn]},'al0':float(np.li
 'jay':{'body':body('jay',J['body']['nr']),'shorts':cloth('jay',J['shorts'],band(*CFG['jay']['shorts'])),'top':cloth('jay',J['top']),'touch':touch('jay',J['touch'])}}
 level_cut(B['shorts'],res['red']['shorts']);level_cut(J['shorts'],res['jay']['shorts'])
 res['red']['band']=ring('red',[(B['shorts'],res['red']['shorts'])]);res['jay']['band']=ring('jay',[(J['shorts'],res['jay']['shorts']),(J['top'],res['jay']['top'])]);res['bandy']=[Y0*IN,Y1*IN]
+h=J['hair'];q=P(h['p']);n=skull(q)
+def hairmesh(k):
+    m=ride(k,q);f=np.frombuffer(base64.b64decode(h['f']),np.uint16).reshape(-1,3).astype(int);_,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);inv=inv.reshape(-1);a=_n(m,f,inv,inv.max()+1);b=_n(q,f,inv,inv.max()+1);on=np.frombuffer(base64.b64decode(h['nr']),np.int8).reshape(-1,3)/127.;sg=np.sign((b*on).sum(1))[:,None];sg[sg==0]=1
+    N=a*sg;T=out[k]['p'][F];T=T[T[:,:,1].max(1)/IN>YT-9];ct=cKDTree(T.mean(1));_,near=ct.query(m,k=24);lift=np.full(len(m),-.02) # how far each hair point sits above the skin, along its own normal
+    for c in range(24):
+        t=T[near[:,c]];e1=t[:,1]-t[:,0];e2=t[:,2]-t[:,0];g=np.cross(e1,e2);den=(g*N).sum(1);den=np.where(abs(den)<1e-12,1e-12,den);x=((t[:,0]-m)*g).sum(1)/den;h_=m+N*x[:,None]-t[:,0]
+        d11=(e1*e1).sum(1);d12=(e1*e2).sum(1);d22=(e2*e2).sum(1);a1=(h_*e1).sum(1);a2=(h_*e2).sum(1);D=d11*d22-d12*d12+1e-20;u=(d22*a1-d12*a2)/D;w_=(d11*a2-d12*a1)/D
+        ok=(u>-.05)&(w_>-.05)&(u+w_<1.05)&(abs(x)<.0045);lift=np.where(ok,np.maximum(lift,x),lift)
+    print(k,'hair points under the skin before the fix:',int((lift>0).sum()),'deepest mm',round(lift.max()*1000,1));m=m+N*np.maximum(0,lift+.0012)[:,None]
+    return dict(p=enc(m),nr=base64.b64encode(np.clip(np.round(a*sg*127),-127,127).astype(np.int8).tobytes()).decode(),c=hairfield(k))
+# hairlines, read off a side view: (front-back, height) in inches, then how far in from the edge the hair takes to reach full length
+LINES={'jay':dict(pts=[(5.3,68.75,.45),(4.5,68.62,.45),(3.42,68.35,.5),(3.28,67.8,.6),(3.45,67.1,.7),(3.85,66.4,.8),(3.1,65.95,1.5),(2.75,65.6,1.6),(2.5,65.3,1.5),(2.2,65.5,1.5),(1.8,66.0,1.6),(1.0,66.05,1.6),(.55,65.1,1.0),(.4,63.9,.9),(.1,62.9,.9),(-.9,62.75,.9),(-2.6,62.7,.9)],low=.0),
+'red':dict(pts=[(5.7,67.75,.9),(4.9,67.72,.9),(4.05,67.5,1.1),(3.95,67.0,1.3),(4.0,66.5,1.6),(3.2,66.2,2.6),(2.6,65.7,2.8),(2.3,64.9,2.6),(1.75,65.0,2.6),(1.5,65.7,2.9),(.9,65.95,2.9),(.55,65.2,2.5),(.4,64.2,2.5),(.05,63.5,2.6),(-.9,63.3,2.6),(-2.6,63.25,2.6)],low=.0)}
+from matplotlib.path import Path
+def hairfield(k):
+    L=np.array(LINES[k]['pts']);t=np.linspace(0,len(L)-1,500);S=np.stack([np.interp(t,range(len(L)),L[:,c]) for c in range(3)],1)
+    g=np.exp(-.5*(np.arange(-12,13)/4.)**2);g/=g.sum();S=np.stack([np.convolve(np.pad(S[:,c],12,mode='edge'),g,'valid') for c in range(3)],1)
+    v=n/IN;pos=v[:,0]>=-.02;tz=cKDTree(v[pos][:,[2,1]]);_,i=tz.query(S[:,:2],k=3);P3=np.stack([v[pos][i,0].mean(1),S[:,1],S[:,0]],1)
+    d,i=cKDTree(P3).query(np.abs(v*[1,0,0])+v*[0,1,1]);w=S[i,2];poly=Path(np.vstack([S[:,:2],[(-9,62.7),(-9,80),(9,80),(9,S[0,1])]]));ins=poly.contains_points(v[:,[2,1]])
+    u=np.clip(d/w,0,1);ln=np.where(w<.7,.35+.65*np.sqrt(u)*1.,.03+.97*u**1.25);soft=ss(.0,.10,d)
+    a=np.where(ins,.5+.5*np.maximum(.03,ln*soft),.5-.5*np.clip(d/.6,0,1));c=np.frombuffer(base64.b64decode(h['c']),np.uint8).reshape(len(v),-1).copy();c[:,3]=np.clip(np.round(a*255),0,255);return base64.b64encode(c.tobytes()).decode()
+res['jay']['hair']=hairmesh('jay');res['red']['hair']=hairmesh('red')
 json.dump(res,open('men.json','w'))
 q=lambda a,b:np.linalg.norm(jn[IX[a]]-jn[IX[b]])/IN
 print('shoulders',round(q('ua1R','ua1L'),1),'upper arm',round(q('ua1R','la1R'),1),'forearm',round(q('la1R','handR'),1),'hips',round(q('th1R','th1L'),1),'height',round(H/IN,1))

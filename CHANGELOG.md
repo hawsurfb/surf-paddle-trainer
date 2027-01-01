@@ -1,5 +1,11 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 22 (not released)
+**Rounder heads on both men**
+- The skull is rounder on top and about half an inch shorter front to back. Faces, ears and jaws are unchanged.
+- Jay: hairline, hair length and the fade around the ear set from his own side-view measurements. Blacker, tighter curls.
+- Tadeo: a short layered haircut replaces the faceted cap.
+
 ## 1.3, preview 21 (not released)
 **Necks and waistbands on both men**
 - Necks shorter (Tadeo about 2 inches, Jay about 1.3) and fuller. Faces, hair and glasses are unchanged.

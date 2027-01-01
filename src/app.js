@@ -109,7 +109,16 @@ const RIDERS={red:{touch:BODY.touch,all:[],cloth:[]},mia:{touch:MIA.touch,rig:MI
   const o=RIDERS.red,bm=mkBody(BODY.skin,1);wetMats.push(bm);const sh=skin(BODY.shorts,(m=>{const t=artTex('badge');m.onBeforeCompile=s=>{s.uniforms.uB={value:t};s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');s.fragmentShader='varying vec3 vP;uniform sampler2D uB;\n'+BUMPF+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 Q=vP;float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,dn)*(1.-smoothstep(.012,.085,dn));float h=fd*(.0011*sin(th*19.+2.2*sin(th*3.+1.)+Q.y*14.)+.0008*sin(th*31.+1.7*sin(th*5.)-Q.y*22.));normal=bmp(-vViewPosition,normal,h);}').replace('#include <color_fragment>',`#include <color_fragment>
 {float d=${WB0.toFixed(4)}-vP.y;diffuseColor.rgb*=1.-.45*exp(-max(d,0.)/.004)-.10*exp(-max(d,0.)/.02);}
 {vec2 q=vec2(.5+(vP.z-(${BZ}))/(.057*${(ART.badge.w/ART.badge.h).toFixed(4)}),.5+(vP.y-${BY})/.057);if(vP.x<-.10&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 g=texture2D(uB,q);diffuseColor.rgb=mix(diffuseColor.rgb,pow(g.rgb,vec3(2.2)),g.a);}}`).replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>'badge';return m})(vc(.85,{side:THREE.DoubleSide,alphaTest:.5})));
-  o.all=[manEyes(),skin(BODY.body,bm),skin(BODY.hair,crisp(vc(.8,{alphaTest:.5})))];o.cloth=[sh]}
+  o.all=[manEyes(),skin(BODY.body,bm)];o.cloth=[sh];
+  // Short straight hair in thin layers, lying forward and down from the crown. It fades out at the hairline.
+  const LAY=8;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
+    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0155*max(0.,color.a-.5)*2.+.0016*smoothstep(.50,.54,color.a));');
+      s.fragmentShader='uniform float uK;varying vec3 vP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      vec2 cr=vec2(vP.x-.006,vP.z-.022);float ph=atan(cr.x,cr.y),ro=length(vec3(cr,vP.y-1.765));ph+=.5*exp(-ro/.03);
+      float g=.5+.5*sin(ph*118.+2.6*sin(ph*9.+ro*38.)+1.3*sin(ro*120.+ph*5.));g=g*.45+.55*(.5+.5*sin(ph*263.+3.*sin(ph*17.-ro*52.)+ro*90.));
+      if(uK<.001)diffuseColor.a=smoothstep(.50,.66,vColor.a);else diffuseColor.a=vColor.a>.512+.05*g&&g>mix(-.05,.80,uK*uK)?1.:0.;
+      diffuseColor.rgb=mix(vec3(.0042,.0034,.0032),vec3(.030,.023,.020),min(1.,uK*max(0.,vColor.a-.5)*2.4)*(.25+.75*g));`).replace('#include <dithering_fragment>',i?'gl_FragColor.a=1.;':'')};
+    h.customProgramCacheKey=()=>'short'+(i?1:0);const hm=skin(Object.assign({},JAY.hair,BODY.hair),h);if(i<LAY)hm.castShadow=false;o.all.push(hm)}}
 let makeCloth;
 const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,dn)*(1.-smoothstep(.012,.085,dn));float h=fd*(.0011*sin(th*19.+2.2*sin(th*3.+1.)+Q.y*14.)+.0008*sin(th*31.+1.7*sin(th*5.)-Q.y*22.));',TUG='float th=atan(Q.x,Q.z),up=Q.y-1.0262;float fd=smoothstep(.0,.008,up)*(1.-smoothstep(.015,.075,up));float h=fd*.0009*sin(th*13.+2.*sin(th*3.)+Q.y*30.);'; // small gathers below the band, a light pull in the shirt above it
 { // Surf instructor: navy top with the words across the shoulder blades, khaki shorts, short curls over a fade, black shades
@@ -141,11 +150,12 @@ const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,d
   o.cloth=[top,sh,waistband(JAY.band,KHAKI,.88)];RIDERS.red.cloth.push(waistband(BODY.band,'vec3(.60,.040,.014)',.82));o.all=[manEyes(),skin(Object.assign({},BODY.body,JAY.body),bm)];
   // Hair: thin layers over a tight fade. Each layer keeps only the tips of tiny coils, so the edge is soft and full.
   const LAY=11;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.86,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
-    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0290*max(0.,color.a-.5)*2.-.0035);');
+    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0225*max(0.,color.a-.5)*2.-.0026);');
       s.fragmentShader='uniform float uK;varying vec3 vP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-      vec3 q=vP*560.;q+=1.7*sin(q.yzx*.37)+.8*sin(q.zxy*.83);float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(vP.y*130.))*sin(vP.z*140.+vP.y*90.));
+      vec3 q=vP*600.;q+=1.7*sin(q.yzx*.37)+.8*sin(q.zxy*.83);{float w=uK*7.+2.*sin(vP.x*210.)+2.*sin(vP.z*190.+vP.y*160.);q+=.95*uK*vec3(sin(w),cos(w),sin(w+1.6));} // the strands coil as they grow
+float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(vP.y*130.))*sin(vP.z*140.+vP.y*90.));
       if(uK<.001)diffuseColor.a=smoothstep(.50,.62,vColor.a);else diffuseColor.a=vColor.a>.515+.10*g&&(1.-g)>mix(.20,.80,uK*uK)?1.:0.;
-      diffuseColor.rgb=mix(vec3(.0035,.0028,.0026),vec3(.030,.022,.018),uK*uK*(1.-g));`).replace('#include <dithering_fragment>',i?'gl_FragColor.a=1.;':'')};
+      diffuseColor.rgb=mix(vec3(.0035,.0028,.0026),vec3(.022,.017,.0145),uK*uK*(1.-g));`).replace('#include <dithering_fragment>',i?'gl_FragColor.a=1.;':'')};
     h.customProgramCacheKey=()=>'hair'+(i?1:0);const hm=skin(JAY.hair,h);if(i<LAY)hm.castShadow=false;o.all.push(hm)}
   // black wrap sunglasses, violet-blue mirror
   const G0=new THREE.Group(),blk=new THREE.MeshStandardMaterial({color:0x0b0b0d,roughness:.42}),lens=new THREE.MeshPhysicalMaterial({color:0x06060e,roughness:.10,metalness:.2,clearcoat:1,emissive:0x080a24,emissiveIntensity:.35});wetMats.push(lens);
