@@ -1,3 +1,11 @@
+# Version 1.3, preview 31: checks, 2027-01-01
+
+`python3 tools/check.py`: 84 of 84 passed, as a single file.
+
+- Muscle view looked at on all three surfers from above and the side, at rest and in the pull. Motion is unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 30: checks, 2027-01-01
 
 `python3 tools/check.py`: 84 of 84 passed, as a single file.

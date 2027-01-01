@@ -1,5 +1,10 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 31 (not released)
+- Muscle view is back to its original look: every muscle shows from the start in a resting red, brightens when it works and fades back to resting. Where the body was white it is now the surfer's own skin.
+- Jay's shirt fades away in the muscle view. Shorts and Diajour's suit stay on, with the muscles over them; her suit turns plain dark there.
+- Low back and back of neck stay a little brighter than resting, because they hold steady.
+
 ## 1.3, preview 30 (not released)
 - New muscle: the serratus, on the ribs under the armpit. It lights up in the reach. 17 muscles in all.
 - Shapes corrected: lats end at the back of the armpit, side shoulder is wider, stray specks on the shoulder blade and neck are gone.

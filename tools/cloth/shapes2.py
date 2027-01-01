@@ -28,7 +28,7 @@ ch=new!=old;ch[~ok]=False;zone=edt(~ch)<14;md=median_filter(new,9);i=edt(~ok,ret
 full=new[i[0],i[1]];ids=np.unique(full[zone]);best=np.full(full.shape,-1.,np.float32);lab=full.copy()
 for k in ids:
     w=gf((full==k).astype(np.float32),3.2);m=w>best;best[m]=w[m];lab[m]=k
-new=np.where(zone,lab,new);new[~ok]=0
+new=np.where(zone,lab,new);new=np.where(ok|(edt(~ok)>10),new,new[i[0],i[1]])
 # muscle grain: soft lines along each muscle, dark at its edges
 N2=new[ok]//2;O2=M
 def border(im):
@@ -44,7 +44,7 @@ fill_=gf(V,7)/np.maximum(gf(good,7),1e-3);fl=np.where(gf(good,7)>.02,fill_,175)[
 base=np.where(near_c&(bo<.007),np.maximum(F0,fl),F0)
 base=np.where(N2==17,165+55*np.sin((c-1.29)*2*np.pi/.0085),base);nc=(N2==13)&(O2!=13);base=np.where(nc,160+60*np.sin((y*.64+z*.77)*2*np.pi/.0095),base)
 fa=ss(.0004,.0050,bn);Fn=np.where(near_c|(N2==17)|nc,base*fa,F0);Fn[N2==0]=np.where(near_c,0,F0)[N2==0]
-out=np.zeros(ok.shape,np.float32);out[ok]=Fn;out=np.where(ok,out,out[i[0],i[1]]);keep=edt(~ok)>6;out=np.where(keep,fib,out)
+out=np.zeros(ok.shape,np.float32);out[ok]=Fn;out=np.where(ok,out,out[i[0],i[1]]);out=np.where(edt(~ok)>10,0,out)
 cv2.imwrite('bl2/id2.png',(new*4).astype(np.uint8)[::-1]);cv2.imwrite('bl2/fib2.png',cv2.resize(out.clip(0,255).astype(np.uint8)[::-1],(1536,1536),interpolation=cv2.INTER_AREA))
 for k in(1,3,4,5,6,7,9,13,17):print(k,int((old//2==k)[ok].sum()),'->',int((new//2==k)[ok].sum()))
 print('left/right serratus',int((new==34).sum()),int((new==35).sum()))
