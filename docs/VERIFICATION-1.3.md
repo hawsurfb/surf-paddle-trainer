@@ -1,3 +1,7 @@
+# Version 1.3, preview 34: checks, 2027-01-01
+
+Color and one line of text changed. Looked at on all three surfers and at phone size. The full check list was not run again; preview 33 passed 85 of 85.
+
 # Version 1.3, preview 33: checks, 2027-01-01
 
 `python3 tools/check.py`: 85 of 85 passed, as a single file. One check is new (muscles only with no water) and one was changed to match that rule.

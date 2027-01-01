@@ -19,7 +19,7 @@ s=s[:i]+"""const MUSG=`uniform float uAct[36];uniform vec3 uRest[18],uHot[18];un
    m*=(.34+1.20*st)*mix(.55,1.,smoothstep(.25,1.,d.r));m=mix(m,m.grb*.35+m*.65,.10*(1.-st));               // dark grooves between the strands and along the edges
    m=mix(m,mix(vec3(.52,.42,.33),hot,.18)*(.50+.85*st),tn);                                                // tendon: pale and streaky
    c=mix(c,m,on*uM);mOn=on;mH=on*uM*(st*.0006+.0006*on);mS=vec2(dot(g,ux),dot(g,uy))*on*uM;mR=mix(.54,.38,st)-.04*tn;
-   mGlow=hot*on*uM*a*a*.20*(.35+1.1*st)*(1.-tn);}
+   mGlow=hot*vec3(1.,.35,.35)*on*uM*a*a*.13*(.35+1.1*st)*(1.-tn);}
   vec3 mBump(vec3 p,vec3 n){vec2 h=mS+vec2(dFdx(mH),dFdy(mH));vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float q=dot(sx,r1);return normalize(abs(q)*n-sign(q)*(h.x*r1+h.y*r2));}`;"""+s[j:]
 R("muscle(diffuseColor.rgb,texture2D(uId,vUv).r,texture2D(uFib,vUv).r,0.);","muscle(diffuseColor.rgb,texture2D(uId,vUv).r,texture2D(uFib,vUv).rgb,vUv);")
 R("muscle(diffuseColor.rgb,texture2D(uMid,vMu).r,texture2D(uMf,vMu).r,1.);","muscle(diffuseColor.rgb,texture2D(uMid,vMu).r,texture2D(uMf,vMu).rgb,vMu);")

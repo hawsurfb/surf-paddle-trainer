@@ -1,5 +1,8 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 34 (not released)
+- All muscles are natural muscle-tissue red: deep red at rest, fresh red at work. The five groups stay as headings in the list, without colors.
+
 ## 1.3, preview 33 (not released)
 - Muscles look like real muscle: fine strands that fan to where each muscle attaches, pale tendons, rounded shapes.
 - Simple joints and bones where the tendons attach: shoulder blade ridge, collarbone, spine, elbow, wrist, hip and knee.
