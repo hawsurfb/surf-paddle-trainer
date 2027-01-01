@@ -1,3 +1,13 @@
+# Version 1.3, preview 24: checks, 2027-01-01
+
+`python3 tools/check.py`: 82 of 82 passed, as a single file.
+
+- Three surfers, three boards, four modes, three rhythms: hands 0 inch inside the board; forearms 0 for the men, 0.6 inch at most for Diajour.
+- Muscle view looked at on both new bodies.
+- Diajour's data and the paddle motion file are byte for byte the same as preview 23.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 23: checks, 2027-01-01
 
 `python3 tools/check.py`: 82 of 82 passed, as a single file.

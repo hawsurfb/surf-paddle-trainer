@@ -96,27 +96,29 @@ def settle(p,p0,c):
     ear=(abs(u[:,0])/IN>2.75)&(y>62.5);m[ear]*=.0
     for it in range(CFG['neck']['even']):d=d*(1-.6*m)+.6*m*(A@d)
     return p0+d[inv]
+import athlete
+from scipy.sparse import coo_matrix,diags
+JN={};HSK={};FW={}
 for k in('jay','red'):
-    c=CFG[k];p0=pm[k];cm=np.einsum('ij,ijk->ik',W,jm[I]);cd=np.einsum('ij,ijk->ik',W,jd[I]);cn=np.einsum('ij,ijk->ik',W,jn[I])
-    # how much of her shape each part takes: none at the head, a male chest in front, a male hand
-    front=ss(.02,.07,p0[:,2])*ss(46,48.5,p0[:,1]/IN)*(1-ss(55,57,p0[:,1]/IN))*(1-np.clip(arm,0,1))
-    hips=ss(29,33,p0[:,1]/IN)*(1-ss(40,44,p0[:,1]/IN))
-    bv=c['build']*(1-np.clip(head,0,1))*(1-.9*front)*(1-.5*hips)
-    bv=bv*(1-np.clip(W1(*LR('hand'))*1.0+.0,0,1))
-    yy=p0[:,1]/IN;nz=(ss(55.5,58,yy)*(1-ss(61.2,63,yy))*np.clip(1-arm,0,1))[:,None];src=p0+(pm['red']-p0)*nz*(k=='jay') # Tadeo's cleaner neck slope
-    o=(src-cm)*(1-bv)[:,None]+(pd-cd)*bv[:,None]
-    hd=np.clip(W1(*LR('hand')),0,1);o*=(1-.09*hd)[:,None]
-    p=cn+o
-    p=outline(p,{float(a):b for a,b in c['outline'].items()})
-    p=limb_fit(p,jn,['ua1','la1','hand'],['ua1','ua2','la1','la2','hand'],{float(a):b for a,b in c['arm'].items()},(0,2,False,False))
-    p=limb_fit(p,jn,['th1','ca1','foot'],['th1','th2','ca1','ca2'],{float(a):b for a,b in c['leg'].items()},(.1,1.95,True,True))
-    if c.get('delt'): # rounder caps on the shoulders, on the outside only
-        for side,sg in(('R',-1),('L',1)):
-            a,b=jn[IX['ua1'+side]],jn[IX['la1'+side]];d=b-a;t=(p-a)@d/(d@d);q=p-(a+np.clip(t,0,1)[:,None]*d);n=np.linalg.norm(q,axis=1)+1e-9;out_=np.clip((q[:,0]*sg+.35*q[:,1])/n,0,1);g=ss(-.25,.02,t)*(1-ss(.18,.42,t))*np.clip(W1('ua1'+side,'ua2'+side)+.6*W1('clav'+side),0,1)*(p[:,0]*sg>0)*(n<.12)
-            p=p+q*((c['delt']-1)*1.6*out_*g)[:,None]
-    p=settle(neckbuild(p,p0,c),p0,c)
-    m_=(abs(p[:,1]/IN-53)<3.5);print(k,'across the shoulders',round(2*abs(p[m_&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085),0]).max()/IN,1));disp=p-p0;print(k,'pounds',round(volume(p),1),'| widths',{y:tuple(round(v,1) for v in level(p,y)[:2]) for y in(32,34,36,38,40,42,44,46,48,50,52,54,56,58)})
-    out[k]=dict(p=p,p0=p0,nr=normals(p,p0),disp=disp)
+    c=CFG[k]['athlete'];p0=pm[k];V,ja=athlete.build(c['race'],c['muscle'],c['lean'],c['ideal'],c['extra']);pa=V[athlete.ORDER];jn=ja.copy();ca=np.einsum('ij,ijk->ik',W,ja[I])
+    jn[[i for i,n in enumerate(names) if n in('root','sp1','sp2','sp3','sp4','sp5','nk1','nk2','head')],0]=0
+    for n,f_ in(('th1',.97),('th2',.95),('ca1',.90),('ca2',.90),('foot',.90)):
+        for side in 'RL':jn[IX[n+side],0]*=f_
+    for n,f_ in(('nk1',.2),('nk2',.65),('head',1.)):jn[IX[n],1]-=c['neck']*IN*f_;jn[IX[n],2]+=c['nfwd']*IN*f_
+    p=np.einsum('ij,ijk->ik',W,jn[I])+pa-ca
+    for y_,f_ in c.get('waist',[]):g=np.exp(-.5*((p[:,1]/IN-y_)/2.6)**2)*np.clip(1-arm,0,1);zc=(p[(abs(p[:,1]/IN-y_)<.6)&(arm<.3),2].max()+p[(abs(p[:,1]/IN-y_)<.6)&(arm<.3),2].min())/2;p[:,0]*=1+(f_-1)*g;p[:,2]+=(p[:,2]-zc)*(f_-1)*g
+    HSk=jn[IX['head']]-jm[IX['head']];hw=W1('head');h=p0+SK+HSk;wh=ss(.3,.98,hw)[:,None];hy=p0[:,1]/IN;wh=np.maximum(wh,((hw>.5)&(hy>61.5))[:,None]*ss(.5,.9,hw)[:,None]);p=p*(1-wh)+h*wh
+    p=settle(p,p0,dict(trap=0));JN[k]=jn;HSK[k]=HSk;m_=(abs(p[:,1]/IN-53)<3.5)&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085)
+    print(k,'pounds',round(volume(p),1),'height',round(np.ptp(p[:,1])/IN,1),'across shoulders',round(2*abs(p[m_,0]).max()/IN,1),{y:tuple(round(float(v),1) for v in level(p,y)[:2]) for y in(34,36,38,40,42,44,46,48,50,52)})
+    u_,ix_,inv_=np.unique(np.round(p0,5),axis=0,return_index=True,return_inverse=True);inv_=inv_.reshape(-1);g_=inv_[F];e_=np.concatenate([g_[:,[0,1]],g_[:,[1,2]],g_[:,[2,0]]]);e_=np.concatenate([e_,e_[:,::-1]]);A_=coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),shape=(len(u_),)*2).tocsr();A_.data[:]=1;A_=diags(1/np.asarray(A_.sum(1)).ravel())@A_
+    pu=p[ix_];pit=np.zeros(len(u_))
+    for side,sg in(('R',-1),('L',1)):
+        c_=jn[IX['ua1'+side]]+np.array([-sg*.035,-.085,-.01]);pit=np.maximum(pit,1-ss(.045,.115,np.linalg.norm((pu-c_)*[1,.8,1],axis=1)))
+    fw=np.zeros((len(u_),len(names)));np.add.at(fw,(np.arange(len(u_))[:,None],I[ix_]),W[ix_]);m1=pit[:,None]
+    for it in range(CFG['pit'][0]):fw=fw*(1-.7*m1)+.7*m1*(A_@fw)
+    for it in range(CFG['pit'][1]):pu=pu*(1-.5*m1)+.5*m1*(A_@pu);pu=pu*(1+.0*m1)-.0*m1*(A_@pu)
+    p=pu[inv_];FW[k]=fw[inv_]
+    out[k]=dict(p=p,p0=p0,nr=normals(p,p0),disp=p-p0)
 # clothes, hair, eyes and contact points ride on the nearest skin
 def ride(k,q,fit=None):
     t=cKDTree(out[k]['p0']);d,i=t.query(q,k=8);w=1/(d+.002)**2;w/=w.sum(1,keepdims=True);base=(out[k]['p0'][i]*w[...,None]).sum(1);new=(out[k]['p'][i]*w[...,None]).sum(1);o=q-base
@@ -125,9 +127,22 @@ def ride(k,q,fit=None):
     return new+o
 def enc(p):
     a=np.round((p-off)*32000);assert abs(a).max()<32767;return base64.b64encode(a.astype(np.int16).tobytes()).decode()
+def tuck(k,n): # the shirt goes down inside the waistband and lies on the skin there
+    n=n.copy();y=n[:,1]/IN;m=1-ss(40.5,44.5,y);n[:,1]-=1.6*IN*m;T=out[k]['p'][F][(arm[F]<.3).all(1)];lo_=n[:,1]/IN<45;zc=np.interp(n[:,1]/IN,[36,40,44],[.3,.2,.2])*IN
+    for i in np.where(lo_)[0]:
+        q=n[i];h=T[:,:,1]-q[1];c=(h.min(1)<0)&(h.max(1)>0);t=T[c];h=h[c];d=np.array([q[0],q[2]-zc[i]]);r=np.linalg.norm(d);d/=r;best=0
+        for a,b in((0,1),(1,2),(2,0)):pass
+        P_=[];
+        for a,b in((0,1),(1,2),(2,0)):
+            w=h[:,a]*h[:,b]<0;u=(h[:,a]/np.where(w,h[:,a]-h[:,b],1))[:,None];P_.append(np.where(w[:,None],t[:,a]+(t[:,b]-t[:,a])*u,np.nan))
+        P_=np.stack(P_,1);s_=np.array([x[~np.isnan(x[:,0])][:2] for x in P_ if (~np.isnan(x[:,0])).sum()>=2])
+        A=s_[:,0][:,[0,2]]-[0,zc[i]];D=s_[:,1][:,[0,2]]-[0,zc[i]]-A;den=d[0]*D[:,1]-d[1]*D[:,0];den[abs(den)<1e-12]=1e-12;rr=(A[:,0]*D[:,1]-A[:,1]*D[:,0])/den;uu=(A[:,0]*d[1]-A[:,1]*d[0])/den;ok=(uu>=-.01)&(uu<=1.01)&(rr>0)
+        if ok.any():
+            g=rr[ok].max()+.0042;k_=m[i] if 0 else 1;r2=max(r,g) if y[i]>43 else g+ (max(r-g,0))*ss(40.5,44,y[i]);n[i,0]=d[0]*r2;n[i,2]=zc[i]+d[1]*r2
+    return n
 encn=lambda n:None
 def cloth(k,d,fit=None):
-    q=P(d['p']);n=ride(k,q,fit);mid=q[:,0];n[:,0]=np.where(abs(mid)<.0015,0,np.where(mid>0,np.maximum(n[:,0],.0006),np.minimum(n[:,0],-.0006)));f=np.frombuffer(base64.b64decode(d['f']),np.uint16).reshape(-1,3).astype(int);u,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);a=_n(n,f,inv.reshape(-1),len(u));old=np.frombuffer(base64.b64decode(d['nr']),np.int8)
+    q=P(d['p']);n=ride(k,q,fit);n=tuck(k,n) if d is J['top'] else n;mid=q[:,0];n[:,0]=np.where(abs(mid)<.0015,0,np.where(mid>0,np.maximum(n[:,0],.0006),np.minimum(n[:,0],-.0006)));f=np.frombuffer(base64.b64decode(d['f']),np.uint16).reshape(-1,3).astype(int);u,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);a=_n(n,f,inv.reshape(-1),len(u));old=np.frombuffer(base64.b64decode(d['nr']),np.int8)
     b=_n(q,f,inv.reshape(-1),len(u));cnt=len(old)//len(q);on=old.reshape(len(q),cnt)[:,:3]/127.;s=np.sign((b*on).sum(1))[:,None];s[s==0]=1
     r=old.reshape(len(q),cnt).copy();r[:,:3]=np.clip(np.round(a*s*127),-127,127);return dict(p=enc(n),nr=base64.b64encode(r.tobytes()).decode())
 def body(k,nr):
@@ -177,7 +192,7 @@ res={'rig':{'jp':[[round(float(x),5) for x in r] for r in jn]},'al0':float(np.li
 'jay':{'body':body('jay',J['body']['nr']),'shorts':cloth('jay',J['shorts'],band(*CFG['jay']['shorts'])),'top':cloth('jay',J['top']),'touch':touch('jay',J['touch'])}}
 level_cut(B['shorts'],res['red']['shorts']);level_cut(J['shorts'],res['jay']['shorts'])
 res['red']['band']=ring('red',[(B['shorts'],res['red']['shorts'])]);res['jay']['band']=ring('jay',[(J['shorts'],res['jay']['shorts']),(J['top'],res['jay']['top'])]);res['bandy']=[Y0*IN,Y1*IN]
-h=J['hair'];q=P(h['p']);n=ride('jay',q)-HS
+h=J['hair'];q=P(h['p']);n=ride('jay',q)-HSK['jay']
 def hairmesh(k):
     m=ride(k,q);f=np.frombuffer(base64.b64decode(h['f']),np.uint16).reshape(-1,3).astype(int);_,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);inv=inv.reshape(-1);a=_n(m,f,inv,inv.max()+1);b=_n(q,f,inv,inv.max()+1);on=np.frombuffer(base64.b64decode(h['nr']),np.int8).reshape(-1,3)/127.;sg=np.sign((b*on).sum(1))[:,None];sg[sg==0]=1
     N=a*sg;T=out[k]['p'][F];T=T[T[:,:,1].max(1)/IN>YT-9];ct=cKDTree(T.mean(1));_,near=ct.query(m,k=24);lift=np.full(len(m),-.02) # how far each hair point sits above the skin, along its own normal
@@ -200,7 +215,22 @@ def hairfield(k):
     top_=ss(66.6,69.2,v[:,1]);bk=ss(.6,-1.2,v[:,2]) if 0 else ss(-.6,1.2,-v[:,2]);ln=ln*np.clip(.34+.66*top_+.30*bk*(1-top_),0,1)
     a=np.where(ins,.5+.5*np.maximum(.03,ln*soft),.5-.5*np.clip(d/.6,0,1));c=np.frombuffer(base64.b64decode(h['c']),np.uint8).reshape(len(v),-1).copy();c[:,3]=np.clip(np.round(a*255),0,255);return base64.b64encode(c.tobytes()).decode()
 res['jay']['hair']=hairmesh('jay');res['red']['hair']=hairmesh('red')
-res['hs']=HS.tolist();res['eyes']=enc(P(B['eyes']['p'])+HS)
+
+for k_ in('red','jay'):
+    q=P(res[k_]['shorts']['p']);d_=B['shorts'] if k_=='red' else J['shorts'];a_=np.frombuffer(base64.b64decode(res[k_]['shorts'].get('c',d_['c'])),np.uint8).reshape(len(q),-1)[:,3];low=q[(a_>140)&(q[:,1]<.75),1];res[k_]['hem']=float(np.percentile(low,1)+.075)
+res['h0']=jm[IX['head']].tolist();res['hs']=HSK['jay'].tolist();res['red']['eyes']=enc(P(B['eyes']['p'])+HSK['red']);res['jay']['eyes']=enc(P(B['eyes']['p'])+HSK['jay']);res['rig']['jp']=[[round(float(x),5) for x in r] for r in JN['red']];res['jay']['jp']=[[round(float(x),5) for x in r] for r in JN['jay']]
+def packw(w):
+    o=np.argsort(-w,1)[:,:4];v=np.take_along_axis(w,o,1);v/=v.sum(1,keepdims=True);q_=np.floor(v*255).astype(int);q_[:,0]+=255-q_.sum(1);return dict(i=base64.b64encode(o.astype(np.uint8).tobytes()).decode(),w=base64.b64encode(q_.astype(np.uint8).tobytes()).decode())
+res['mw']=packw(FW['red']);res['jay']['body'].update(packw(FW['jay']))
+_q=P(J['top']['p']);_d,_i=cKDTree(pm['jay']).query(_q,k=5);_w=1/(_d+.002)**2;_w/=_w.sum(1,keepdims=True);_o=np.zeros((len(_q),len(names)));np.add.at(_o,(np.arange(len(_q))[:,None],U8(J['top']['i']).astype(int)),U8(J['top']['w'])/255.)
+_df=(FW['jay']-sum(np.eye(len(names))[I[:,c]]*W[:,c:c+1] for c in range(4)));res['jay']['top'].update(packw(np.clip(_o+(_df[_i]*_w[...,None]).sum(1),0,None)))
+# the shorts lie across the seat instead of following the cleft
+for k_,d_ in(('red',B['shorts']),('jay',J['shorts'])):
+    r_=res[k_]['shorts'];q=P(r_['p']);q0=P(d_['p']);f=np.frombuffer(base64.b64decode(d_['f']),np.uint16).reshape(-1,3).astype(int);u_,ix_,inv_=np.unique(np.round(q0,5),axis=0,return_index=True,return_inverse=True);inv_=inv_.reshape(-1);g_=inv_[f];e_=np.concatenate([g_[:,[0,1]],g_[:,[1,2]],g_[:,[2,0]]]);e_=np.concatenate([e_,e_[:,::-1]]);A_=coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),shape=(len(u_),)*2).tocsr();A_.data[:]=1;A_=diags(1/np.asarray(A_.sum(1)).ravel())@A_
+    v=q[ix_].copy();m_=((1-ss(.9,2.3,abs(v[:,0])/IN))*ss(-.2,-1.5+3,-v[:,2]/IN)*ss(31.5,33.5,v[:,1]/IN)*(1-ss(38.6,39.4,v[:,1]/IN)))
+    for it in range(CFG['seat']):
+        n_=A_@v;n_[:,2]=np.minimum(n_[:,2],v[:,2]);v[:,2]=v[:,2]*(1-.8*m_)+.8*m_*n_[:,2]
+    q=v[inv_];r_['p']=enc(q);a_=_n(q,f,inv_,len(u_));b_=_n(P(d_['p']),f,inv_,len(u_));old=np.frombuffer(base64.b64decode(d_['nr']),np.int8).reshape(len(q),-1).copy();s_=np.sign((b_*old[:,:3]).sum(1))[:,None];s_[s_==0]=1;old[:,:3]=np.round(a_*s_*127).clip(-127,127);r_['nr']=base64.b64encode(old.tobytes()).decode()
 json.dump(res,open('men.json','w'))
 q=lambda a,b:np.linalg.norm(jn[IX[a]]-jn[IX[b]])/IN
 print('shoulders',round(q('ua1R','ua1L'),1),'upper arm',round(q('ua1R','la1R'),1),'forearm',round(q('la1R','handR'),1),'hips',round(q('th1R','th1L'),1),'height',round(H/IN,1))

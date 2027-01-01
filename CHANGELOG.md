@@ -1,8 +1,12 @@
 # Surf Paddle Trainer: changes
 
 ## 1.3, preview 24 (not released)
-**Shorter necks on both men**
-- Necks about an inch shorter, and they stretch less when the head tips back to look ahead. Chin to collarbone while paddling goes from about 8 inches to 6.5.
+**Jay and Tadeo rebuilt as athletic men**
+- Both bodies now come from MakeHuman's public-domain male muscle shapes: traps, round shoulders, a broad back tapering to the waist, defined arms. Jay has a fuller seat. Each man has his own skeleton.
+- Soft muscle relief on the skin, saved as one small image.
+- The armpit follows the arm smoothly, with no fold of skin. Shorts lie across the seat. Jay's shirt tucks into the waistband.
+- Necks are shorter and stretch less when the head tips back.
+- Diajour's flower sits on top of her hair, so all five petals show. Her body, head and hair are unchanged.
 
 ## 1.3, preview 23 (not released)
 **Heads and necks rebuilt on both men**
