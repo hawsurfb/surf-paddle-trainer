@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 24 (not released)
+**Shorter necks on both men**
+- Necks about an inch shorter, and they stretch less when the head tips back to look ahead. Chin to collarbone while paddling goes from about 8 inches to 6.5.
+
 ## 1.3, preview 23 (not released)
 **Heads and necks rebuilt on both men**
 - The neck is no longer a straight tube. It leans forward, curves in under the skull, and slopes into the shoulders.

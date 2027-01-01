@@ -101,7 +101,7 @@ bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uWet:WET});s.vertexShade
   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mGlow;')};bodyMat.customProgramCacheKey=()=>'body'+(waist?1:0);return bodyMat};
 const vc=(r,o)=>new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:r,skinning:true},o)),
   crisp=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};return m}; // cut the cloth and hair edges per pixel
-const HS=new V3(0.00000,-0.02804,0.00034); // the men's heads sit this far from where the glasses were drawn
+const HS=new V3(0.00000,-0.06628,0.00034); // the men's heads sit this far from where the glasses were drawn
 const headB=bones[IX.head],onHead=o=>{const h=JP[IX.head].clone();if(h.distanceTo(BJ[IX.head])<1e-6)h.sub(HS);o.position.sub(h);headB.add(o);return o};
 const manEyes=()=>{const e=skin(BODY.eyes,vc(.15));e.castShadow=false;return e};
 const BZ='-.004',BY='.715';
@@ -275,7 +275,7 @@ function pose(t){
   P[0].set(hip,0,0);Q[0].copy(Q0).multiply(aq(new V3(0,1,0),roll*.12-sway*.35));
   const bend=[.12,.2,.25,.25,.18];
   for(let i=1;i<=5;i++){place(i);Q[i].copy(Q[i-1]).multiply(aq(X,-A(arch*bend[i-1]))).multiply(aq(new V3(0,1,0),roll*.2+tw*.2)).multiply(aq(Z,bow*.2))}
-  for(let i=6;i<=8;i++){place(i);if(i>6)P[i].lerp(P[i-1],S.who==='mia'?.13:.04); // neck stays settled into the shoulders, not stretched out
+  for(let i=6;i<=8;i++){place(i);if(i>6)P[i].lerp(P[i-1],S.who==='mia'?.13:.16); // neck stays settled into the shoulders, not stretched out
     Q[i].copy(Q[i-1]).multiply(aq(X,-A(neck*(S.who==='mia'?[.34,.3,.36]:NBEND)[i-6]))).multiply(aq(new V3(0,1,0),-roll*.21+turn*[.27,.3,.43][i-6])).multiply(aq(Z,-bow*.22))}
   // legs: together and long, or bent up
   for(const s of'RL'){const sg=s==='R'?1:-1,k=n=>IX[n+s],hip=q().copy(Q[0]).multiply(aq(Z,sg*A(mix(9.2,8,lg)))).multiply(aq(X,A(mix(1.1-6.8*(bd.down||0),-1.5,lg))));
