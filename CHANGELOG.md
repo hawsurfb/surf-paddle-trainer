@@ -1,5 +1,8 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 32 (not released)
+- Muscle view: muscles come forward with a deeper red, stronger lines and a soft inner light. Skin and hair keep their color without the shine; clothes sit back a little.
+
 ## 1.3, preview 31 (not released)
 - Muscle view is back to its original look: every muscle shows from the start in a resting red, brightens when it works and fades back to resting. Where the body was white it is now the surfer's own skin.
 - Jay's shirt fades away in the muscle view. Shorts and Diajour's suit stay on, with the muscles over them; her suit turns plain dark there.

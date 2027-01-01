@@ -1,3 +1,9 @@
+# Version 1.3, preview 32: checks, 2027-01-01
+
+`python3 tools/check.py`: 84 of 84 passed, as a single file. Motion is unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 31: checks, 2027-01-01
 
 `python3 tools/check.py`: 84 of 84 passed, as a single file.

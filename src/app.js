@@ -90,11 +90,11 @@ const mapOf=src=>{const c=document.createElement('canvas');c.width=c.height=1;co
 // soft muscle relief: the image holds the slope, so the light bends without adding any shape to draw
 const BUMPM='uniform sampler2D uMap,uMap2;uniform vec2 uArm;uniform float uMg;vec3 bmm(vec3 P,vec3 N,vec2 dh){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(dh.x*r+dh.y*t));}\n';let RELIEF,RELIEF2;const ARMB=new THREE.Vector2(.4,.4);
 // The muscle view: every muscle shows in a resting red, warms to bright when it works and fades back. Between the muscles it is the surfer's own skin.
-const MUSG=`uniform float uAct[36];uniform float uM,uIso;vec3 mGlow;
+const MUSG=`uniform float uAct[36];uniform float uM,uIso;vec3 mGlow;float mOn=0.;
   void muscle(inout vec3 c,float idv,float f,float cloth){mGlow=vec3(0.);if(uM<.001)return;int k=int(floor(idv*255./4.+.5));if(k<2)return;
    float a=.24+.76*uAct[k],on=smoothstep(.06,.30,f);if(uIso>.5&&abs(floor(float(k)/2.)-uIso)>.1)return;
-   vec3 rest=vec3(.30,.065,.055),hot=vec3(.95,.055,.008),m=mix(rest,hot,smoothstep(.20,.98,a))*(.40+.80*f);
-   c=mix(c,m,on*uM);mGlow=hot*on*f*a*a*.32*uM;}`;
+   vec3 rest=vec3(.30,.030,.027),hot=vec3(.98,.070,.006),m=mix(rest,hot,smoothstep(.20,.98,a))*(.20+1.02*f);
+   c=mix(c,m,on*uM);mOn=on;mGlow=on*uM*f*(hot*a*a*.34+rest*.07);}`;
 const idOf=src=>{const t=mapOf(src);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return t};
 const mkBody=(src,waist,shirt,ao)=>{const aoT=mapOf(ao);if(waist&&!RELIEF){RELIEF=mapOf(BODY.relief.map);RELIEF2=mapOf(BODY.relief.map2)}const bodyMat=new THREE.MeshStandardMaterial({map:tex(src,0,1),roughness:.52,skinning:true});
 bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uWet:WET,uAo:{value:aoT}});if(waist){s.uniforms.uMap={value:RELIEF};s.uniforms.uMap2={value:RELIEF2};s.uniforms.uArm={value:ARMB};s.uniforms.uMg={value:BODY.relief.g}}s.vertexShader='attribute float cov;varying float vK;varying vec2 vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=cov;vH=position.xy;');
@@ -226,6 +226,11 @@ float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(
   // small gold hoops, close to the lobe
   JP.forEach((p,i)=>p.copy(J[i]));const gold=new THREE.MeshStandardMaterial({color:0xe9a93a,metalness:.55,roughness:.26,envMapIntensity:.9,emissive:0x6b3d06,emissiveIntensity:.55}),hoops=[-1,1].map(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(.0088,.00125,10,36),gold);h.position.set(s*(Math.abs(MIA.lobe[0])+.0012),MIA.lobe[1]-.0052,MIA.lobe[2]+.001);h.rotation.set(0,Math.PI/2-s*.35,0);h.castShadow=true;return onHead(h)});wetMats.push(gold);JP.forEach((p,i)=>p.copy(BJ[i]));
   o.all.push(ey,lash,cap,tail,fl,...hoops)}
+// In the muscle view skin, hair and clothes keep their own color but sit back a little: less shine, a touch darker. The muscles come forward.
+{const done=new Set();for(const k in RIDERS)for(const[set,dim]of[[RIDERS[k].all,.96],[RIDERS[k].cloth,.80]])for(const r of set)r.traverse(o=>{const a=o.material;if(!o.isMesh||done.has(a))return;done.add(a);const was=a.onBeforeCompile,key=a.customProgramCacheKey;
+  a.onBeforeCompile=(s,r)=>{was.call(a,s,r);s.uniforms.uM=U.uM;const own=s.fragmentShader.includes('float mOn'),i=s.fragmentShader.lastIndexOf('}');
+    s.fragmentShader=(own?'':'uniform float uM;float mOn=0.;\n')+s.fragmentShader.slice(0,i).replace('#include <lights_physical_fragment>','roughnessFactor=mix(roughnessFactor,.92,uM*(1.-mOn));\n#include <lights_physical_fragment>')+`{float g=uM*(1.-mOn),l=dot(gl_FragColor.rgb,vec3(.3,.6,.1));gl_FragColor.rgb=mix(gl_FragColor.rgb,max(vec3(0.),mix(vec3(l),gl_FragColor.rgb,1.10))*${dim.toFixed(2)},g);}\n}`};
+  a.customProgramCacheKey=()=>'back'+dim+(key===THREE.Material.prototype.customProgramCacheKey?was.toString():key.call(a))})}
 const THUMB=.42;function wear(k){S.who=k;const r=RIDERS[k].rig;JP.forEach((p,i)=>r?p.set(...r.jp[i]):p.copy(BJ[i]));fitArms(r||rig);touch=RIDERS[k].touch;for(const n in RIDERS){for(const m of RIDERS[n].all)m.visible=n===k;for(const m of RIDERS[n].cloth)m.visible=n===k}dirty=true}
 // A soft sky for wet things to mirror
 let envRT=null;function skyLight(){const n=dark(),s=new THREE.Scene(),m=new THREE.Mesh(new THREE.SphereGeometry(10,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{n:{value:n?1:0}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
