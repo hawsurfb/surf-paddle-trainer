@@ -31,6 +31,7 @@ window.COPY={
   [6,'Front shoulder','Brings the arm forward into the reach.','Collarbone to the outside of the upper arm'],
   [7,'Upper traps','Lift the shoulder blade so the arm can clear the water.','Base of the skull and neck to the collarbone and shoulder blade'],
   [8,'Mid and lower traps','Hold the shoulder blade flat while the lats pull.','Middle of the spine to the shoulder blade','Mid traps'],
+  [17,'Serratus','Slides the shoulder blade forward around the ribs, so the arm can reach long.','Side of the ribs to the inside edge of the shoulder blade'],
   [9,'Rotator cuff','Keeps the arm bone centered, and turns the arm over on the flip.','Shoulder blade to the head of the upper arm'],
   [15,'Forearm','Keeps the hand and wrist firm, like a paddle blade.','Elbow to the wrist and hand'],
   [14,'Biceps','Helps bend the elbow at the start of the pull.','Shoulder blade to the forearm'],

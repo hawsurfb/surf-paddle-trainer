@@ -1,3 +1,13 @@
+# Version 1.3, preview 30: checks, 2027-01-01
+
+`python3 tools/check.py`: 84 of 84 passed, as a single file.
+
+- Every muscle except low back and back of neck reaches zero glow during the stroke. Those two stay even.
+- New shapes looked at on all three surfers from above and the side. Motion is unchanged.
+- Serratus timing is an estimate from the movement, not from a surf paddling measurement.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 29: checks, 2027-01-01
 
 `python3 tools/check.py`: 84 of 84 passed, as a single file.

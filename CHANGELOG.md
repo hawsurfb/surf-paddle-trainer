@@ -1,5 +1,11 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 30 (not released)
+- New muscle: the serratus, on the ribs under the armpit. It lights up in the reach. 17 muscles in all.
+- Shapes corrected: lats end at the back of the armpit, side shoulder is wider, stray specks on the shoulder blade and neck are gone.
+- Low back and back of neck keep a soft, even glow, because they hold the chest and head up. All other muscles still fade fully off.
+- On dark cloth a soft glow is turned down, so holding and pulling look different on every surfer.
+
 ## 1.3, preview 29 (not released)
 - Muscle glow fades fully off when a muscle stops working, even while the next one lights up. Muscles that only hold steady no longer glow in the full view; tapping one in the list still shows it.
 - The names on the left follow the same fade.

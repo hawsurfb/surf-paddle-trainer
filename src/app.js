@@ -80,7 +80,7 @@ function skin(d,mat,sk=skel){
 }
 let texLeft=3;const tex=(src,near,srgb)=>{const t=new THREE.TextureLoader().load(src,()=>{texLeft--;dirty=true});if(near){t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false}else t.anisotropy=4;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
 const artTex=k=>{const t=new THREE.TextureLoader().load(ART[k].src,()=>{dirty=true});t.anisotropy=8;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t};
-const act=new Float32Array(34),U={uAct:{value:act},uM:{value:0},uIso:{value:0},uId:{value:tex(BODY.id,1)},uFib:{value:tex(BODY.fib)}};
+const act=new Float32Array(36),U={uAct:{value:act},uM:{value:0},uIso:{value:0},uId:{value:tex(BODY.id,1)},uFib:{value:tex(BODY.fib)}};
 let touch=BODY.touch;const WET={value:0};
 // skin catches the light when it is wet, a little unevenly, like real water on skin
 const damp=(m,lo)=>s=>{s.uniforms.uWet=WET;s.fragmentShader='uniform float uWet;\n'+s.fragmentShader;return s};
@@ -90,10 +90,10 @@ const mapOf=src=>{const c=document.createElement('canvas');c.width=c.height=1;co
 // soft muscle relief: the image holds the slope, so the light bends without adding any shape to draw
 const BUMPM='uniform sampler2D uMap,uMap2;uniform vec2 uArm;uniform float uMg;vec3 bmm(vec3 P,vec3 N,vec2 dh){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(dh.x*r+dh.y*t));}\n';let RELIEF,RELIEF2;const ARMB=new THREE.Vector2(.4,.4);
 // Muscles light up on the surfer's own skin, and through the clothes. The glow fades fully out when a muscle stops working, even while the next one lights up.
-const MUSG=`uniform float uAct[34];uniform float uM,uIso;vec3 mGlow;
+const MUSG=`uniform float uAct[36];uniform float uM,uIso;vec3 mGlow;
   void muscle(inout vec3 c,float idv,float f,float cloth){mGlow=vec3(0.);if(uM<.001)return;int k=int(floor(idv*255./4.+.5));c=mix(c,c*.82,uM*cloth);if(k<2)return;
    float a=uAct[k],on=smoothstep(.06,.30,f),other=(uIso>.5&&abs(floor(float(k)/2.)-uIso)>.1)?1.:0.;
-   float e=a*(1.-other),s=(.50+.70*f);
+   float e=a*(1.-other),s=(.50+.70*f);e*=mix(.34+.66*e,1.,smoothstep(.02,.16,dot(c,vec3(.3,.6,.1)))); // red shows more on dark cloth, so a soft glow is turned down there
    c=mix(c,vec3(.60,.008,.012)*s,uM*on*.85*e);
    mGlow=vec3(.80,.016,.014)*uM*on*(.35+.65*f)*e*e*.55;}`;
 const idOf=src=>{const t=mapOf(src);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return t};
@@ -338,19 +338,20 @@ function pose(t){
   set(1,...f(o=>.08+.92*o.p1+.75*o.p2));set(2,...f(o=>.06+.78*o.p1+.25*o.p2+.12*o.rest));set(3,...f(o=>.06+.3*o.p1+.86*o.p2+.22*o.hold+.25*o.reach+.12*o.rest));
   set(4,...f(o=>.06+.3*o.p1+.62*o.p2+.3*o.hold+.6*o.rec));set(5,...f(o=>.05+.8*o.rec+.25*o.reach));set(6,...f(o=>.05+.5*o.reach+.42*o.rec+.15*o.rest));
   set(7,...f(o=>.08+.5*o.reach+.55*o.rec+.15*o.rest));set(8,...f(o=>.12+.4*o.p1+.5*o.p2+.3*o.hold+.35*o.rec+.22*o.rest));set(9,...f(o=>.12+.3*o.p1+.3*o.p2+.5*o.rec+.18*o.rest));
-  set(14,...f(o=>.04+.4*o.p1));set(15,...f(o=>.08+.45*o.p1+.4*o.p2+.1*o.rest));
+  set(17,...f(o=>.10+.78*o.reach+.25*o.p1+.35*o.rec));set(14,...f(o=>.04+.4*o.p1));set(15,...f(o=>.08+.45*o.p1+.4*o.p2+.1*o.rest));
   const any=Math.max(pull('R'),pull('L'));
   set(10,...both(mix(.55,.1,ch)-rs*.15+.08*lg));set(16,...both(mix(.5,.12,ch)));set(13,...both(.2+.2*any+.3*lg));set(11,...both(.34*(1-lg)*(1-rs*.3)+.08));set(12,...both(mix(.26,.42,lg)));
 }
 
 // Muscle color comes on quickly, fades slowly and always leaves some red, the way effort feels. It is worked
 // out once for the whole loop so pausing and scrubbing still show the same moment every time.
-const raw=new Float32Array(34),FLOOR=.24;let effort=null;
-function buildEffort(){const m=mode(),N=300,T=PADDLE.loop(stk(),m).T,dt=T/N,tab=new Float32Array((N+1)*34),y=new Float32Array(34);
-  for(let lap=m===2?1:0;lap<2;lap++)for(let i=0;i<=N;i++){poseOnly(Math.min(i*dt,T-.001));for(let k=2;k<34;k++){const want=FLOOR+(1-FLOOR)*raw[k];y[k]+=(want-y[k])*(1-Math.exp(-dt/(want>y[k]?.13:.75)));tab[i*34+k]=y[k]}}
-  const lo=new Float32Array(34).fill(9);for(let i=0;i<=N;i++)for(let k=0;k<34;k++)lo[k]=Math.min(lo[k],tab[i*34+k]);effort={tab,N,T,lo}}
-const glow=new Float32Array(34);U.uAct.value=glow;
-function muscles(t){if(!effort)return;const x=clamp(t/effort.T)*effort.N,i=Math.min(effort.N-1,x|0),u=x-i,A=effort.tab;for(let k=0;k<34;k++){act[k]=mix(A[i*34+k],A[(i+1)*34+k],u);glow[k]=S.iso?ss(.34,.90,act[k]):ss(Math.max(.52,effort.lo[k]+.10),.93,act[k])}}
+const raw=new Float32Array(36),FLOOR=.24;let effort=null;
+function buildEffort(){const m=mode(),N=300,T=PADDLE.loop(stk(),m).T,dt=T/N,tab=new Float32Array((N+1)*36),y=new Float32Array(36);
+  for(let lap=m===2?1:0;lap<2;lap++)for(let i=0;i<=N;i++){poseOnly(Math.min(i*dt,T-.001));for(let k=2;k<36;k++){const want=FLOOR+(1-FLOOR)*raw[k];y[k]+=(want-y[k])*(1-Math.exp(-dt/(want>y[k]?.13:.75)));tab[i*36+k]=y[k]}}
+  const lo=new Float32Array(36).fill(9);for(let i=0;i<=N;i++)for(let k=0;k<36;k++)lo[k]=Math.min(lo[k],tab[i*36+k]);effort={tab,N,T,lo}}
+// Low back and neck hold the chest and head up the whole time, so they keep a soft, even glow. Everything else fades fully off.
+const STEADY=new Set([10,16]),glow=new Float32Array(36);U.uAct.value=glow;
+function muscles(t){if(!effort)return;const x=clamp(t/effort.T)*effort.N,i=Math.min(effort.N-1,x|0),u=x-i,A=effort.tab;for(let k=0;k<36;k++){act[k]=mix(A[i*36+k],A[(i+1)*36+k],u);glow[k]=S.iso?ss(.34,.90,act[k]):STEADY.has(k>>1)?.36*ss(.34,.52,act[k]):ss(Math.max(.52,effort.lo[k]+.10),.93,act[k])}}
 const poseOnly=t=>pose(t);
 
 /* ---------- hand path ---------- */
@@ -525,7 +526,7 @@ let pf={n:0,t:0,last:0};function pace(now){const d=now-pf.last;pf.last=now;if(!S
 /* ---------- labels: calm by design ----------
    Coaching labels sit at the average place of a body part over the whole stroke, so they follow the board and
    the camera but not each joint. Muscle labels keep fixed places; only a faint line follows the muscle, slowly. */
-const AN={1:['sp2',[.15,1.22,-.09]],2:['sp1',[.12,1.36,.09]],3:['ua2',[.31,1.28,-.03]],4:['ua1',[.22,1.42,-.03]],5:['ua1',[.25,1.42,.02]],6:['ua1',[.215,1.40,.06]],7:['clav',[.12,1.48,-.02]],8:['sp1',[.05,1.38,-.1]],9:['clav',[.15,1.38,-.09]],10:['sp3',[.03,1.1,-.08]],11:['root',[.09,.95,-.1]],12:['th2',[.13,.7,-.05]],13:['sp3',[.08,1.1,.09]],14:['ua2',[.3,1.29,.05]],15:['la1',[.41,1.18,.05]],16:['nk2',[.02,1.6,-.05]]};
+const AN={1:['sp2',[.15,1.22,-.09]],2:['sp1',[.12,1.36,.09]],3:['ua2',[.31,1.28,-.03]],4:['ua1',[.22,1.42,-.03]],5:['ua1',[.25,1.42,.02]],6:['ua1',[.215,1.40,.06]],7:['clav',[.12,1.48,-.02]],8:['sp1',[.05,1.38,-.1]],9:['clav',[.15,1.38,-.09]],10:['sp3',[.03,1.1,-.08]],11:['root',[.09,.95,-.1]],12:['th2',[.13,.7,-.05]],13:['sp3',[.08,1.1,.09]],14:['ua2',[.3,1.29,.05]],15:['la1',[.41,1.18,.05]],16:['nk2',[.02,1.6,-.05]],17:['sp2',[.14,1.25,.05]]};
 const tagsEl=$('tags'),linesEl=$('lines');
 const tags=[0,1,2,3,4].map(()=>{const d=document.createElement('div');d.className='tag';d.style.display='none';d.append(document.createElement('span'),document.createElement('i'));tagsEl.append(d);const p=document.createElementNS('http://www.w3.org/2000/svg','path');linesEl.append(p);return{d,s:d.firstChild,b:d.lastChild,p,x:null,y:0,lx:0,ly:0,w:0,a:0}});
 const bp=(bone,p)=>{const i=IX[bone];return new V3(...p).sub(JP[i]).applyQuaternion(Q[i]).add(P[i])};
@@ -535,8 +536,8 @@ const calmLabels={spot:{},rank:{R:[],L:[]},side:'R',moving:false,hy:0};let slotK
 // average place of each body part, and the busiest muscles, over one loop
 function settle(){
   const A={head:()=>bp('head',[0,1.67,.15]),feet:()=>bp('footR',[-.1,.06,.05]).setZ(0),hip:()=>bp('root',[0,.98,-.1]),handR:()=>hands.R.clone(),shR:()=>P[IX.ua1R].clone(),elbowR:()=>elbows.R.clone()},lift={head:[.6,.36,0],feet:[-.1,.3,0],hip:[0,.3,0],handR:[0,.16,.36],shR:[0,.3,.3],elbowR:[.1,-.1,.36]};
-  const sum={},n=28,use=new Float32Array(34),m=mode(),L=PADDLE.loop(stk(),m);for(const k in A)sum[k]=v();
-  for(let i=0;i<n;i++){const t=m===1?L.hold+1.6+i/n*2:i/n*L.T;pose(t);for(const k in A)sum[k].add(A[k]());for(let j=0;j<34;j++)use[j]=Math.max(use[j],raw[j])}
+  const sum={},n=28,use=new Float32Array(36),m=mode(),L=PADDLE.loop(stk(),m);for(const k in A)sum[k]=v();
+  for(let i=0;i<n;i++){const t=m===1?L.hold+1.6+i/n*2:i/n*L.T;pose(t);for(const k in A)sum[k].add(A[k]());for(let j=0;j<36;j++)use[j]=Math.max(use[j],raw[j])}
   for(const k in A){const q=sum[k].multiplyScalar(1/n),o=lift[k];calmLabels.spot[k]=q.add(new V3(...o))}
   calmLabels.spot.nose=new V3(NOSE-.13,.32,0);calmLabels.spot.tail=new V3(NOSE-LEN+.08,.34,0);
   for(const[s,o]of[['R',0],['L',1]])calmLabels.rank[s]=COPY.mus.map(x=>x[0]).sort((a,b)=>use[b*2+o]-use[a*2+o]).slice(0,5);slotKey='';
