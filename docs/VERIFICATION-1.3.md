@@ -1,3 +1,12 @@
+# Version 1.3, preview 23: checks, 2027-01-01
+
+`python3 tools/check.py`: 82 of 82 passed, as a single file.
+
+- Both men's heads and necks looked at bare and finished, standing and paddling, from the side, front, above and behind.
+- Diajour's data and the paddle motion file are byte for byte the same as preview 22.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 22: checks, 2027-01-01
 
 `python3 tools/check.py`: 82 of 82 passed, as a single file.

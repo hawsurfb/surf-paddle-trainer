@@ -1,5 +1,12 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 23 (not released)
+**Heads and necks rebuilt on both men**
+- The neck is no longer a straight tube. It leans forward, curves in under the skull, and slopes into the shoulders.
+- While paddling, the neck curves up from its base instead of bending under the skull. Where they look is unchanged.
+- The skull is full and round at the back and wider at the crown. Jay's outline is checked against measurements from his own photos.
+- Hair is closer at the sides and back on both men.
+
 ## 1.3, preview 22 (not released)
 **Rounder heads on both men**
 - The skull is rounder on top and about half an inch shorter front to back. Faces, ears and jaws are unchanged.

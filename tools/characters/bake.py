@@ -70,14 +70,32 @@ def _n(p,f,inv,n):
     for k in range(3):np.add.at(a,inv[f[:,k]],c)
     a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-12;return a[inv]
 CFG=json.load(open('men.cfg.json'));out={}
-# the skull: the mesh is a narrow egg, so the part above the brow and ears is drawn toward a rounder dome. Face, ears and jaw stay put.
-YT=pm['red'][:,1].max()/IN;SC=np.array([0,YT-3.95,2.12]);_hd=(head>.9)&(pm['red'][:,1]/IN>YT-6.5);_q=pm['red'][_hd]/IN-SC;_r=np.linalg.norm(_q,axis=1);_u=_q/_r[:,None]
-_ok=(abs(_q[:,0])<3.0)|(_q[:,1]>.6);_st=cKDTree(_u[_ok]);_sr=_r[_ok]
-def skull(q):
-    v=q/IN-SC;r=np.linalg.norm(v,axis=1)+1e-9;u=v/r[:,None];d,i=_st.query(u,k=6);w=1/(d+.02)**2;w/=w.sum(1,keepdims=True);r0=(_sr[i]*w).sum(1)
-    d=YT-q[:,1]/IN;rx=3.12-.30*ss(0,1,u[:,2])+.02*ss(0,1,-u[:,2]);rz=np.where(u[:,2]>0,3.86,3.80);R=(((abs(u[:,0])/rx)**2.6+(abs(u[:,1])/3.95)**2.6)**(2.25/2.6)+(abs(u[:,2])/rz)**2.25)**(-1/2.25)
-    side=ss(1.9,2.7,abs(v[:,0]));front=ss(1.6,3.2,v[:,2]);w=(1-ss(3.9,6.2,d))*(1-side*ss(2.9,3.9,d))*(1-front*ss(1.5,3.2,d))
-    return q+u*(w*np.clip(R/r0-1,-.2,.24)*r)[:,None]*IN*(q[:,1]/IN>YT-7)[:,None]
+# HEAD AND NECK, rebuilt. All three bodies share the same points, so the neck is hers, made fuller and a little shorter, and the back and top of the skull lean toward hers.
+NK=CFG['neck'];YT=pm['red'][:,1].max()/IN;hj,hjd=jm[IX['head']],jd[IX['head']]
+YB=NK['base']*IN;vy=NK['tall'];sq=lambda q:np.stack([q[...,0],np.where(q[...,1]>YB,YB+(q[...,1]-YB)*vy,q[...,1]),q[...,2]],-1)
+HS=sq(jd[IX['head']])+np.array(NK['shift'])*IN-hj # how far the whole head travels
+for n in('nk1','nk2','head'):jn[IX[n]]=sq(jd[IX[n]])+np.array(NK['shift'])*IN*{'nk1':.35,'nk2':.75,'head':1}[n];jn[IX[n],0]=0
+def skullmix():
+    p=pm['red'];hw=W1('head');m=hw>.9;a=p[m];b=(pd[m]-hjd);ha=a[:,1].max()-hj[1];k=ha/b[:,1].max();q=b*k+hj;yy=a[:,1]/IN;v=a/IN-[0,YT-4,2.1]
+    side=ss(2.3,2.9,abs(v[:,0]))*(1-ss(.4,1.3,v[:,1]));face=ss(1.0,2.8,v[:,2])*(1-ss(.6,2.4,v[:,1]));low=1-ss(-3.2,-.8,v[:,1]);w=NK['skull']*(1-side)*(1-face)*(1-low)
+    r=a+(q-a)*w[:,None];ys=np.linspace(-1,3.9,15);rv=r/IN-[0,YT-4,2.1];up=rv[:,1];cw=np.array([abs(rv[(abs(up-y)<.28)&~((abs(rv[:,0])>2.95)&(up<.9)),0]).max() for y in ys]);tw=3.12*(1-(np.clip(ys,0,3.93)/4.0)**2.7)**(1/2.7)
+    ra=np.interp(up,ys,np.clip(1+(tw/cw-1)*NK['round'],1,1.35))-1;r[:,0]*=1+ra*ss(-.6,.6,up)*(1-side);print('crown widened by',np.round(ra.max(),2));r[:,2]+=NK['back']*IN*-ss(.3,3.2,-v[:,2])*(1-low);d=np.zeros_like(p);d[m]=r-a;return d
+SK=skullmix()
+def neckbuild(p,p0,c):
+    hw=W1('head');yy=p0[:,1]/IN;n=sq(pd.copy())+np.array(NK['shift'])*IN*ss(YB/IN,62,pd[:,1]/IN)[:,None]
+    ys=np.array([jn[IX[a]][1] for a in('sp1','nk1','nk2','head')]);zs=np.array([jn[IX[a]][2] for a in('sp1','nk1','nk2','head')]);zc=np.interp(n[:,1],ys,zs)+np.interp(n[:,1]/IN,[54,57,60,63],[.9,1.0,.7,.3])*IN
+    r=np.stack([n[:,0],n[:,2]-zc],1);R=np.linalg.norm(r,axis=1)+1e-9;add=c['neckadd']*IN*(1-ss(2.7*IN,5.2*IN,R))*ss(53,56,n[:,1]/IN);n[:,0]+=r[:,0]/R*add;n[:,2]+=r[:,1]/R*add*.8
+    h=p0+SK+HS;wh=ss(NK['h0'],NK['h1'],hw)[:,None];a=n*(1-wh)+h*wh
+    t=ss(NK['t0'],NK['t1'],yy)*(1-np.clip(arm*1.4,0,1));t=np.maximum(t,ss(.3,.8,hw+W1('nk2')));return p*(1-t[:,None])+a*t[:,None]
+from scipy.sparse import coo_matrix,diags
+def settle(p,p0,c):
+    # the slope from neck to shoulder, then an even-out of how far neighbouring points travelled, so no seam shows where head, neck and shoulders meet
+    yy=p0[:,1]/IN;x=abs(p[:,0])/IN;p=p.copy();p[:,1]+=c['trap']*IN*ss(1.6,3.1,x)*(1-ss(3.6,7.2,x))*ss(53,55.5,yy)*(1-ss(59,61,yy))*ss(-4,-.5,-abs(p[:,2]/IN-.4))
+    u,ix,inv=np.unique(np.round(p0,5),axis=0,return_index=True,return_inverse=True);inv=inv.reshape(-1);d=(p-p0)[ix];g=inv[F];e=np.concatenate([g[:,[0,1]],g[:,[1,2]],g[:,[2,0]]]);e=np.concatenate([e,e[:,::-1]]);A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(u),)*2).tocsr();A.data[:]=1;A=diags(1/np.asarray(A.sum(1)).ravel())@A
+    hw=W1('head')[ix];y=u[:,1]/IN;zi=u[:,2]/IN;face=ss(3.0,4.2,zi)*ss(60.5,61.5,y);m=(ss(53,55,y)*(1-ss(65.2,66.6,y))*(1-face)*(1-np.clip(1.5*arm[ix],0,1)))[:,None]
+    ear=(abs(u[:,0])/IN>2.75)&(y>62.5);m[ear]*=.0
+    for it in range(CFG['neck']['even']):d=d*(1-.6*m)+.6*m*(A@d)
+    return p0+d[inv]
 for k in('jay','red'):
     c=CFG[k];p0=pm[k];cm=np.einsum('ij,ijk->ik',W,jm[I]);cd=np.einsum('ij,ijk->ik',W,jd[I]);cn=np.einsum('ij,ijk->ik',W,jn[I])
     # how much of her shape each part takes: none at the head, a male chest in front, a male hand
@@ -96,10 +114,7 @@ for k in('jay','red'):
         for side,sg in(('R',-1),('L',1)):
             a,b=jn[IX['ua1'+side]],jn[IX['la1'+side]];d=b-a;t=(p-a)@d/(d@d);q=p-(a+np.clip(t,0,1)[:,None]*d);n=np.linalg.norm(q,axis=1)+1e-9;out_=np.clip((q[:,0]*sg+.35*q[:,1])/n,0,1);g=ss(-.25,.02,t)*(1-ss(.18,.42,t))*np.clip(W1('ua1'+side,'ua2'+side)+.6*W1('clav'+side),0,1)*(p[:,0]*sg>0)*(n<.12)
             p=p+q*((c['delt']-1)*1.6*out_*g)[:,None]
-    nw={float(a):b for a,b in c['neckw'].items()};ky=sorted(nw);yn=p[:,1]/IN;g=(curve(yn,ky,[nw[y] for y in ky])-1)*(1-ss(2.5,4.4,p[:,2]/IN))*np.clip(1-arm,0,1)*(yn>ky[0]) # a fuller neck: sides and back, never the jaw
-    hk=np.clip(head,0,1)[:,None];p=p*(1-hk*((head>.98)&(yy>62.9))[:,None])+p0*(hk*((head>.98)&(yy>62.9))[:,None])
-    p=p.copy();p[:,0]*=1+g;p[:,2]+=(p[:,2]-1.7*IN)*.6*g
-    sk=(yy>YT-7)&(arm<.05);p=np.where(sk[:,None],p+skull(p0)-p0,p)
+    p=settle(neckbuild(p,p0,c),p0,c)
     m_=(abs(p[:,1]/IN-53)<3.5);print(k,'across the shoulders',round(2*abs(p[m_&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085),0]).max()/IN,1));disp=p-p0;print(k,'pounds',round(volume(p),1),'| widths',{y:tuple(round(v,1) for v in level(p,y)[:2]) for y in(32,34,36,38,40,42,44,46,48,50,52,54,56,58)})
     out[k]=dict(p=p,p0=p0,nr=normals(p,p0),disp=disp)
 # clothes, hair, eyes and contact points ride on the nearest skin
@@ -162,7 +177,7 @@ res={'rig':{'jp':[[round(float(x),5) for x in r] for r in jn]},'al0':float(np.li
 'jay':{'body':body('jay',J['body']['nr']),'shorts':cloth('jay',J['shorts'],band(*CFG['jay']['shorts'])),'top':cloth('jay',J['top']),'touch':touch('jay',J['touch'])}}
 level_cut(B['shorts'],res['red']['shorts']);level_cut(J['shorts'],res['jay']['shorts'])
 res['red']['band']=ring('red',[(B['shorts'],res['red']['shorts'])]);res['jay']['band']=ring('jay',[(J['shorts'],res['jay']['shorts']),(J['top'],res['jay']['top'])]);res['bandy']=[Y0*IN,Y1*IN]
-h=J['hair'];q=P(h['p']);n=skull(q)
+h=J['hair'];q=P(h['p']);n=ride('jay',q)-HS
 def hairmesh(k):
     m=ride(k,q);f=np.frombuffer(base64.b64decode(h['f']),np.uint16).reshape(-1,3).astype(int);_,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);inv=inv.reshape(-1);a=_n(m,f,inv,inv.max()+1);b=_n(q,f,inv,inv.max()+1);on=np.frombuffer(base64.b64decode(h['nr']),np.int8).reshape(-1,3)/127.;sg=np.sign((b*on).sum(1))[:,None];sg[sg==0]=1
     N=a*sg;T=out[k]['p'][F];T=T[T[:,:,1].max(1)/IN>YT-9];ct=cKDTree(T.mean(1));_,near=ct.query(m,k=24);lift=np.full(len(m),-.02) # how far each hair point sits above the skin, along its own normal
@@ -182,8 +197,10 @@ def hairfield(k):
     v=n/IN;pos=v[:,0]>=-.02;tz=cKDTree(v[pos][:,[2,1]]);_,i=tz.query(S[:,:2],k=3);P3=np.stack([v[pos][i,0].mean(1),S[:,1],S[:,0]],1)
     d,i=cKDTree(P3).query(np.abs(v*[1,0,0])+v*[0,1,1]);w=S[i,2];poly=Path(np.vstack([S[:,:2],[(-9,62.7),(-9,80),(9,80),(9,S[0,1])]]));ins=poly.contains_points(v[:,[2,1]])
     u=np.clip(d/w,0,1);ln=np.where(w<.7,.35+.65*np.sqrt(u)*1.,.03+.97*u**1.25);soft=ss(.0,.10,d)
+    top_=ss(66.6,69.2,v[:,1]);bk=ss(.6,-1.2,v[:,2]) if 0 else ss(-.6,1.2,-v[:,2]);ln=ln*np.clip(.34+.66*top_+.30*bk*(1-top_),0,1)
     a=np.where(ins,.5+.5*np.maximum(.03,ln*soft),.5-.5*np.clip(d/.6,0,1));c=np.frombuffer(base64.b64decode(h['c']),np.uint8).reshape(len(v),-1).copy();c[:,3]=np.clip(np.round(a*255),0,255);return base64.b64encode(c.tobytes()).decode()
 res['jay']['hair']=hairmesh('jay');res['red']['hair']=hairmesh('red')
+res['hs']=HS.tolist();res['eyes']=enc(P(B['eyes']['p'])+HS)
 json.dump(res,open('men.json','w'))
 q=lambda a,b:np.linalg.norm(jn[IX[a]]-jn[IX[b]])/IN
 print('shoulders',round(q('ua1R','ua1L'),1),'upper arm',round(q('ua1R','la1R'),1),'forearm',round(q('la1R','handR'),1),'hips',round(q('th1R','th1L'),1),'height',round(H/IN,1))

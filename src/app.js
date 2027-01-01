@@ -101,7 +101,8 @@ bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uWet:WET});s.vertexShade
   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mGlow;')};bodyMat.customProgramCacheKey=()=>'body'+(waist?1:0);return bodyMat};
 const vc=(r,o)=>new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:r,skinning:true},o)),
   crisp=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};return m}; // cut the cloth and hair edges per pixel
-const headB=bones[IX.head],onHead=o=>{const h=JP[IX.head];o.position.sub(h);headB.add(o);return o};
+const HS=new V3(0.00000,-0.02804,0.00034); // the men's heads sit this far from where the glasses were drawn
+const headB=bones[IX.head],onHead=o=>{const h=JP[IX.head].clone();if(h.distanceTo(BJ[IX.head])<1e-6)h.sub(HS);o.position.sub(h);headB.add(o);return o};
 const manEyes=()=>{const e=skin(BODY.eyes,vc(.15));e.castShadow=false;return e};
 const BZ='-.004',BY='.715';
 const RIDERS={red:{touch:BODY.touch,all:[],cloth:[]},mia:{touch:MIA.touch,rig:MIA.rig,all:[],cloth:[]},jay:{touch:JAY.touch,all:[],cloth:[]}},wetMats=[];
@@ -112,11 +113,11 @@ const RIDERS={red:{touch:BODY.touch,all:[],cloth:[]},mia:{touch:MIA.touch,rig:MI
   o.all=[manEyes(),skin(BODY.body,bm)];o.cloth=[sh];
   // Short straight hair in thin layers, lying forward and down from the crown. It fades out at the hairline.
   const LAY=8;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
-    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0155*max(0.,color.a-.5)*2.+.0016*smoothstep(.50,.54,color.a));');
+    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0115*max(0.,color.a-.5)*2.+.0016*smoothstep(.50,.54,color.a));');
       s.fragmentShader='uniform float uK;varying vec3 vP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
       vec2 cr=vec2(vP.x-.006,vP.z-.022);float ph=atan(cr.x,cr.y),ro=length(vec3(cr,vP.y-1.765));ph+=.5*exp(-ro/.03);
       float g=.5+.5*sin(ph*118.+2.6*sin(ph*9.+ro*38.)+1.3*sin(ro*120.+ph*5.));g=g*.45+.55*(.5+.5*sin(ph*263.+3.*sin(ph*17.-ro*52.)+ro*90.));
-      if(uK<.001)diffuseColor.a=smoothstep(.50,.66,vColor.a);else diffuseColor.a=vColor.a>.512+.05*g&&g>mix(-.05,.80,uK*uK)?1.:0.;
+      if(uK<.001)diffuseColor.a=smoothstep(.50,.565,vColor.a);else diffuseColor.a=vColor.a>.512+.05*g&&g>mix(-.05,.80,uK*uK)?1.:0.;
       diffuseColor.rgb=mix(vec3(.0042,.0034,.0032),vec3(.030,.023,.020),min(1.,uK*max(0.,vColor.a-.5)*2.4)*(.25+.75*g));`).replace('#include <dithering_fragment>',i?'gl_FragColor.a=1.;':'')};
     h.customProgramCacheKey=()=>'short'+(i?1:0);const hm=skin(Object.assign({},JAY.hair,BODY.hair),h);if(i<LAY)hm.castShadow=false;o.all.push(hm)}}
 let makeCloth;
@@ -150,11 +151,11 @@ const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,d
   o.cloth=[top,sh,waistband(JAY.band,KHAKI,.88)];RIDERS.red.cloth.push(waistband(BODY.band,'vec3(.60,.040,.014)',.82));o.all=[manEyes(),skin(Object.assign({},BODY.body,JAY.body),bm)];
   // Hair: thin layers over a tight fade. Each layer keeps only the tips of tiny coils, so the edge is soft and full.
   const LAY=11;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.86,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
-    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0225*max(0.,color.a-.5)*2.-.0026);');
+    h.onBeforeCompile=s=>{s.uniforms.uK={value:k};s.vertexShader='uniform float uK;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;transformed+=objectNormal*(uK*.0205*max(0.,color.a-.5)*2.-.0026);');
       s.fragmentShader='uniform float uK;varying vec3 vP;\n'+s.fragmentShader.replace('#include <color_fragment>',`
       vec3 q=vP*600.;q+=1.7*sin(q.yzx*.37)+.8*sin(q.zxy*.83);{float w=uK*7.+2.*sin(vP.x*210.)+2.*sin(vP.z*190.+vP.y*160.);q+=.95*uK*vec3(sin(w),cos(w),sin(w+1.6));} // the strands coil as they grow
 float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(vP.y*130.))*sin(vP.z*140.+vP.y*90.));
-      if(uK<.001)diffuseColor.a=smoothstep(.50,.62,vColor.a);else diffuseColor.a=vColor.a>.515+.10*g&&(1.-g)>mix(.20,.80,uK*uK)?1.:0.;
+      if(uK<.001)diffuseColor.a=smoothstep(.50,.555,vColor.a);else diffuseColor.a=vColor.a>.515+.10*g&&(1.-g)>mix(.20,.80,uK*uK)?1.:0.;
       diffuseColor.rgb=mix(vec3(.0035,.0028,.0026),vec3(.022,.017,.0145),uK*uK*(1.-g));`).replace('#include <dithering_fragment>',i?'gl_FragColor.a=1.;':'')};
     h.customProgramCacheKey=()=>'hair'+(i?1:0);const hm=skin(JAY.hair,h);if(i<LAY)hm.castShadow=false;o.all.push(hm)}
   // black wrap sunglasses, violet-blue mirror
@@ -219,7 +220,8 @@ const X=new V3(1,0,0),Z=new V3(0,0,1),v=()=>new V3(),q=()=>new Q4();
 const Q0=new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0,0,-1),new V3(1,0,0),new V3(0,-1,0)));
 const P=JP.map(v),Q=JP.map(q),one=new V3(1,1,1),aq=(ax,a)=>new Q4().setFromAxisAngle(ax,a);
 const basis=(f,n)=>{const a=f.clone().normalize(),b=n.clone().addScaledVector(a,-n.dot(a)).normalize();return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,a.clone().cross(b)))};
-const NECK={red:.050,jay:.034},NKS={nk1:.25,nk2:.45,head:.30},NKI={};for(const n in NKS)NKI[IX[n]]=NKS[n]; // how much shorter each neck is, in metres, shared between its joints
+const NBEND=[.58,.27,.15];
+const NECK={red:0.,jay:0.},NKS={nk1:.25,nk2:.45,head:.30},NKI={};for(const n in NKS)NKI[IX[n]]=NKS[n]; // how much shorter each neck is, in metres, shared between its joints
 const place=i=>{const p=rig.par[i];P[i].copy(JP[i]).sub(JP[p]);const c=NKI[i]&&NECK[S.who];if(c)P[i].setLength(P[i].length()-c*NKI[i]);P[i].applyQuaternion(Q[p]).add(P[p])};
 const AR={};let RX=0,AS=1;const armLen=()=>JP[IX.ua1R].distanceTo(JP[IX.la1R])+JP[IX.la1R].distanceTo(JP[IX.handR]),AL0=0.52817,SH0=0.46836; // the arm length and shoulder height the paddles were drawn for
 function fitArms(rig){RX=SH0-(JP[IX.ua1R].y-JP[0].y);AS=armLen()/AL0;for(const s of'RL'){const sg=s==='R'?1:-1,u=JP[IX['la1'+s]].clone().sub(JP[IX['ua1'+s]]),f=JP[IX['hand'+s]].clone().sub(JP[IX['la1'+s]]);
@@ -273,8 +275,8 @@ function pose(t){
   P[0].set(hip,0,0);Q[0].copy(Q0).multiply(aq(new V3(0,1,0),roll*.12-sway*.35));
   const bend=[.12,.2,.25,.25,.18];
   for(let i=1;i<=5;i++){place(i);Q[i].copy(Q[i-1]).multiply(aq(X,-A(arch*bend[i-1]))).multiply(aq(new V3(0,1,0),roll*.2+tw*.2)).multiply(aq(Z,bow*.2))}
-  for(let i=6;i<=8;i++){place(i);if(i>6)P[i].lerp(P[i-1],.13); // neck stays settled into the shoulders, not stretched out
-    Q[i].copy(Q[i-1]).multiply(aq(X,-A(neck*[.34,.3,.36][i-6]))).multiply(aq(new V3(0,1,0),-roll*.21+turn*[.27,.3,.43][i-6])).multiply(aq(Z,-bow*.22))}
+  for(let i=6;i<=8;i++){place(i);if(i>6)P[i].lerp(P[i-1],S.who==='mia'?.13:.04); // neck stays settled into the shoulders, not stretched out
+    Q[i].copy(Q[i-1]).multiply(aq(X,-A(neck*(S.who==='mia'?[.34,.3,.36]:NBEND)[i-6]))).multiply(aq(new V3(0,1,0),-roll*.21+turn*[.27,.3,.43][i-6])).multiply(aq(Z,-bow*.22))}
   // legs: together and long, or bent up
   for(const s of'RL'){const sg=s==='R'?1:-1,k=n=>IX[n+s],hip=q().copy(Q[0]).multiply(aq(Z,sg*A(mix(9.2,8,lg)))).multiply(aq(X,A(mix(1.1-6.8*(bd.down||0),-1.5,lg))));
     place(k('th1'));Q[k('th1')].copy(Q[0]).slerp(hip,.6);place(k('th2'));Q[k('th2')].copy(hip);
