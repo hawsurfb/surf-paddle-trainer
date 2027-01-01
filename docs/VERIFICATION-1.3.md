@@ -1,3 +1,13 @@
+# Version 1.3, preview 25: checks, 2027-01-01
+
+`python3 tools/check.py`: 82 of 82 passed, as a single file.
+
+- Both men, three boards, three modes, three rhythms, measured over whole loops: hands 0 inch inside the board. Forearms 0.7 inch at most for Jay and 0.95 inch for Tadeo, on the single paddle in small waves.
+- Muscle view looked at on both new bodies.
+- Diajour's data and the paddle motion file are byte for byte the same as preview 24.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 24: checks, 2027-01-01
 
 `python3 tools/check.py`: 82 of 82 passed, as a single file.

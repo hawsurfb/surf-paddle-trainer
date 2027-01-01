@@ -1,3 +1,4 @@
+import sys;sys.path.insert(0,"/home/claude/surf")
 # Builds Jay and Tadeo from Diajour's proportions: her skeleton and build, scaled to their height, blended with the male body, then set to a slim surfer's measures.
 import json,base64,numpy as np,sys
 from scipy.spatial import cKDTree
@@ -69,7 +70,7 @@ def _n(p,f,inv,n):
     c=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);a=np.zeros((n,3))
     for k in range(3):np.add.at(a,inv[f[:,k]],c)
     a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-12;return a[inv]
-CFG=json.load(open('men.cfg.json'));out={}
+CFG=json.load(open('body/men.cfg.json'));out={}
 # HEAD AND NECK, rebuilt. All three bodies share the same points, so the neck is hers, made fuller and a little shorter, and the back and top of the skull lean toward hers.
 NK=CFG['neck'];YT=pm['red'][:,1].max()/IN;hj,hjd=jm[IX['head']],jd[IX['head']]
 YB=NK['base']*IN;vy=NK['tall'];sq=lambda q:np.stack([q[...,0],np.where(q[...,1]>YB,YB+(q[...,1]-YB)*vy,q[...,1]),q[...,2]],-1)
@@ -99,6 +100,7 @@ def settle(p,p0,c):
 import athlete
 from scipy.sparse import coo_matrix,diags
 JN={};HSK={};FW={}
+exec(open('body/craft.py').read())
 for k in('jay','red'):
     c=CFG[k]['athlete'];p0=pm[k];V,ja=athlete.build(c['race'],c['muscle'],c['lean'],c['ideal'],c['extra']);pa=V[athlete.ORDER];jn=ja.copy();ca=np.einsum('ij,ijk->ik',W,ja[I])
     jn[[i for i,n in enumerate(names) if n in('root','sp1','sp2','sp3','sp4','sp5','nk1','nk2','head')],0]=0
@@ -107,8 +109,9 @@ for k in('jay','red'):
     for n,f_ in(('nk1',.2),('nk2',.65),('head',1.)):jn[IX[n],1]-=c['neck']*IN*f_;jn[IX[n],2]+=c['nfwd']*IN*f_
     p=np.einsum('ij,ijk->ik',W,jn[I])+pa-ca
     for y_,f_ in c.get('waist',[]):g=np.exp(-.5*((p[:,1]/IN-y_)/2.6)**2)*np.clip(1-arm,0,1);zc=(p[(abs(p[:,1]/IN-y_)<.6)&(arm<.3),2].max()+p[(abs(p[:,1]/IN-y_)<.6)&(arm<.3),2].min())/2;p[:,0]*=1+(f_-1)*g;p[:,2]+=(p[:,2]-zc)*(f_-1)*g
+    p=craft(k,p,c)
     HSk=jn[IX['head']]-jm[IX['head']];hw=W1('head');h=p0+SK+HSk;wh=ss(.3,.98,hw)[:,None];hy=p0[:,1]/IN;wh=np.maximum(wh,((hw>.5)&(hy>61.5))[:,None]*ss(.5,.9,hw)[:,None]);p=p*(1-wh)+h*wh
-    p=settle(p,p0,dict(trap=0));JN[k]=jn;HSK[k]=HSk;m_=(abs(p[:,1]/IN-53)<3.5)&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085)
+    p=settle(p,p0,dict(trap=0))+mood(c);JN[k]=jn;HSK[k]=HSk;m_=(abs(p[:,1]/IN-53)<3.5)&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085)
     print(k,'pounds',round(volume(p),1),'height',round(np.ptp(p[:,1])/IN,1),'across shoulders',round(2*abs(p[m_,0]).max()/IN,1),{y:tuple(round(float(v),1) for v in level(p,y)[:2]) for y in(34,36,38,40,42,44,46,48,50,52)})
     u_,ix_,inv_=np.unique(np.round(p0,5),axis=0,return_index=True,return_inverse=True);inv_=inv_.reshape(-1);g_=inv_[F];e_=np.concatenate([g_[:,[0,1]],g_[:,[1,2]],g_[:,[2,0]]]);e_=np.concatenate([e_,e_[:,::-1]]);A_=coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),shape=(len(u_),)*2).tocsr();A_.data[:]=1;A_=diags(1/np.asarray(A_.sum(1)).ravel())@A_
     pu=p[ix_];pit=np.zeros(len(u_))
@@ -204,7 +207,7 @@ def hairmesh(k):
     return dict(p=enc(m),nr=base64.b64encode(np.clip(np.round(a*sg*127),-127,127).astype(np.int8).tobytes()).decode(),c=hairfield(k))
 # hairlines, read off a side view: (front-back, height) in inches, then how far in from the edge the hair takes to reach full length
 LINES={'jay':dict(pts=[(5.3,68.75,.45),(4.5,68.62,.45),(3.42,68.35,.5),(3.28,67.8,.6),(3.45,67.1,.7),(3.85,66.4,.8),(3.1,65.95,1.5),(2.75,65.6,1.6),(2.5,65.3,1.5),(2.2,65.5,1.5),(1.8,66.0,1.6),(1.0,66.05,1.6),(.55,65.1,1.0),(.4,63.9,.9),(.1,62.9,.9),(-.9,62.75,.9),(-2.6,62.7,.9)],low=.0),
-'red':dict(pts=[(5.7,67.75,.9),(4.9,67.72,.9),(4.05,67.5,1.1),(3.95,67.0,1.3),(4.0,66.5,1.6),(3.2,66.2,2.6),(2.6,65.7,2.8),(2.3,64.9,2.6),(1.75,65.0,2.6),(1.5,65.7,2.9),(.9,65.95,2.9),(.55,65.2,2.5),(.4,64.2,2.5),(.05,63.5,2.6),(-.9,63.3,2.6),(-2.6,63.25,2.6)],low=.0)}
+'red':dict(pts=[(5.7,67.9,.8),(4.9,67.8,.8),(4.1,67.5,.8),(3.85,67.0,.8),(3.7,66.4,.8),(3.1,65.9,.9),(2.75,65.4,.8),(2.45,64.3,.7),(1.9,64.3,.7),(1.55,65.5,.8),(.9,65.85,.8),(.45,65.2,.7),(.3,64.2,.7),(.0,63.1,.8),(-.9,62.6,.9),(-2.6,62.5,.9)],low=.0)}
 from matplotlib.path import Path
 def hairfield(k):
     L=np.array(LINES[k]['pts']);t=np.linspace(0,len(L)-1,500);S=np.stack([np.interp(t,range(len(L)),L[:,c]) for c in range(3)],1)
@@ -231,6 +234,6 @@ for k_,d_ in(('red',B['shorts']),('jay',J['shorts'])):
     for it in range(CFG['seat']):
         n_=A_@v;n_[:,2]=np.minimum(n_[:,2],v[:,2]);v[:,2]=v[:,2]*(1-.8*m_)+.8*m_*n_[:,2]
     q=v[inv_];r_['p']=enc(q);a_=_n(q,f,inv_,len(u_));b_=_n(P(d_['p']),f,inv_,len(u_));old=np.frombuffer(base64.b64decode(d_['nr']),np.int8).reshape(len(q),-1).copy();s_=np.sign((b_*old[:,:3]).sum(1))[:,None];s_[s_==0]=1;old[:,:3]=np.round(a_*s_*127).clip(-127,127);r_['nr']=base64.b64encode(old.tobytes()).decode()
-json.dump(res,open('men.json','w'))
+json.dump(res,open('body/men.json','w'))
 q=lambda a,b:np.linalg.norm(jn[IX[a]]-jn[IX[b]])/IN
 print('shoulders',round(q('ua1R','ua1L'),1),'upper arm',round(q('ua1R','la1R'),1),'forearm',round(q('la1R','handR'),1),'hips',round(q('th1R','th1L'),1),'height',round(H/IN,1))

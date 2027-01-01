@@ -1,5 +1,13 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 25 (not released)
+**The approved bodies for Jay and Tadeo**
+- Backs are widest at the shoulder blades and taper evenly to the waist. The blades slide apart when the arms reach forward and pull together when they go back.
+- The head sits over the neck and the face is level while paddling.
+- Arms are a natural length with fuller wrists and forearms. Shoulders are a little narrower and rounder. Tadeo's chest is deeper.
+- Tadeo: messy, damp surf hair with full sides, and a softer expression.
+- Diajour and the paddling motion are unchanged.
+
 ## 1.3, preview 24 (not released)
 **Jay and Tadeo rebuilt as athletic men**
 - Both bodies now come from MakeHuman's public-domain male muscle shapes: traps, round shoulders, a broad back tapering to the waist, defined arms. Jay has a fuller seat. Each man has his own skeleton.
