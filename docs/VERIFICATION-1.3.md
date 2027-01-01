@@ -1,3 +1,11 @@
+# Version 1.3, preview 35: checks, 2027-01-01
+
+`python3 tools/check.py`: 83 of 83 passed, as a single file. Muscle checks were removed and one was added: no muscle view anywhere.
+
+- Normal view compared with preview 34 in four pictures of all three surfers: identical, no pixel changed. Motion is unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 34: checks, 2027-01-01
 
 Color and one line of text changed. Looked at on all three surfers and at phone size. The full check list was not run again; preview 33 passed 85 of 85.

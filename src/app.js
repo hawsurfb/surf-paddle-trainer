@@ -3,7 +3,7 @@ const {clamp,mix,ss}=PADDLE,$=i=>document.getElementById(i),V3=THREE.Vector3,Q4=
 const root=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const FAVE={mia:'fol',jay:'long',red:'long'};
 const stk=()=>S.stroke==='two'&&S.rhy==='fol'?'fol':S.stroke; // what the motion model should play
-const S={stroke:'two',rhy:'long',pos:'good',err:'legs',lift:1,scoot:false,water:true,sea:'ocean',k:0,kTo:0,Tw:0,lines:true,board:'',who:'',mus:false,iso:0,view:'over',manual:false,rate:1.5,play:!calm,t:0,T:0,dist:0,c:{legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},w:1,m:0,wv:0,bp:0};
+const S={stroke:'two',rhy:'long',pos:'good',err:'legs',lift:1,scoot:false,water:true,sea:'ocean',k:0,kTo:0,Tw:0,lines:true,board:'',who:'',view:'over',manual:false,rate:1.5,play:!calm,t:0,T:0,dist:0,c:{legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},w:1,wv:0,bp:0};
 const store={get(k){try{return localStorage.getItem('spt-'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('spt-'+k,v)}catch(e){}}};
 if(store.get('theme'))root.dataset.theme=store.get('theme');
 const mode=()=>S.pos==='rest'?1:S.pos==='wave'?2:S.pos==='bump'?3:0, wrong=()=>!['good','rest','wave','bump'].includes(S.pos);
@@ -80,7 +80,6 @@ function skin(d,mat,sk=skel){
 }
 let texLeft=3;const tex=(src,near,srgb)=>{const t=new THREE.TextureLoader().load(src,()=>{texLeft--;dirty=true});if(near){t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false}else t.anisotropy=4;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
 const artTex=k=>{const t=new THREE.TextureLoader().load(ART[k].src,()=>{dirty=true});t.anisotropy=8;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t};
-const act=new Float32Array(36),U={uRest:{value:[new THREE.Vector3(0.0000,0.0000,0.0000),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088),new THREE.Vector3(0.1217,0.0098,0.0088)]},uHot:{value:[new THREE.Vector3(0.0000,0.0000,0.0000),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198),new THREE.Vector3(0.4515,0.0223,0.0198)]},uAct:{value:act},uM:{value:0},uIso:{value:0},uId:{value:tex(BODY.id,1)},uFib:{value:tex(BODY.fib)},uMr:{value:null},uMk:{value:BODY.mrel.g}};
 let touch=BODY.touch;const WET={value:0};
 // skin catches the light when it is wet, a little unevenly, like real water on skin
 const damp=(m,lo)=>s=>{s.uniforms.uWet=WET;s.fragmentShader='uniform float uWet;\n'+s.fragmentShader;return s};
@@ -89,30 +88,13 @@ const BUMPF='vec3 bmp(vec3 P,vec3 N,float h){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,
 const mapOf=src=>{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,1,1);const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;dirty=true};im.src=src;return t};
 // soft muscle relief: the image holds the slope, so the light bends without adding any shape to draw
 const BUMPM='uniform sampler2D uMap,uMap2;uniform vec2 uArm;uniform float uMg;vec3 bmm(vec3 P,vec3 N,vec2 dh){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(dh.x*r+dh.y*t));}\n';let RELIEF,RELIEF2;const ARMB=new THREE.Vector2(.4,.4);
-// The muscle view: every muscle shows in a resting red, warms to bright when it works and fades back. Between the muscles it is the surfer's own skin.
-const MUSG=`uniform float uAct[36];uniform vec3 uRest[18],uHot[18];uniform float uM,uIso,uMk;uniform sampler2D uMr;vec3 mGlow;float mOn=0.,mH=0.,mR=.5;vec2 mS=vec2(0.);
-  // d: edge, strands, tendon. u: where we are on the image
-  void muscle(inout vec3 c,float idv,vec3 d,vec2 u){mGlow=vec3(0.);if(uM<.001)return;vec2 ux=dFdx(u),uy=dFdy(u),g=(texture2D(uMr,u).rg*2.-1.)*uMk*.0052;int k=int(floor(idv*255./4.+.5));
-   if(k<2){float b=smoothstep(.06,.92,d.b);if(b<.01)return;c=mix(c,mix(vec3(.15,.085,.045),vec3(.56,.44,.28),smoothstep(.20,.68,d.g)),b*uM);mOn=b;mS=vec2(dot(g,ux),dot(g,uy))*b*uM*1.3;mH=0.;mR=.50;return;} // bone
-   if(uIso>.5&&abs(floor(float(k)/2.)-uIso)>.1)return;
-   float a=.24+.76*uAct[k],on=smoothstep(.10,.55,d.r),st=clamp((d.g-.5)*1.35+.5,0.,1.),tn=d.b*.88;
-   vec3 hot=uHot[k/2],m=mix(uRest[k/2],hot,smoothstep(.20,.98,a));
-   m*=(.34+1.20*st)*mix(.55,1.,smoothstep(.25,1.,d.r));m=mix(m,m.grb*.35+m*.65,.10*(1.-st));               // dark grooves between the strands and along the edges
-   m=mix(m,mix(vec3(.52,.42,.33),hot,.18)*(.50+.85*st),tn);                                                // tendon: pale and streaky
-   c=mix(c,m,on*uM);mOn=on;mH=on*uM*(st*.0006+.0006*on);mS=vec2(dot(g,ux),dot(g,uy))*on*uM;mR=mix(.54,.38,st)-.04*tn;
-   mGlow=hot*vec3(1.,.35,.35)*on*uM*a*a*.13*(.35+1.1*st)*(1.-tn);}
-  vec3 mBump(vec3 p,vec3 n){vec2 h=mS+vec2(dFdx(mH),dFdy(mH));vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float q=dot(sx,r1);return normalize(abs(q)*n-sign(q)*(h.x*r1+h.y*r2));}`;
-const idOf=src=>{const t=mapOf(src);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return t};
-U.uMr.value=mapOf(BODY.mrel.map);
 const mkBody=(src,waist,shirt,ao)=>{const aoT=mapOf(ao);if(waist&&!RELIEF){RELIEF=mapOf(BODY.relief.map);RELIEF2=mapOf(BODY.relief.map2)}const bodyMat=new THREE.MeshStandardMaterial({map:tex(src,0,1),roughness:.52,skinning:true});
-bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uWet:WET,uAo:{value:aoT}});if(waist){s.uniforms.uMap={value:RELIEF};s.uniforms.uMap2={value:RELIEF2};s.uniforms.uArm={value:ARMB};s.uniforms.uMg={value:BODY.relief.g}}s.vertexShader='attribute float cov;varying float vK;varying vec2 vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=cov;vH=position.xy;');
-  s.fragmentShader=(waist?BUMPM:'')+'uniform sampler2D uAo;varying float vK;varying vec2 vH;uniform float uWet;uniform sampler2D uId,uFib;\n'+MUSG+WETN+s.fragmentShader
+bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWet:WET,uAo:{value:aoT}});if(waist){s.uniforms.uMap={value:RELIEF};s.uniforms.uMap2={value:RELIEF2};s.uniforms.uArm={value:ARMB};s.uniforms.uMg={value:BODY.relief.g}}s.vertexShader='attribute float cov;varying float vK;varying vec2 vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=cov;vH=position.xy;');
+  s.fragmentShader=(waist?BUMPM:'')+'uniform sampler2D uAo;varying float vK;varying vec2 vH;uniform float uWet;\n'+WETN+s.fragmentShader
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(waist?'{vec2 g=(mix(texture2D(uMap,vUv).rg,texture2D(uMap2,vUv).rg,mix(uArm.x,uArm.y,smoothstep(-.012,.012,vH.x)))*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vUv)),dot(g,dFdy(vUv))));}':'')).replace('#include <map_fragment>',`#include <map_fragment>
-    if(vK>.93${shirt?'&&uM<.02':''})discard;${waist?`if(abs(vH.x)<.27&&vH.y<(uM<.02?${(shirt||WB0+.012).toFixed(4)}:${(WB0+.012).toFixed(4)})&&vH.y>${waist.toFixed(4)})discard; // skin under the shorts`:''} // skin under the surf top
-    diffuseColor.rgb*=1.-.10*uWet;{float a=smoothstep(.05,.80,texture2D(uAo,vUv).b);diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.40,.37)+vec3(.50,.60,.63)*a,1.);}${waist?`{float d=vH.y-${WB1.toFixed(4)};diffuseColor.rgb*=1.-step(-.03,d)*step(abs(vH.x),.24)*(.42*exp(-max(d,0.)/.0035)+.16*exp(-max(d,0.)/.016));}`:''}
-    muscle(diffuseColor.rgb,texture2D(uId,vUv).r,texture2D(uFib,vUv).rgb,vUv);`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n{float w=wn(vUv*70.)*.6+wn(vUv*260.)*.4;roughnessFactor=mix(roughnessFactor,mix(.20,.46,w),uWet);}')
-  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mGlow;')};bodyMat.customProgramCacheKey=()=>'body'+(waist||0)+(shirt||'');return bodyMat};
+    if(vK>.93)discard;${waist?`if(abs(vH.x)<.27&&vH.y<${(shirt||WB0+.012).toFixed(4)}&&vH.y>${waist.toFixed(4)})discard; // skin under the shorts`:''} // skin under the surf top
+    diffuseColor.rgb*=1.-.10*uWet;{float a=smoothstep(.05,.80,texture2D(uAo,vUv).b);diffuseColor.rgb*=vec3(.50,.40,.37)+vec3(.50,.60,.63)*a;}${waist?`{float d=vH.y-${WB1.toFixed(4)};diffuseColor.rgb*=1.-step(-.03,d)*step(abs(vH.x),.24)*(.42*exp(-max(d,0.)/.0035)+.16*exp(-max(d,0.)/.016));}`:''}`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n{float w=wn(vUv*70.)*.6+wn(vUv*260.)*.4;roughnessFactor=mix(roughnessFactor,mix(.20,.46,w),uWet);}')};bodyMat.customProgramCacheKey=()=>'body'+(waist||0)+(shirt||'');return bodyMat};
 const vc=(r,o)=>new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:r,skinning:true},o)),
   crisp=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};return m}; // cut the cloth and hair edges per pixel
 const H0=new V3(0.00000,1.61686,0.04871); // where the men's head joint was when their glasses were drawn
@@ -122,12 +104,11 @@ const BZ='-.004',BY='.715';
 const JEYES=Object.assign({},BODY.eyes,{p:JAY.eyes}),JRIG=Object.assign({},BODY.rig,{jp:JAY.jp}),JSK=skelOf(JAY.jp.map(p=>new V3(...p)));
 const RIDERS={red:{touch:BODY.touch,all:[],cloth:[]},mia:{touch:MIA.touch,rig:MIA.rig,all:[],cloth:[]},jay:{touch:JAY.touch,rig:JRIG,all:[],cloth:[]}},wetMats=[];
 { // Red shorts
-  const o=RIDERS.red,bm=mkBody(BODY.skin,0.7030,0,BODY.ao);wetMats.push(bm);const sh=skin(BODY.shorts,(m=>{const t=artTex('badge'),mt=mapOf(BODY.shorts.map),mid=idOf(BODY.shorts.mid),mfi=mapOf(BODY.shorts.mfib);m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uMid:{value:mid},uMf:{value:mfi},uMr:{value:mapOf(BODY.shorts.mrel)},uMk:{value:BODY.shorts.mk}});s.uniforms.uB={value:t};s.uniforms.uMap={value:mt};s.uniforms.uMg={value:BODY.shorts.g};s.vertexShader='varying vec2 vMu;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vMu=uv;');s.fragmentShader='varying vec3 vP;uniform sampler2D uB,uMid,uMf;varying vec2 vMu;\n'+MUSG+BUMPF+BUMPM+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 g=(texture2D(uMap,vMu).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}').replace('#include <color_fragment>',`
+  const o=RIDERS.red,bm=mkBody(BODY.skin,0.7030,0,BODY.ao);wetMats.push(bm);const sh=skin(BODY.shorts,(m=>{const t=artTex('badge'),mt=mapOf(BODY.shorts.map);m.onBeforeCompile=s=>{s.uniforms.uB={value:t};s.uniforms.uMap={value:mt};s.uniforms.uMg={value:BODY.shorts.g};s.vertexShader='varying vec2 vMu;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vMu=uv;');s.fragmentShader='varying vec3 vP;uniform sampler2D uB;varying vec2 vMu;\n'+BUMPF+BUMPM+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 g=(texture2D(uMap,vMu).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}').replace('#include <color_fragment>',`
 #include <color_fragment>
 if(vP.y<.8){if(vP.y<0.6190)discard;diffuseColor.a=1.;float h=vP.y-0.6190,w=fwidth(h);diffuseColor.rgb*=(1.-.34*(1.-smoothstep(.0009-w,.0009+w,abs(h-.0225))))*(.78+.22*smoothstep(0.,.0035,h));}diffuseColor.rgb*=mix(1.,smoothstep(-.25,.85,texture2D(uMap,vMu).b),.60);
 {float d=${WB0.toFixed(4)}-vP.y;diffuseColor.rgb*=1.-.45*exp(-max(d,0.)/.004)-.10*exp(-max(d,0.)/.02);}
-{vec2 q=vec2(.5+(vP.z-(${BZ}))/(.057*${(ART.badge.w/ART.badge.h).toFixed(4)}),.5+(vP.y-${BY})/.057);if(vP.x<-.10&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 g=texture2D(uB,q);diffuseColor.rgb=mix(diffuseColor.rgb,pow(g.rgb,vec3(2.2)),g.a);}}
-muscle(diffuseColor.rgb,texture2D(uMid,vMu).r,texture2D(uMf,vMu).rgb,vMu);`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mGlow;').replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>'badge';return m})(vc(.85,{side:THREE.DoubleSide,alphaTest:.5})));
+{vec2 q=vec2(.5+(vP.z-(${BZ}))/(.057*${(ART.badge.w/ART.badge.h).toFixed(4)}),.5+(vP.y-${BY})/.057);if(vP.x<-.10&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 g=texture2D(uB,q);diffuseColor.rgb=mix(diffuseColor.rgb,pow(g.rgb,vec3(2.2)),g.a);}}`).replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>'badge';return m})(vc(.85,{side:THREE.DoubleSide,alphaTest:.5})));
   o.all=[manEyes(),skin(Object.assign({},BODY.body,BODY.mw),bm)];o.cloth=[sh];
   // Short straight hair in thin layers, lying forward and down from the crown. It fades out at the hairline.
   const LAY=8;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
@@ -154,9 +135,9 @@ const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,d
   const write=()=>{const x=words.getContext('2d'),T='SURF INSTRUCTOR';x.fillStyle='#000';x.fillRect(0,0,1024,150);x.fillStyle='#fff';x.textBaseline='alphabetic';let f=150;const w=()=>{x.font=`600 ${f}px "Hanken Grotesk",system-ui,Arial,sans-serif`;return x.measureText(T).width+T.length*f*.045};while(w()>1000&&f>40)f-=2;let px=(1024-w()+f*.045)/2;for(const ch of T){x.fillText(ch,px,75+f*.35);px+=x.measureText(ch).width+f*.045}wt.needsUpdate=true;dirty=true};write();
   document.fonts&&document.fonts.load('600 100px "Hanken Grotesk"').then(write,()=>{});
   // Cloth is colored from the body's rest position, so seams, panels and words stay sharp and move with the shirt.
-  const cloth=(p,body,cut,tx,bump,map)=>{const mt=map&&mapOf(map.map),mt2=map&&map.map2?mapOf(map.map2):mt,mid=map&&idOf(map.mid),mfi=map&&mapOf(map.mfib),mrl=map&&mapOf(map.mrel);const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,skinning:true},p));m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWords:{value:tx||wt},uWet:WET});if(map)Object.assign(s.uniforms,U,{uMid:{value:mid},uMf:{value:mfi},uMr:{value:mrl},uMk:{value:map&&map.mk},uMap:{value:mt},uMap2:{value:mt2},uMg:{value:map.g},uArm:{value:ARMB}});
+  const cloth=(p,body,cut,tx,bump,map)=>{const mt=map&&mapOf(map.map),mt2=map&&map.map2?mapOf(map.map2):mt;const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,skinning:true},p));m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWords:{value:tx||wt},uWet:WET});if(map)Object.assign(s.uniforms,{uMap:{value:mt},uMap2:{value:mt2},uMg:{value:map.g},uArm:{value:ARMB}});
     s.vertexShader=(map?'varying vec2 vMu;':'')+'attribute vec3 rp;varying vec3 vR,vQ;varying vec4 vC;\n#ifndef USE_COLOR\nattribute vec4 color;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR=rp;vC=color;vQ=position;'+(map?'vMu=uv;':''));
-    s.fragmentShader='uniform sampler2D uWords;uniform float uWet;varying vec3 vR,vQ;varying vec4 vC;'+BUMPF+(map?BUMPM+MUSG+'uniform sampler2D uMid,uMf;varying vec2 vMu;'+'vec3 fold(vec2 u,float x){return mix(texture2D(uMap,u).rgb,texture2D(uMap2,u).rgb,mix(uArm.x,uArm.y,smoothstep(-.02,.02,x)));}':'')+'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ln(float d,float w){float a=fwidth(d);return 1.-smoothstep(w-a,w+a,abs(d));}float st(float d){float a=fwidth(d);return smoothstep(-a,a,d);}\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{'+cut+'vec3 c;float ax=abs(vR.x);'+body+(map?'c*=mix(1.,smoothstep(-.25,.85,fold(vMu,vQ.x).b),.60);':'')+''+(map?'{vec2 mi=texture2D(uMid,vMu).rg;muscle(c,abs(vQ.x)<.185?mi.r:mi.g,texture2D(uMf,vMu).rgb,vMu);}':'')+'diffuseColor.rgb=c*(1.-.22*uWet);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.50,uWet*.8);').replace('#include <emissivemap_fragment>',map?'totalEmissiveRadiance+=mGlow;':'').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(map?'{vec2 g=(fold(vMu,vQ.x).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}':'')+(bump?'{vec3 Q=vQ;'+bump+'normal=bmp(-vViewPosition,normal,h);}':'')).replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>body+(bump||'')+(map?'m':'');return m};
+    s.fragmentShader='uniform sampler2D uWords;uniform float uWet;varying vec3 vR,vQ;varying vec4 vC;'+BUMPF+(map?BUMPM+'varying vec2 vMu;'+'vec3 fold(vec2 u,float x){return mix(texture2D(uMap,u).rgb,texture2D(uMap2,u).rgb,mix(uArm.x,uArm.y,smoothstep(-.02,.02,x)));}':'')+'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ln(float d,float w){float a=fwidth(d);return 1.-smoothstep(w-a,w+a,abs(d));}float st(float d){float a=fwidth(d);return smoothstep(-a,a,d);}\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{'+cut+'vec3 c;float ax=abs(vR.x);'+body+(map?'c*=mix(1.,smoothstep(-.25,.85,fold(vMu,vQ.x).b),.60);':'')+'diffuseColor.rgb=c*(1.-.22*uWet);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.50,uWet*.8);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(map?'{vec2 g=(fold(vMu,vQ.x).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}':'')+(bump?'{vec3 Q=vQ;'+bump+'normal=bmp(-vViewPosition,normal,h);}':'')).replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>body+(bump||'')+(map?'m':'');return m};
   const NAVY='vec3(.0085,.0125,.034)',SLATE='vec3(.050,.082,.205)',TAN='vec3(.36,.23,.12)',KHAKI='vec3(.33,.265,.165)';
   const top=skin(JAY.top,cloth({roughness:.62,side:THREE.DoubleSide},`
   c=${NAVY};float t=max(0.,dot(vec3(ax,vR.yz)-vec3(.208,1.411,.019),vec3(.652,-.758,-.012))/.2546);float lo=1.352+.020*smoothstep(.05,.16,ax)-.17*t,hi=lo+.046+.012*t;
@@ -164,7 +145,7 @@ const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,d
   float s1=max(ln(vR.y-lo,.0011),ln(vR.y-hi,.0011))*st(ax-.028);
   float hem=ln((vC.r-.5)*.06-.012,.0009);
   c=mix(c,${TAN},.9*max(s1,hem));c*=.93+.14*hs(floor(vR.xy*900.)+floor(vR.z*900.));
-  vec2 wq=vec2(.5-vR.x/.262,.5+(vR.y-1.312)/.0384);if(vR.z<.0&&wq.x>0.&&wq.x<1.&&wq.y>0.&&wq.y<1.)c=mix(c,vec3(.86,.815,.70),texture2D(uWords,wq).r*.97);{float d=vQ.y-${WB1.toFixed(4)};c*=1.-.5*exp(-max(d,0.)/.004)-.12*exp(-max(d,0.)/.02);}`,'if(vC.r<.5||vQ.y<'+(WB0+.008).toFixed(4)+')discard;if(uM>.02&&hs(gl_FragCoord.xy)<smoothstep(.04,.80,uM))discard;',null,null,JAY.top),JSK);
+  vec2 wq=vec2(.5-vR.x/.262,.5+(vR.y-1.312)/.0384);if(vR.z<.0&&wq.x>0.&&wq.x<1.&&wq.y>0.&&wq.y<1.)c=mix(c,vec3(.86,.815,.70),texture2D(uWords,wq).r*.97);{float d=vQ.y-${WB1.toFixed(4)};c*=1.-.5*exp(-max(d,0.)/.004)-.12*exp(-max(d,0.)/.02);}`,'if(vC.r<.5||vQ.y<'+(WB0+.008).toFixed(4)+')discard;',null,null,JAY.top),JSK);
   makeCloth=cloth;
   // Waistband: a flat woven band with a stitch line along each edge. vR.x runs around the waist, vR.y from the bottom edge to the top.
   const waistband=(d,col,rough,sk)=>skin(d,cloth({roughness:rough,side:THREE.DoubleSide},`
@@ -204,7 +185,7 @@ float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(
   float yoke=1.262-.10*ax;c=mix(c,SEAM,.85*max(max(ln(side,.0010)*(1.-st(vR.y-yoke)),ln(slv,.0010)),ln(hf-.010,.0009)));
   float py=vR.y-1.186+.05*ax*ax*20.,bk=1.-smoothstep(-.012,.004,vR.z),pl=st(.088-abs(py))*(1.-pan)*bk;c=mix(c,vec3(.42,.49,.585),pl);c=mix(c,SEAM,.85*ln(abs(py)-.088,.0010)*(1.-pan)*bk);
   {vec2 q=vec2(.5-vR.x/.200,.5+(vR.y-1.186)/(.200*${(ART.back.h/ART.back.w).toFixed(4)}));vec4 g=texture2D(uWords,q);if(bk>.5&&q.x>.002&&q.x<.998&&q.y>.002&&q.y<.998)c=mix(c,pow(g.rgb,vec3(2.2)),g.a);}
-  float zip=ln(vR.x,.0013)*(max(st(vR.y-1.279),st(1.092-vR.y)))*st(vR.y-1.05)*step(vR.z,.0);c=mix(c,vec3(.03),zip);c=mix(c,INKY,uM);c*=.93+.14*hs(floor(vR.xy*900.)+floor(vR.z*900.));`,'float hf=(vC.r-.5)*.06;{vec3 q=vec3(abs(vQ.x),vQ.yz);if(q.y<.85)hf=dot(q-vec3(.1187,.6502,.0483),vec3(-.036,.9988,-.0336))-.007;else if(q.x>.17&&q.y<1.33&&vC.r<.97)hf=-dot(q-vec3(.2665,1.2242,.0159),vec3(.7005,-.7133,-.0218))-.006;hf=clamp(hf,-.03,.03);}if(hf<0.)discard;',artTex('back'),null,MIA.suit),sk)];
+  float zip=ln(vR.x,.0013)*(max(st(vR.y-1.279),st(1.092-vR.y)))*st(vR.y-1.05)*step(vR.z,.0);c=mix(c,vec3(.03),zip);c*=.93+.14*hs(floor(vR.xy*900.)+floor(vR.z*900.));`,'float hf=(vC.r-.5)*.06;{vec3 q=vec3(abs(vQ.x),vQ.yz);if(q.y<.85)hf=dot(q-vec3(.1187,.6502,.0483),vec3(-.036,.9988,-.0336))-.007;else if(q.x>.17&&q.y<1.33&&vC.r<.97)hf=-dot(q-vec3(.2665,1.2242,.0159),vec3(.7005,-.7133,-.0218))-.006;hf=clamp(hf,-.03,.03);}if(hf<0.)discard;',artTex('back'),null,MIA.suit),sk)];
   o.all=[skin(Object.assign({},BODY.body,MIA.body),bm,sk)];
   // Hair: one shell over the whole scalp plus the length down the back. Strands are drawn from the hair's own direction.
   const EC=new V3(...MIA.eyec),hairMat=(vs,body)=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.42,skinning:true,side:THREE.DoubleSide});m.onBeforeCompile=s=>{
@@ -234,17 +215,12 @@ float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(
   // small gold hoops, close to the lobe
   JP.forEach((p,i)=>p.copy(J[i]));const gold=new THREE.MeshStandardMaterial({color:0xe9a93a,metalness:.55,roughness:.26,envMapIntensity:.9,emissive:0x6b3d06,emissiveIntensity:.55}),hoops=[-1,1].map(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(.0088,.00125,10,36),gold);h.position.set(s*(Math.abs(MIA.lobe[0])+.0012),MIA.lobe[1]-.0052,MIA.lobe[2]+.001);h.rotation.set(0,Math.PI/2-s*.35,0);h.castShadow=true;return onHead(h)});wetMats.push(gold);JP.forEach((p,i)=>p.copy(BJ[i]));
   o.all.push(ey,lash,cap,tail,fl,...hoops)}
-// In the muscle view skin, hair and clothes keep their own color but sit back a little: less shine, a touch darker. The muscles come forward.
-{const done=new Set();for(const k in RIDERS)for(const[set,dim]of[[RIDERS[k].all,.96],[RIDERS[k].cloth,.80]])for(const r of set)r.traverse(o=>{const a=o.material;if(!o.isMesh||done.has(a))return;done.add(a);const was=a.onBeforeCompile,key=a.customProgramCacheKey;
-  a.onBeforeCompile=(s,r)=>{was.call(a,s,r);s.uniforms.uM=U.uM;const own=s.fragmentShader.includes('float mOn'),i=s.fragmentShader.lastIndexOf('}');
-    s.fragmentShader=(own?'':'uniform float uM;float mOn=0.;\n')+s.fragmentShader.slice(0,i).replace('#include <lights_physical_fragment>',(own?'if(mOn>0.){normal=mBump(-vViewPosition,normal);roughnessFactor=mix(roughnessFactor,mR,uM*mOn);}':'')+'roughnessFactor=mix(roughnessFactor,.92,uM*(1.-mOn));\n#include <lights_physical_fragment>')+`{float g=uM*(1.-mOn),l=dot(gl_FragColor.rgb,vec3(.3,.6,.1));gl_FragColor.rgb=mix(gl_FragColor.rgb,max(vec3(0.),mix(vec3(l),gl_FragColor.rgb,1.10))*${dim.toFixed(2)},g);}\n}`};
-  a.customProgramCacheKey=()=>'back'+dim+(key===THREE.Material.prototype.customProgramCacheKey?was.toString():key.call(a))})}
 const THUMB=.42;function wear(k){S.who=k;const r=RIDERS[k].rig;JP.forEach((p,i)=>r?p.set(...r.jp[i]):p.copy(BJ[i]));fitArms(r||rig);touch=RIDERS[k].touch;for(const n in RIDERS){for(const m of RIDERS[n].all)m.visible=n===k;for(const m of RIDERS[n].cloth)m.visible=n===k}dirty=true}
 // A soft sky for wet things to mirror
 let envRT=null;function skyLight(){const n=dark(),s=new THREE.Scene(),m=new THREE.Mesh(new THREE.SphereGeometry(10,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{n:{value:n?1:0}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec3 d;uniform float n;void main(){vec3 v=normalize(d);float h=smoothstep(-.05,.7,v.y);vec3 c=mix(mix(vec3(.85,.95,.97),vec3(.30,.58,.80),h),mix(vec3(.12,.26,.32),vec3(.02,.06,.10),h),n);c=mix(c,mix(vec3(.04,.34,.38),vec3(.01,.08,.11),n),1.-smoothstep(-.12,.02,v.y));c+=mix(9.,3.,n)*pow(max(0.,dot(v,normalize(vec3(1.6,4.2,2.2)))),160.);gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}'}));
   s.add(m);const p=new THREE.PMREMGenerator(R),old=envRT;envRT=p.fromScene(s,0,.1,40);p.dispose();m.geometry.dispose();m.material.dispose();for(const x of[...wetMats,boardMat,finMat]){x.envMap=envRT.texture;x.needsUpdate=true}if(old)old.dispose()}
-function wetLook(w){WET.value=w;LU.uWet.value=w;LU.uWt.value=S.T+S.dist*.6;const e=.42*w*(1-S.m);for(const x of wetMats)x.envMapIntensity=e;boardMat.envMapIntensity=.30*w;finMat.envMapIntensity=.4*w}
+function wetLook(w){WET.value=w;LU.uWet.value=w;LU.uWt.value=S.T+S.dist*.6;const e=.42*w;for(const x of wetMats)x.envMapIntensity=e;boardMat.envMapIntensity=.30*w;finMat.envMapIntensity=.4*w}
 
 /* ---------- posing ---------- */
 const X=new V3(1,0,0),Z=new V3(0,0,1),v=()=>new V3(),q=()=>new Q4();
@@ -344,27 +320,9 @@ function pose(t){
     {const r=(wr.x-P[k('ua1')].x)/(a.lu+a.lf);ARMB[s==='R'?'x':'y']=1-PADDLE.ss(-.75,.7,r)}elbows[s].copy(el);hands[s].copy(wr).addScaledVector(ff.normalize(),.09);
   }
   for(let i=0;i<NB;i++)bones[i].matrix.compose(P[i],Q[i],one);
-  // effort
-  const set=(i,r,l)=>{raw[i*2]=clamp(r);raw[i*2+1]=clamp(l)};
-  const f=fn=>[fn(e.R),fn(e.L)],both=x=>[x,x];
-  set(1,...f(o=>.08+.92*o.p1+.75*o.p2));set(2,...f(o=>.06+.78*o.p1+.25*o.p2+.12*o.rest));set(3,...f(o=>.06+.3*o.p1+.86*o.p2+.22*o.hold+.25*o.reach+.12*o.rest));
-  set(4,...f(o=>.06+.3*o.p1+.62*o.p2+.3*o.hold+.6*o.rec));set(5,...f(o=>.05+.8*o.rec+.25*o.reach));set(6,...f(o=>.05+.5*o.reach+.42*o.rec+.15*o.rest));
-  set(7,...f(o=>.08+.5*o.reach+.55*o.rec+.15*o.rest));set(8,...f(o=>.12+.4*o.p1+.5*o.p2+.3*o.hold+.35*o.rec+.22*o.rest));set(9,...f(o=>.12+.3*o.p1+.3*o.p2+.5*o.rec+.18*o.rest));
-  set(17,...f(o=>.10+.78*o.reach+.25*o.p1+.35*o.rec));set(14,...f(o=>.04+.4*o.p1));set(15,...f(o=>.08+.45*o.p1+.4*o.p2+.1*o.rest));
-  const any=Math.max(pull('R'),pull('L'));
-  set(10,...both(mix(.55,.1,ch)-rs*.15+.08*lg));set(16,...both(mix(.5,.12,ch)));set(13,...both(.2+.2*any+.3*lg));set(11,...both(.34*(1-lg)*(1-rs*.3)+.08));set(12,...both(mix(.26,.42,lg)));
 }
 
-// Muscle color comes on quickly, fades slowly and always leaves some red, the way effort feels. It is worked
-// out once for the whole loop so pausing and scrubbing still show the same moment every time.
-const raw=new Float32Array(36),FLOOR=.24;let effort=null;
-function buildEffort(){const m=mode(),N=300,T=PADDLE.loop(stk(),m).T,dt=T/N,tab=new Float32Array((N+1)*36),y=new Float32Array(36);
-  for(let lap=m===2?1:0;lap<2;lap++)for(let i=0;i<=N;i++){poseOnly(Math.min(i*dt,T-.001));for(let k=2;k<36;k++){const want=FLOOR+(1-FLOOR)*raw[k];y[k]+=(want-y[k])*(1-Math.exp(-dt/(want>y[k]?.13:.75)));tab[i*36+k]=y[k]}}
-  const lo=new Float32Array(36).fill(9);for(let i=0;i<=N;i++)for(let k=0;k<36;k++)lo[k]=Math.min(lo[k],tab[i*36+k]);effort={tab,N,T,lo}}
-// Low back and neck hold the chest and head up the whole time, so they keep a soft, even glow. Everything else fades fully off.
-const STEADY=new Set([10,16]),glow=new Float32Array(36);U.uAct.value=glow;
-function muscles(t){if(!effort)return;const x=clamp(t/effort.T)*effort.N,i=Math.min(effort.N-1,x|0),u=x-i,A=effort.tab;for(let k=0;k<36;k++){act[k]=mix(A[i*36+k],A[(i+1)*36+k],u);glow[k]=S.iso?ss(.34,.90,act[k]):STEADY.has(k>>1)?.36*ss(.34,.52,act[k]):ss(Math.max(.52,effort.lo[k]+.10),.93,act[k])}}
-const poseOnly=t=>pose(t);
+
 
 /* ---------- hand path ---------- */
 const PC=[0x1391a0,0xe2401f,0xf2b33d,0x8fd0d6];
@@ -468,7 +426,7 @@ function buildSpray(c,h){
       old=k}}
   for(const k in out){const g=SP[k].geometry,o=out[k];g.dispose();const n=new THREE.BufferGeometry();n.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));n.setAttribute('vel',new THREE.Float32BufferAttribute(o.v,3));n.setAttribute('b',new THREE.Float32BufferAttribute(o.b,4));SP[k].geometry=n}
 }
-function sprayNow(w){SU.now.value=S.t;SU.T.value=G.T;SU.D.value=G.D(S.t);SU.DT.value=G.d[G.N];SU.wrap.value=mode()===2?0:1;SU.px.value=VH*sharp/(2*Math.tan(cam.fov*Math.PI/360));SU.on.value=w*(1-.5*S.m);SU.night.value=pal.night;SP.bub.visible=false;SP.drop.visible=w>.02}
+function sprayNow(w){SU.now.value=S.t;SU.T.value=G.T;SU.D.value=G.D(S.t);SU.DT.value=G.d[G.N];SU.wrap.value=mode()===2?0:1;SU.px.value=VH*sharp/(2*Math.tan(cam.fov*Math.PI/360));SU.on.value=w;SU.night.value=pal.night;SP.bub.visible=false;SP.drop.visible=w>.02}
 
 /* ---------- speed and splash events ---------- */
 let G,Good,ev=[];
@@ -478,7 +436,7 @@ function plan(quick){ // quick: while a slider is moving, the slower parts wait 
   S.t=clamp(keep)*G.T%G.T;ev=[];
   for(const s of['r','l']){let y0=PADDLE.arm(stk(),m,0,s,c)[1];for(let i=1;i<=G.T*50;i++){const t=i/50,k=PADDLE.arm(stk(),m,Math.min(t,G.T-.001),s,c);if((k[1]<-.01)!==(y0<-.01))ev.push({t,x:h+.455+k[0]+.08*k[6],z:(k[2]+.05*k[8])*(s==='r'?1:-1),w:(k[1]<y0?1:.55)});y0=k[1]}}
   if(!quick&&S.pos==='legs')room(true); // the lift slider moved the body
-  const cc=S.c;S.c=c;S.wob=0;buildTrail();settle();S.c=cc;dirty=true;clearTimeout(plan.t);const rest=()=>{const k=S.c;S.c=target();S.wob=0;buildEffort();buildSpray(S.c,HIPX-.36*S.c.back);S.c=k;dirty=true};if(quick)plan.t=setTimeout(rest,180);else rest();
+  const cc=S.c;S.c=c;S.wob=0;buildTrail();settle();S.c=cc;dirty=true;clearTimeout(plan.t);const rest=()=>{const k=S.c;S.c=target();S.wob=0;buildSpray(S.c,HIPX-.36*S.c.back);S.c=k;dirty=true};if(quick)plan.t=setTimeout(rest,180);else rest();
 }
 
 /* ---------- cameras: every view is fitted to the space the controls leave free ---------- */
@@ -488,15 +446,12 @@ const orb={th:0,ph:1,r:5,ox:0,oy:0},goal={th:0,ph:1,r:5,ox:0,oy:0},HOME=new V3(0
 const KEEP=[[1.68,.07,0],[-1.68,0,0],[.1,0,.33],[.1,0,-.33],[1.1,0,.28],[1.1,0,-.28],[-1.2,0,.24],[-1.2,0,-.24],[-1.45,-.29,0],[.1,.17,.76],[.1,.17,-.76],[.8,.05,.36],[.8,.05,-.36],[.2,-.42,.4],[.2,-.42,-.4],[.42,.5,0]].map(p=>new V3(...p));
 const KEEPW=[[1.75,.05,0],[1.6,1.15,0],[-1.75,1.35,0],[.4,1.4,.5],[.4,1.4,-.5],[-3.1,1.05,1],[-3.1,1.05,-1],[0,-.1,.5]].map(p=>new V3(...p)),FEET=new V3(-1.0,.82,0);
 const box=e=>({l:e.offsetLeft,t:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight});
-// phones: the muscle list stands in the free water at the lower left. Wider screens: a column beside the surfer.
-function listTop(min){let b=VH-parseFloat(getComputedStyle($('left')).bottom);if(!$('adj').hidden)b=Math.min(b,box($('adj')).t);return Math.max(min,b-(S.iso?1:5)*39-8)}
 function rooms(){ // free rectangles around the controls that are showing
   const seen=i=>{const e=$(i);return e&&!e.hidden&&(!e.classList.contains('menu')||e.classList.contains('open'))},T=$('wm').offsetTop+22;let Rr=VW;
   const sheet=$('sheet').classList.contains('open');if(sheet&&wide)Rr=VW-$('sheet').offsetWidth-14;
   const low=[];
   for(const i of['rail','left','adj','pMode','pSet','pRider'])if(seen(i)){const q=box($(i));low.push(q)}
   if(sheet&&!wide)low.push({l:0,r:VW,t:VH-$('sheet').offsetHeight,b:VH});
-  if(S.mus&&!wrong())low.push({l:0,r:190,t:listTop(T),b:VH});
   const mid=Rr/2,out=[],add=(l,t,r,b)=>out.push({l:l+8,t:t+6,w:r-l-16,h:b-t-12});
   const wideOnes=low.filter(b=>b.l<mid*.8&&b.r>mid*1.2),L=low.filter(b=>!wideOnes.includes(b)&&b.r<=mid*1.2),Q=low.filter(b=>!wideOnes.includes(b)&&!L.includes(b)),top=a=>a.length?Math.min(...a.map(b=>b.t)):VH;
   const lx=L.length?Math.max(...L.map(b=>b.r)):0,rx=Q.length?Math.min(...Q.map(b=>b.l)):Rr;
@@ -513,7 +468,7 @@ function frameNow(){
   if(S.manual){if(rcWas){goal.ox-=c.x-rcWas.x;goal.oy-=c.y-rcWas.y}} // keep the person's own angle and zoom, just slide clear of the controls
   else{const o=views[S.view];if(S.view==='over'){goal.th=wide?0:Math.PI*1.5;goal.ph=.001}else{const d=new V3(...(!wide&&o.p||o.d)).normalize();goal.ph=Math.acos(clamp(d.y,-1,1));goal.th=Math.atan2(d.x,d.z)}
     KEEP[0].x=NOSE;KEEP[1].x=NOSE-LEN;KEEP[8].x=NOSE-LEN+.2;KEEPW[0].x=NOSE+.07;const pts=S.pos==='wave'?KEEPW:S.pos==='legs'?[...KEEP,FEET]:KEEP,b=fit(goal.th,goal.ph,pts,rcs);if(b){Object.assign(goal,b);goal.r*=(S.pos==='wave'?1.04:1.13)*(openMenu?1.1:wrong()?1.06:1)} // a little zoomed out, and further back whenever there are choices to read
-    if(S.view==='over'&&!wrong()&&!S.mus&&S.sea==='ocean'){const free=!openMenu&&!$('sheet').classList.contains('open');goal.r=ZOUT;goal.ox=free?0:VW/2-c.x;goal.oy=free?0:VH/2-c.y}
+    if(S.view==='over'&&!wrong()&&S.sea==='ocean'){const free=!openMenu&&!$('sheet').classList.contains('open');goal.r=ZOUT;goal.ox=free?0:VW/2-c.x;goal.oy=free?0:VH/2-c.y}
     while(goal.th-orb.th>Math.PI)goal.th-=2*Math.PI;while(goal.th-orb.th<-Math.PI)goal.th+=2*Math.PI}
   rcWas=c;slotKey='';dirty=true;
 }
@@ -537,48 +492,39 @@ let pf={n:0,t:0,last:0};function pace(now){const d=now-pf.last;pf.last=now;if(!S
 
 /* ---------- labels: calm by design ----------
    Coaching labels sit at the average place of a body part over the whole stroke, so they follow the board and
-   the camera but not each joint. Muscle labels keep fixed places; only a faint line follows the muscle, slowly. */
-const AN={1:['sp2',[.15,1.22,-.09]],2:['sp1',[.12,1.36,.09]],3:['ua2',[.31,1.28,-.03]],4:['ua1',[.22,1.42,-.03]],5:['ua1',[.25,1.42,.02]],6:['ua1',[.215,1.40,.06]],7:['clav',[.12,1.48,-.02]],8:['sp1',[.05,1.38,-.1]],9:['clav',[.15,1.38,-.09]],10:['sp3',[.03,1.1,-.08]],11:['root',[.09,.95,-.1]],12:['th2',[.13,.7,-.05]],13:['sp3',[.08,1.1,.09]],14:['ua2',[.3,1.29,.05]],15:['la1',[.41,1.18,.05]],16:['nk2',[.02,1.6,-.05]],17:['sp2',[.14,1.25,.05]]};
-const GCOL={};for(const[,,col,ids]of COPY.groups)for(const i of ids)GCOL[i]=col;
+   the camera but not each joint. */
 const tagsEl=$('tags'),linesEl=$('lines');
 const tags=[0,1,2,3,4].map(()=>{const d=document.createElement('div');d.className='tag';d.style.display='none';d.append(document.createElement('span'),document.createElement('i'));tagsEl.append(d);const p=document.createElementNS('http://www.w3.org/2000/svg','path');linesEl.append(p);return{d,s:d.firstChild,b:d.lastChild,p,x:null,y:0,lx:0,ly:0,w:0,a:0}});
 const bp=(bone,p)=>{const i=IX[bone];return new V3(...p).sub(JP[i]).applyQuaternion(Q[i]).add(P[i])};
 const bumpBeat=()=>COPY.bump[PADDLE.part(S.t)];
 const waveBeat=()=>S.t<2.8?0:S.t<G.lift?1:S.t<PADDLE.loop(stk(),2).hold?2:3;
-const calmLabels={spot:{},rank:{R:[],L:[]},side:'R',moving:false,hy:0};let slotKey='';
-// average place of each body part, and the busiest muscles, over one loop
+const calmLabels={spot:{},moving:false,hy:0};let slotKey='';
+// average place of each body part over one loop
 function settle(){
   const A={head:()=>bp('head',[0,1.67,.15]),feet:()=>bp('footR',[-.1,.06,.05]).setZ(0),hip:()=>bp('root',[0,.98,-.1]),handR:()=>hands.R.clone(),shR:()=>P[IX.ua1R].clone(),elbowR:()=>elbows.R.clone()},lift={head:[.6,.36,0],feet:[-.1,.3,0],hip:[0,.3,0],handR:[0,.16,.36],shR:[0,.3,.3],elbowR:[.1,-.1,.36]};
-  const sum={},n=28,use=new Float32Array(36),m=mode(),L=PADDLE.loop(stk(),m);for(const k in A)sum[k]=v();
-  for(let i=0;i<n;i++){const t=m===1?L.hold+1.6+i/n*2:i/n*L.T;pose(t);for(const k in A)sum[k].add(A[k]());for(let j=0;j<36;j++)use[j]=Math.max(use[j],raw[j])}
+  const sum={},n=28,m=mode(),L=PADDLE.loop(stk(),m);for(const k in A)sum[k]=v();
+  for(let i=0;i<n;i++){const t=m===1?L.hold+1.6+i/n*2:i/n*L.T;pose(t);for(const k in A)sum[k].add(A[k]())}
   for(const k in A){const q=sum[k].multiplyScalar(1/n),o=lift[k];calmLabels.spot[k]=q.add(new V3(...o))}
   calmLabels.spot.nose=new V3(NOSE-.13,.32,0);calmLabels.spot.tail=new V3(NOSE-LEN+.08,.34,0);
-  for(const[s,o]of[['R',0],['L',1]])calmLabels.rank[s]=COPY.mus.map(x=>x[0]).sort((a,b)=>use[b*2+o]-use[a*2+o]).slice(0,5);slotKey='';
+  slotKey='';
 }
 const toPx=w=>{w.project(cam);return[(w.x+1)/2*VW,(1-w.y)/2*VH]};
 function labels(){
   const k=1-Math.exp(-(S.dt||.016)*5),want=[],C=calmLabels;let mv=false;C.hy+=(boat.position.y-C.hy)*(1-Math.exp(-(S.dt||.016)*2.5));
-  const topY=box($('wm')).b+34,step=VH<520?35:39;
-  const listY=S.mus?listTop(topY):topY;
-  if(S.pos==='bump'&&!S.mus){const b=bumpBeat();if(b){const q=toPx(new V3(.95,.62+C.hy,0));want.push({s:b,x:q[0],y:q[1],c:true})}}
-  else if(S.play&&!S.mus&&!held()||!S.play&&!S.mus&&!wrong()){} // words show only in a message moment
-  else if(S.mus&&!held()){
-    if(cam.position.z>.35)C.side='R';else if(cam.position.z<-.35)C.side='L';const o=C.side==='R'?0:1,ids=S.iso?[S.iso]:C.rank[C.side],key=C.side+ids+S.view+S.manual+VW+VH+S.pos;
-    if(slotKey!==key){slotKey=key;C.order=[...ids].sort((a,b)=>at(a,o)[1]-at(b,o)[1])}
-    C.order.forEach((id,i)=>{const m=COPY.mus.find(x=>x[0]===id);want.push({s:m[4]||m[1],x:66,y:listY+i*step,fix:true,a:glow[id*2+o],col:GCOL[id]})});
-  }else{
+  const topY=box($('wm')).b+34;
+  if(S.pos==='bump'){const b=bumpBeat();if(b){const q=toPx(new V3(.95,.62+C.hy,0));want.push({s:b,x:q[0],y:q[1],c:true})}}
+  else if(S.play?!held():!wrong()){} // words show only in a message moment
+  else{
     const T=S.pos==='wave'?COPY.waveTags[waveBeat()]:S.pos==='legs'&&S.scoot?COPY.tags.scoot:COPY.tags[S.pos];
     if(!(S.pos==='good'&&(S.manual||!/front|side/.test(S.view)))&&!(S.pos==='rest'&&PADDLE.beat(stk(),1,S.t)!==5))for(const[p,s]of T){const facing=Math.abs(Math.sin(orb.th)*Math.sin(orb.ph))>.93;if(facing&&/feet|hip|tail/.test(p))continue; // looking straight at the nose, the body hides these
       const w=C.spot[p].clone();if(facing&&p==='head')w.z+=wide?.42:.5;if(S.wv>.5){w.applyEuler(new THREE.Euler(0,0,clamp(boat.rotation.z,-.05,.3)))}w.y+=C.hy;const q=toPx(w);want.push({s,x:q[0],y:q[1],c:true})}
     want.sort((a,b)=>a.y-b.y);
   }
-  function at(id,o){const[a,p]=AN[id];return toPx(boat.localToWorld(bp(IX[a]===undefined?a+(o?'L':'R'):a,o?p:[-p[0],p[1],p[2]])))}
   let last=null;tags.forEach((T,i)=>{const o=want[i];if(!o){if(T.x!==null){T.x=null;T.d.style.display=T.p.style.display='none'}return}
-    if(T.k!==o.s){T.s.textContent=T.k=o.s;T.w=0}if(T.x===null){T.d.style.display='';T.w=0}if(!T.w)T.w=T.d.offsetWidth;T.b.style.display=S.mus?'':'none';T.p.style.display='none';
-    let x=o.x,y=o.y;const h=S.mus?33:26;if(o.c){x=clamp(x-T.w/2,8,VW-T.w-8-getSide());y=clamp(y-h/2,topY,VH-150);if(y>VH-340)x=clamp(x,62,Math.max(62,VW-T.w-62-getSide()));if(last&&Math.abs(y-last.y)<h+5&&x<last.x+last.w+6&&x+T.w>last.x-6)y=last.y+h+6;last={x,y,w:T.w}}
+    if(T.k!==o.s){T.s.textContent=T.k=o.s;T.w=0}if(T.x===null){T.d.style.display='';T.w=0}if(!T.w)T.w=T.d.offsetWidth;T.b.style.display='none';T.p.style.display='none';
+    let x=o.x,y=o.y;const h=26;if(o.c){x=clamp(x-T.w/2,8,VW-T.w-8-getSide());y=clamp(y-h/2,topY,VH-150);if(y>VH-340)x=clamp(x,62,Math.max(62,VW-T.w-62-getSide()));if(last&&Math.abs(y-last.y)<h+5&&x<last.x+last.w+6&&x+T.w>last.x-6)y=last.y+h+6;last={x,y,w:T.w}}
     if(T.x===null||S.dt>5||T.was!==o.s){T.x=x;T.y=y;T.go=false}else{const far=Math.hypot(x-T.x,y-T.y);if(far>(T.go?.6:7))T.go=true;else T.go=false;if(T.go){T.x+=(x-T.x)*k;T.y+=(y-T.y)*k;mv=true}} // small wobbles are ignored
     T.d.style.transform=`translate(${T.x.toFixed(1)}px,${T.y.toFixed(1)}px)`;
-    if(S.mus){T.a+=(o.a-T.a)*Math.min(1,k*1.6);const e=T.a;T.b.style.background=o.col;T.b.style.opacity=(.35+.65*e).toFixed(2);T.s.style.opacity=(.50+.50*e).toFixed(2)}else T.s.style.opacity=1
     T.was=o.s});
   C.moving=mv;
 }
@@ -649,19 +595,19 @@ function advance(dt){ // sim time
   let t=S.t+dt;if(t>=G.T){t-=G.T;S.wrap=1}step(t);S.T+=dt;}
 function draw(){
   S.Tw+=(S.T-(S.Tl===undefined?S.T:S.Tl))*mix(1,.47,S.k);S.Tl=S.T;aim();const lg=S.c.legs,A=Math.PI/180,T=S.T,wob=lg*lg*(1-.35*(1-S.c.back))*(Math.sin(T*4.1)+.35*Math.sin(T*6.7+1)),slip=S.c.look+S.c.side*.45+S.c.wide*.5,bal=S.pos==='rest'?.5*Math.sin(T*1.7)+.3*Math.sin(T*2.9):0;
-  S.wob=wob*A*5.2;pose(S.t);muscles(S.t);
+  S.wob=wob*A*5.2;pose(S.t);
   const rest=mode(),r=PADDLE.env(stk(),rest,S.t,'r'),l=PADDLE.env(stk(),rest,S.t,'l'),un=stk()==='two'?0:(S.stroke==='one'?1:.4)*(r.p1+r.p2-l.p1-l.p2);
   const xb=rest===3?G.X(S.t):PADDLE.crest(S.t),xc=rest===2?G.X(S.t):-40,sw=S.w,h=(x,z)=>(hgt(x,z,S.Tw,S.dist)+S.wv*swell(x,z,xc)+S.bp*small(x,z,xb))*sw;let hy=(h(.8,0)+h(0,0)+h(-.8,0))/3,pi=(h(1,0)-h(-1,0))/2*.8;
   if(S.bp>.01){pi=mix(pi,(h(1.15,0)-h(-1.15,0))/2.3*.95,S.bp);let a=0;for(const x of[-1.4,-.9,-.4,.1,.6,1.1])a+=h(x,0)/6;let q=-9;for(let x=NOSE-LEN+.25;x<NOSE-.25;x+=.15)q=Math.max(q,h(x,0)-pi*x);hy=mix(hy,Math.max(a,q+.028),S.bp)}
   if(S.wv>.5){pi=(h(1.35,0)-h(-1.35,0))/2.7;hy=mix(hy,Math.max(hy,(h(1.35,0)+h(-1.35,0))/2,h(1.6,0)-pi*1.6),.6)}
   const ro=(h(0,.28)-h(0,-.28))/.56*.6;
   boat.position.set(0,hy,0);boat.rotation.set(-(ro)+un*1.5*A+wob*3.4*A+bal*.6*A-S.c.look*4.2*A+S.c.side*2.4*A,-un*(.7+3.6*S.c.wide)*A+wob*.9*A+S.c.look*5.5*A-S.c.side*3.5*A,pi+(S.c.back*2.7-S.c.chin*.9-lg*.25)*A+(S.stroke==='two'?(r.p1-r.rec*.4)*.7*A:0),'YZX');
-  WU.uWv.value=WU.uBig.value=S.wv;WU.uBp.value=S.bp;WU.uBpF.value=S.bp;WU.uXb.value=xb;findNow();WU.uXc.value=xc;WU.uT.value=S.Tw;WU.uCut.value=S.k;WU.uSm.value=CHOP();WU.uS.value=S.dist;WU.uV.value=clamp(G.U(S.t)/.62,0,1.35);WU.uA.value=sw;WU.uNight.value=pal.night;WU.uSee.value=S.m;WU.uFar.value=clamp(cam.position.z*1.2,-1,1);WU.uHull.value.set(NOSE-LEN/2,LEN/2-.02,at(LEN*.45,1)*.965);wetLook(sw);sprayNow(sw);WU.uHi.value=ss(.25,.45,Math.abs(cam.position.y)/orb.r);WU.uTop.value=WU.uHi.value*(1-S.k); // looked at from above, the near edge of the water melts away; from the side it stays a clear cut
-  sea.visible=sw>.01;surf.material.visible=sw>.01;sand.material.opacity=sw*(1-S.wv);sand.visible=cam.position.y>-DEEP&&S.wv<.98;skirt.visible=S.wv<.5&&S.bp<.02;trail.visible=S.wv<.5&&S.lines&&S.m<.5;pad.visible=sw<.99&&sand.visible;pad.material.opacity=.17*(1-sw);level.material.opacity=.4*(1-sw);level.visible=sw<.98;
+  WU.uWv.value=WU.uBig.value=S.wv;WU.uBp.value=S.bp;WU.uBpF.value=S.bp;WU.uXb.value=xb;findNow();WU.uXc.value=xc;WU.uT.value=S.Tw;WU.uCut.value=S.k;WU.uSm.value=CHOP();WU.uS.value=S.dist;WU.uV.value=clamp(G.U(S.t)/.62,0,1.35);WU.uA.value=sw;WU.uNight.value=pal.night;WU.uFar.value=clamp(cam.position.z*1.2,-1,1);WU.uHull.value.set(NOSE-LEN/2,LEN/2-.02,at(LEN*.45,1)*.965);wetLook(sw);sprayNow(sw);WU.uHi.value=ss(.25,.45,Math.abs(cam.position.y)/orb.r);WU.uTop.value=WU.uHi.value*(1-S.k); // looked at from above, the near edge of the water melts away; from the side it stays a clear cut
+  sea.visible=sw>.01;surf.material.visible=sw>.01;sand.material.opacity=sw*(1-S.wv);sand.visible=cam.position.y>-DEEP&&S.wv<.98;skirt.visible=S.wv<.5&&S.bp<.02;trail.visible=S.wv<.5&&S.lines;pad.visible=sw<.99&&sand.visible;pad.material.opacity=.17*(1-sw);level.material.opacity=.4*(1-sw);level.visible=sw<.98;
   if(sw>.01){let i=0;WU.uN.value=0;const E=ev.map(e=>{let a=S.t-e.t;if(a<0)a+=G.T;return{e,a}}).sort((a,b)=>a.a-b.a);for(;i<8;i++){const o=E[i],u=WU.uE.value[i];if(o&&o.a<3.2){WU.uN.value=i+1;let d=G.D(S.t)-G.D(o.e.t);if(S.t<o.e.t)d+=G.d[G.N];u.set(o.e.x-d,o.e.z,o.a,o.e.w)}else u.set(0,0,-1,0)}
     ['R','L'].forEach((s,j)=>{const p=boat.localToWorld(hands[s].clone()),e=j?l:r;WU.uH.value[j].set(p.x-.05,p.z,clamp(1-Math.abs(p.y+.02)/.11)*clamp(e.p1+e.p2+(S.c.chin*e.rec)+.12),0)})}
-  boardMat.opacity=mix(1,cam.position.y<0?.3:.62,S.m);U.uM.value=S.m;U.uIso.value=S.iso;for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who;trailMat.opacity=mix(.9,.35,Math.max(S.m,sw*(wrong()?0:.55)));guideMat.opacity=S.m>.5?.3:.75;R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
-  $('view').classList.toggle('wet',S.sea==='ocean');R.render(scene,cam);labels();bars();
+  for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who;trailMat.opacity=mix(.9,.35,sw*(wrong()?0:.55));R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
+  $('view').classList.toggle('wet',S.sea==='ocean');R.render(scene,cam);labels();
 }
 const VEL={};
 function glide(o,k,to,dt,time,eps){const w=2/time,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),v=VEL[k]||0,d=o[k]-to,t=(v+w*d)*dt;let u=(v-w*t)*e,n=to+(d+t)*e;if(Math.abs(n-to)<eps&&Math.abs(u)<eps*12){n=to;u=0}VEL[k]=u;const moved=n!==o[k];o[k]=n;return moved}
@@ -669,7 +615,7 @@ let last=0;
 function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;let mv=false;
   const c=S.c,g=(o,k,to,sp)=>{const n=ease(o[k],to,dt,sp);if(n!==o[k]){o[k]=n;mv=true}};
-  const to=target();for(const k in to)g(c,k,to[k],5);g(S,'wv',S.pos==='wave'?1:0,6);g(S,'bp',S.pos==='bump'?1:0,2.5);if(glide(S,'w',S.water?1:0,dt,.56,.0015))mv=true;if(glide(S,'k',S.kTo,dt,.70,.0015))mv=true;if(glide(S,'m',S.mus?1:0,dt,.30,.0015))mv=true;
+  const to=target();for(const k in to)g(c,k,to[k],5);g(S,'wv',S.pos==='wave'?1:0,6);g(S,'bp',S.pos==='bump'?1:0,2.5);if(glide(S,'w',S.water?1:0,dt,.56,.0015))mv=true;if(glide(S,'k',S.kTo,dt,.70,.0015))mv=true;
   for(const k of['th','ph'])if(glide(orb,k,goal[k],dt,.68,.0015))mv=true;{const q={r:Math.log(orb.r)};if(glide(q,'r',Math.log(goal.r),dt,.68,.0008))mv=true;orb.r=VEL.r||q.r!==Math.log(goal.r)?Math.exp(q.r):goal.r}for(const k of['ox','oy'])if(glide(orb,k,goal[k],dt,.62,.3))mv=true
   if(cardTick())mv=true;pace(now);
   if(S.play&&!drag){const q=holdTick(now,dt);if(q){advance(dt*(q===1?S.rate:q));mv=true}else if(HOLD.until)mv=true}
@@ -721,14 +667,11 @@ seg('pWho',S.who,(v,e)=>{wear(v);store.set('who',v);S.rhy=FAVE[v];store.set('rhy
 function adjust(){const v=S.lift,d=Math.round(v*90);$('liftV').textContent=d<2?'½ inch':d+'°';$('liftR').setAttribute('aria-valuetext',d<2?'half an inch':d+' degrees');$('posV').textContent=S.scoot?'right spot':'too far back';$('scoot').textContent=S.scoot?'Slide back':'Scoot up'}
 $('scoot').addEventListener('click',()=>{S.scoot=!S.scoot;plan();sheet();adjust();say(2400)});
 $('liftR').addEventListener('input',e=>{S.lift=e.target.value/100;adjust();plan(true)});
-const press=(id,k,name,fn)=>$(id).addEventListener('click',()=>{S[k]=!S[k];fn&&fn();$(id).setAttribute('aria-pressed',S[k]);hint(name+(S[k]?' on':' off'));dirty=true});
 const SEAS={ocean:['Ocean','<path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1"/>'],cut:['Cutaway','<path d="M3 5v11.500a2.500 2.500 0 0 0 2.500 2.500h13a2.500 2.500 0 0 0 2.500-2.500V5M3 10.500c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0"/>'],dry:['No water','<path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M4.500 21L19.500 3"/>']},waves=()=>/wave|bump/.test(S.pos);
 function setSea(v){const was=S.sea;S.sea=v;S.water=v!=='dry';if(v!=='dry')S.kTo=v==='cut'?1:0;const b=$('bWater');b.querySelector('svg').innerHTML=SEAS[v][1];b.setAttribute('aria-label','Water: '+SEAS[v][0]);b.title='Water: '+SEAS[v][0];dirty=true;
-  // the muscle view lives only here, with no water: its button and its notes are gone everywhere else
-  {const on=v==='dry';$('bMus').hidden=!on;$('sTab').querySelector('[data-v=mus]').hidden=!on;if(!on){if(S.mus){S.mus=false;S.iso=0;slotKey='';$('bMus').setAttribute('aria-pressed',false)}if(S.notes)S.notes()}}
   // from far overhead a patch of water is too small to see, so the camera glides in, and back out with the ocean
-  if(!waves()){if(v!=='ocean'&&was==='ocean'&&S.view==='over'&&!S.manual&&!S.mus){S.near=true;goView('front',true)}else if(v==='ocean'&&S.near){S.near=false;if(S.view==='front'&&!S.manual)goView('over',true);else reframe()}else reframe()}}
-setSea('ocean');$('bWater').addEventListener('click',()=>{if(waves()){hint('Waves need the ocean');return}const L=['ocean','cut','dry'];setSea(L[(L.indexOf(S.sea)+1)%3]);hint(SEAS[S.sea][0])});press('bMus','mus','Muscles',()=>{S.iso=0;slotKey='';if(S.mus)tab='mus';if(S.view==='over'&&!S.manual)reframe()});
+  if(!waves()){if(v!=='ocean'&&was==='ocean'&&S.view==='over'&&!S.manual){S.near=true;goView('front',true)}else if(v==='ocean'&&S.near){S.near=false;if(S.view==='front'&&!S.manual)goView('over',true);else reframe()}else reframe()}}
+setSea('ocean');$('bWater').addEventListener('click',()=>{if(waves()){hint('Waves need the ocean');return}const L=['ocean','cut','dry'];setSea(L[(L.indexOf(S.sea)+1)%3]);hint(SEAS[S.sea][0])});
 function playing(on){S.play=on;speed();dirty=true}
 // left side: tools tuck into one button and go away by themselves after a few quiet seconds
 let tuckT;const tools=on=>{$('left').classList.toggle('shut',!on);$('bMore').setAttribute('aria-expanded',on);$('bMore').setAttribute('aria-label',on?'Hide tools':'Show tools');$('bMore').title=on?'Hide tools':'Show tools';if(!on&&/pSet|pRider/.test(openMenu))menu(null);poke()};
@@ -745,16 +688,12 @@ addEventListener('keydown',e=>{const d={ArrowRight:.1,ArrowLeft:-.1}[e.key];if(!
 addEventListener('keydown',e=>{if(e.key===' '&&!/BUTTON|INPUT/.test(document.activeElement.tagName)){e.preventDefault();playing(!S.play)}if(e.key==='Escape'){if(openMenu)menu(null,true);else if($('sheet').classList.contains('open'))show(false)}});
 
 /* ---------- coach notes: sits beside the simulator, never on top of it ---------- */
-let tab='coach';const setTab=seg('sTab','coach',v=>{tab=v;sheet();$('scroll').scrollTop=0});let barEls=[];S.notes=()=>{if(tab==='mus'){tab='coach';setTab(tab);if($('sheet').classList.contains('open'))sheet()}};
+let tab='coach';const setTab=seg('sTab','coach',v=>{tab=v;sheet();$('scroll').scrollTop=0});
 function sheet(){
-  const el=$('scroll'),n=o=>`<h2>${o.h}</h2><p>${o.a}</p><p style="margin-top:6px;font-weight:600">${o.b}</p>`;barEls=[];
+  const el=$('scroll'),n=o=>`<h2>${o.h}</h2><p>${o.a}</p><p style="margin-top:6px;font-weight:600">${o.b}</p>`;
   if(tab==='coach')el.innerHTML=n(COPY.pos[S.pos])+n(COPY.stroke[stk()])+(wrong()?`<p style="margin-top:12px;color:var(--mute)">About ${G.loss}% slower than good form. A simulation estimate. Teal path is good form, red is this one.</p>`:'');
-  else if(tab==='mus'){el.innerHTML='<h2>Muscles at work</h2><p>Brighter red means working harder, by our estimate. Tap one to see it alone.</p>'+COPY.groups.map(([gn,gd,col,ids])=>`<h3 class="mg">${gn}</h3><p class="mgd">${gd}</p>`+ids.map(id=>COPY.mus.find(m=>m[0]===id)).map(m=>`<button class="mus" data-i="${m[0]}" aria-pressed="${S.iso===m[0]}"><b>${m[1]}</b><u><i style="background:${col}"></i></u><span>${m[2]} Connects: ${m[3]}.</span></button>`).join('')).join('');
-    barEls=[...el.querySelectorAll('.mus')].map(b=>[+b.dataset.i,b.querySelector('u i')]);
-    el.querySelectorAll('.mus').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i;S.iso=S.iso===i?0:i;S.mus=true;$('bMus').setAttribute('aria-pressed',true);slotKey='';el.querySelectorAll('.mus').forEach(o=>o.setAttribute('aria-pressed',+o.dataset.i===S.iso));if(S.iso)goView([2,13].includes(S.iso)?'under':[15,14,6].includes(S.iso)?'front':'over');dirty=true}))}
   else el.innerHTML=COPY.about;
 }
-function bars(){if(!$('sheet').classList.contains('open'))return;for(const[i,e]of barEls)e.style.transform=`scaleX(${Math.max(act[i*2],act[i*2+1]).toFixed(2)})`}
 function show(on){menu(null);$('sheet').classList.toggle('open',on);$('sheet').style.transform='';$('bNotes').setAttribute('aria-expanded',on);if(on){setTab(tab);sheet()}layout();(on?$('bShut'):$('left').classList.contains('shut')?$('bMore'):$('bNotes')).focus({preventScroll:true});poke()}
 $('bNotes').addEventListener('click',()=>show(!$('sheet').classList.contains('open')));$('bShut').addEventListener('click',()=>show(false));
 {let y0=null;const g=$('grab'),s=$('sheet');g.addEventListener('pointerdown',e=>{if(!wide)y0=e.clientY});addEventListener('pointermove',e=>{if(y0!==null){const d=Math.max(0,e.clientY-y0);if(d>6){s.style.transition='none';s.style.transform=`translateY(${d}px)`}}});addEventListener('pointerup',e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;s.style.transition='';s.style.transform='';if(d>90)show(false)})}
@@ -764,6 +703,6 @@ new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data
 theme();plan();size(true);if(window.top!==window)root.classList.add('framed'); // leave room for the host page's own corner button
 playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
 $('wait').remove();
-window.__spt={setSea,glow,feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
+window.__spt={feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
 if(!window.__still)requestAnimationFrame(frame);
 }

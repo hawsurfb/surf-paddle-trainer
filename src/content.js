@@ -1,4 +1,4 @@
-// Words shown in the page: cues, coach notes, muscle list.
+// Words shown in the page: cues and coach notes.
 window.COPY={
  cues:{two:[['Reach','Both hands forward, stretch long.'],['Pull','All the way back to your hips.'],['Hold','Leave your hands back there. Feel it run.'],['Flip and come back','Turn the wrists over, wings out wide.'],['Glide','Hands stay back. Let the board run.'],['Rest','Elbows on the board. Stay balanced.']],
   one:[['Reach','One hand stretches as the other finishes.'],,,,['Glide','One hand forward, one back. Stay long.'],['Rest','Elbows on the board. Stay balanced.'],['Right pulls','Left hand comes back over the water.'],['Left pulls','Right hand comes back over the water.']]},
@@ -22,25 +22,5 @@ window.COPY={
   rest:{h:'Rest',a:'The board still runs on your last strokes.',b:'Elbows down softly, just inside the rails.'},
   bump:{h:'Small waves',a:'Paddle once or twice toward the wave to build a little speed. Then let the wave roll the board up while your arms come around to the front. Reach over the top and wait. When the nose lands on the other side, pull all the way back and let it run.',b:'One at a time works too. For the boost, most surfers bring both hands in, or let the second hand follow close behind the first.'},
   wave:{h:'Paddling for a rolling wave',a:'The tail lifts first. Pull harder then, do not stop.',b:'Quick look, long strokes, a few strong ones, then up.'}},
- // group, what it does, color, muscles in it
- groups:[["Pull","Drag the board past your hands.","#b32926",[1,2]],["Arms","Finish the pull and keep the hand firm.","#b32926",[3,15,14]],["Shoulders","Carry the arm out and around.","#b32926",[4,5,6,9]],["Shoulder blades","Slide and set the blade for a long reach.","#b32926",[17,7,8]],["Holding steady","Keep the chest, head and legs up.","#b32926",[10,16,13,11,12]]],
- // id, name, what it does, where it connects
- mus:[[1,'Lats','The main puller. Drags the arm from out front down to the hip.','Lower spine and pelvis to the inside of the upper arm'],
-  [3,'Triceps','Straightens the elbow to finish the push at the back.','Shoulder blade and upper arm to the elbow'],
-  [2,'Chest','Starts the pull and draws the arm in under you.','Breastbone and collarbone to the upper arm'],
-  [4,'Rear shoulder','Finishes the pull and lifts the arm out at the back.','Shoulder blade to the outside of the upper arm'],
-  [5,'Side shoulder','Carries the arm out wide on the way forward.','Top of the shoulder to the outside of the upper arm'],
-  [6,'Front shoulder','Brings the arm forward into the reach.','Collarbone to the outside of the upper arm'],
-  [7,'Upper traps','Lift the shoulder blade so the arm can clear the water.','Base of the skull and neck to the collarbone and shoulder blade'],
-  [8,'Mid and lower traps','Hold the shoulder blade flat while the lats pull.','Middle of the spine to the shoulder blade','Mid traps'],
-  [17,'Serratus','Slides the shoulder blade forward around the ribs, so the arm can reach long.','Side of the ribs to the inside edge of the shoulder blade'],
-  [9,'Rotator cuff','Keeps the arm bone centered, and turns the arm over on the flip.','Shoulder blade to the head of the upper arm'],
-  [15,'Forearm','Keeps the hand and wrist firm, like a paddle blade.','Elbow to the wrist and hand'],
-  [14,'Biceps','Helps bend the elbow at the start of the pull.','Shoulder blade to the forearm'],
-  [10,'Low back','Holds the chest up off the board.','Pelvis up along both sides of the spine'],
-  [16,'Back of neck','Holds the head up so you can see.','Upper spine to the base of the skull'],
-  [13,'Core','Ties the shoulders to the hips so the pull moves the board.','Ribs to the pelvis'],
-  [11,'Glutes','Keep the legs long and the hips still.','Pelvis to the thigh bone'],
-  [12,'Hamstrings','Hold the feet up. They work harder the longer the feet stay high.','Pelvis to just below the knee']],
- about:'<h2>About this model</h2><p>Pick your surfer and board from the tools at the lower left. Changing the board changes its shape, not the speed. Drag to turn it, pinch to zoom, and double tap to restore the framing. Tap the arrows to change the speed.</p><h3>What is measured</h3><p>Muscle order follows published surf paddling research: lats and middle back in the pull, chest and triceps with them, shoulders on the way back, and low back holding the chest up. Those studies used the single paddle. The 2-hand timing is worked out from the movement.</p><h3>What is estimated</h3><p>The board speed behind each comparison uses a real water drag calculation with rounded numbers. How much each mistake costs is an estimate, and the rocking and turning are drawn a little bigger than life so students can see it. The wave is a simple soft roller. The small chop moves a little slower than real water so it stays easy to watch. The small waves are about a foot high and evenly spaced, so the timing is easy to see.</p><h3>Sound</h3><p>The sounds are real recordings: splashes, and water being pushed by the pull (by AGFX, CC BY 3.0). It starts with your first tap. If you hear nothing, check that the phone is not on silent.</p><h3>Artwork</h3><p>Hawaii Soul Surfer Experience logo, supplied by the owner.</p><h3>Body model</h3><p>MakeHuman base mesh, public domain (CC0).</p>'
+ about:'<h2>About this model</h2><p>Pick your surfer and board from the tools at the lower left. Changing the board changes its shape, not the speed. Drag to turn it, pinch to zoom, and double tap to restore the framing. Tap the arrows to change the speed.</p><h3>What is estimated</h3><p>The board speed behind each comparison uses a real water drag calculation with rounded numbers. How much each mistake costs is an estimate, and the rocking and turning are drawn a little bigger than life so students can see it. The wave is a simple soft roller. The small chop moves a little slower than real water so it stays easy to watch. The small waves are about a foot high and evenly spaced, so the timing is easy to see.</p><h3>Sound</h3><p>The sounds are real recordings: splashes, and water being pushed by the pull (by AGFX, CC BY 3.0). It starts with your first tap. If you hear nothing, check that the phone is not on silent.</p><h3>Artwork</h3><p>Hawaii Soul Surfer Experience logo, supplied by the owner.</p><h3>Body model</h3><p>MakeHuman base mesh, public domain (CC0).</p>'
 };

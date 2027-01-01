@@ -1,1 +1,0 @@
-set -e; cd /home/claude/surf; if [ "$1" = all ]; then python3 bl2/carve.py; python3 bl2/strands.py; python3 bl2/mus2.py >/dev/null; python3 bl2/mus3.py; fi; bash mk33.sh; python3 realism.py; node --check site/app.js

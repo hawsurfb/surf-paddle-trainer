@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 35 (not released)
+- Muscle view removed: button, Muscles list, drawing code, images and the muscle paragraph in About. Saved on the branch `muscle-view-saved`. See docs/LATER-MUSCLE-VIEW.md.
+- The file went from 8.2 to 5.7 MB.
+
 ## 1.3, preview 34 (not released)
 - All muscles are natural muscle-tissue red: deep red at rest, fresh red at work. The five groups stay as headings in the list, without colors.
 
