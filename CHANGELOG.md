@@ -1,5 +1,11 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 21 (not released)
+**Necks and waistbands on both men**
+- Necks shorter (Tadeo about 2 inches, Jay about 1.3) and fuller. Faces, hair and glasses are unchanged.
+- A real waistband on both pairs of shorts: a flat band with a stitch line along each edge, small gathers below it, and a soft shadow where it meets the shirt or skin. It replaces the uneven cut edge.
+- The two halves of the shorts no longer cross at the center seam.
+
 ## 1.3, preview 20 (not released)
 **Jay shaped from his own measurements**
 - Torso about 14 inches wide at the armpits, tapering to 11.4 at the waist. Rounder shoulder caps, a lower slope from neck to shoulder.

@@ -1,3 +1,13 @@
+# Version 1.3, preview 21: checks, 2027-01-01
+
+`python3 tools/check.py`: 82 of 82 passed, as a single file.
+
+- Necks, waistbands and the center seam looked at from the side, above, behind and in front, for both men.
+- Hands inside the board 0.00 inch, forearm into the rail 0.59 inch at most, in the built-in check.
+- Diajour's data and the paddle motion files are byte for byte the same as preview 20.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, previews 19 and 20: checks, 2026-12-31
 
 `python3 tools/check.py`: 82 of 82 passed on each, as a single file.

@@ -88,7 +88,9 @@ for k in('jay','red'):
         for side,sg in(('R',-1),('L',1)):
             a,b=jn[IX['ua1'+side]],jn[IX['la1'+side]];d=b-a;t=(p-a)@d/(d@d);q=p-(a+np.clip(t,0,1)[:,None]*d);n=np.linalg.norm(q,axis=1)+1e-9;out_=np.clip((q[:,0]*sg+.35*q[:,1])/n,0,1);g=ss(-.25,.02,t)*(1-ss(.18,.42,t))*np.clip(W1('ua1'+side,'ua2'+side)+.6*W1('clav'+side),0,1)*(p[:,0]*sg>0)*(n<.12)
             p=p+q*((c['delt']-1)*1.6*out_*g)[:,None]
+    nw={float(a):b for a,b in c['neckw'].items()};ky=sorted(nw);yn=p[:,1]/IN;g=(curve(yn,ky,[nw[y] for y in ky])-1)*(1-ss(2.5,4.4,p[:,2]/IN))*np.clip(1-arm,0,1)*(yn>ky[0]) # a fuller neck: sides and back, never the jaw
     hk=np.clip(head,0,1)[:,None];p=p*(1-hk*((head>.98)&(yy>62.9))[:,None])+p0*(hk*((head>.98)&(yy>62.9))[:,None])
+    p=p.copy();p[:,0]*=1+g;p[:,2]+=(p[:,2]-1.7*IN)*.6*g
     m_=(abs(p[:,1]/IN-53)<3.5);print(k,'across the shoulders',round(2*abs(p[m_&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085),0]).max()/IN,1));disp=p-p0;print(k,'pounds',round(volume(p),1),'| widths',{y:tuple(round(v,1) for v in level(p,y)[:2]) for y in(32,34,36,38,40,42,44,46,48,50,52,54,56,58)})
     out[k]=dict(p=p,p0=p0,nr=normals(p,p0),disp=disp)
 # clothes, hair, eyes and contact points ride on the nearest skin
@@ -101,7 +103,7 @@ def enc(p):
     a=np.round((p-off)*32000);assert abs(a).max()<32767;return base64.b64encode(a.astype(np.int16).tobytes()).decode()
 encn=lambda n:None
 def cloth(k,d,fit=None):
-    q=P(d['p']);n=ride(k,q,fit);f=np.frombuffer(base64.b64decode(d['f']),np.uint16).reshape(-1,3).astype(int);u,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);a=_n(n,f,inv.reshape(-1),len(u));old=np.frombuffer(base64.b64decode(d['nr']),np.int8)
+    q=P(d['p']);n=ride(k,q,fit);mid=q[:,0];n[:,0]=np.where(abs(mid)<.0015,0,np.where(mid>0,np.maximum(n[:,0],.0006),np.minimum(n[:,0],-.0006)));f=np.frombuffer(base64.b64decode(d['f']),np.uint16).reshape(-1,3).astype(int);u,inv=np.unique(np.round(q,5),axis=0,return_inverse=True);a=_n(n,f,inv.reshape(-1),len(u));old=np.frombuffer(base64.b64decode(d['nr']),np.int8)
     b=_n(q,f,inv.reshape(-1),len(u));cnt=len(old)//len(q);on=old.reshape(len(q),cnt)[:,:3]/127.;s=np.sign((b*on).sum(1))[:,None];s[s==0]=1
     r=old.reshape(len(q),cnt).copy();r[:,:3]=np.clip(np.round(a*s*127),-127,127);return dict(p=enc(n),nr=base64.b64encode(r.tobytes()).decode())
 def body(k,nr):
@@ -112,9 +114,45 @@ def touch(k,T):
     for n,t in T.items():
         q=np.array(t['p']).reshape(-1,3);r[n]=dict(t,p=[round(float(x),4) for x in ride(k,q).reshape(-1)])
     return r
+# waistband: a smooth ring around the waist, sitting on whatever is widest there (skin, shirt or shorts)
+Y0,Y1=CFG['band'];CUT=Y0+.45
+def ring(k,clothes):
+    N=144;tri=[out[k]['p'][F][(arm[F]<.3).all(1)]]
+    for d,r in clothes:tri.append(P(r['p'])[np.frombuffer(base64.b64decode(d['f']),np.uint16).reshape(-1,3).astype(int)])
+    tri=np.concatenate(tri);b=out[k]['p'];m=(abs(b[:,1]/IN-(Y0+Y1)/2)<1)&(arm<.3);zc=(b[m,2].max()+b[m,2].min())/2
+    th=np.linspace(0,2*np.pi,N+1)[:-1];dr=np.stack([np.sin(th),np.cos(th)],1) # starts at the front, hidden under the belly
+    prof=[(-.03,-.0030),(0,.0006),(.035,.0026),(.12,.0036),(.3,.0040),(.5,.0041),(.7,.0040),(.88,.0036),(.965,.0026),(1.0,.0004),(1.03,-.0035)]
+    ys=np.array([Y0+(Y1-Y0)*v for v,_ in prof])*IN;R=np.zeros((len(ys),N))
+    for a,y in enumerate(ys):
+        h=tri[:,:,1]-y;c=(h.min(1)<0)&(h.max(1)>0);t=tri[c];h=h[c]
+        for q,hh in zip(t,h):
+            e=[q[i]+(q[j]-q[i])*hh[i]/(hh[i]-hh[j]) for i,j in((0,1),(1,2),(2,0)) if hh[i]*hh[j]<0]
+            if len(e)!=2:continue
+            A=np.array([e[0][0],e[0][2]-zc]);D=np.array([e[1][0],e[1][2]-zc])-A
+            den=dr[:,0]*D[1]-dr[:,1]*D[0];den[abs(den)<1e-12]=1e-12;r=(A[0]*D[1]-A[1]*D[0])/den;u=(A[0]*dr[:,1]-A[1]*dr[:,0])/den
+            ok=(u>=-.001)&(u<=1.001)&(r>0);R[a]=np.where(ok,np.maximum(R[a],r),R[a])
+    from scipy.ndimage import gaussian_filter1d as gf
+    R=np.maximum(gf(R,2.2,axis=1,mode='wrap'),gf(R,1,axis=1,mode='wrap')-.0006);R=gf(R,1.2,axis=0,mode='nearest')
+    R+=np.array([o for _,o in prof])[:,None];n=len(ys);q=np.stack([R*dr[:,0],np.repeat(ys[:,None],N,1),zc+R*dr[:,1]],2)
+    q=np.concatenate([q,q[:,:1]],1);M=N+1;v=q.reshape(-1,3);f=[]
+    for a in range(n-1):
+        for c in range(N):i=a*M+c;f+=[(i,i+1,i+M),(i+1,i+M+1,i+M)]
+    f=np.array(f);_,inv=np.unique(np.round(v,6),axis=0,return_inverse=True);inv=inv.reshape(-1);nr=_n(v,f,inv,inv.max()+1)
+    if (nr[n//2*M+10]@np.array([dr[10,0],0,dr[10,1]]))<0:f=f[:,::-1];nr=-nr
+    t=cKDTree(out[k]['p'][arm<.3]);idx=np.where(arm<.3)[0];D,i=t.query(v,k=14);w=1/(D+.012)**2;w/=w.sum(1,keepdims=True);full=np.zeros((len(v),len(names)))
+    for a in range(14):
+        for b_ in range(4):np.add.at(full,(np.arange(len(v)),I[idx[i[:,a]],b_]),w[:,a]*W[idx[i[:,a]],b_])
+    G=full.reshape(n,M,-1);G[:]=gf(G[:,:N],3,axis=1,mode='wrap')[:,list(range(N))+[0]];G=.5*G+.5*G.mean(0,keepdims=True);full=G.reshape(len(v),-1);o=np.argsort(-full,1)[:,:4];w=np.take_along_axis(full,o,1);w/=w.sum(1,keepdims=True);wi=np.floor(w*255).astype(int);wi[:,0]+=255-wi.sum(1)
+    arc=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(q[n//2],axis=0),axis=1))]);rp=np.stack([np.tile(arc,n),np.repeat([x for x,_ in prof],M),np.zeros(len(v))],1)
+    e=lambda a,t:base64.b64encode(np.ascontiguousarray(a).astype(t).tobytes()).decode()
+    return dict(n=len(v),p=enc(v),nr=e(np.round(nr*127),np.int8),i=e(o,np.uint8),w=e(wi,np.uint8),f=e(f,np.uint16),c=e(np.full((len(v),4),255),np.uint8),r=e(np.round((rp-off)*32000),np.int16))
+def level_cut(d,r): # the shorts stop on a level line behind the band
+    a=np.frombuffer(base64.b64decode(d['c']),np.uint8).reshape(-1,4).copy();y=P(r['p'])[:,1]/IN;m=y>36.2;a[m,3]=np.clip(np.round(127.5+(CUT-y[m])*40),0,255);r['c']=base64.b64encode(a.tobytes()).decode()
 res={'rig':{'jp':[[round(float(x),5) for x in r] for r in jn]},'al0':float(np.linalg.norm(jm[IX['ua1R']]-jm[IX['la1R']])+np.linalg.norm(jm[IX['la1R']]-jm[IX['handR']])),'sh0':float(jm[IX['ua1R']][1]-jm[0][1]),
 'red':{'body':body('red',B['body']['nr']),'shorts':cloth('red',B['shorts'],band(*CFG['red']['shorts'])),'touch':touch('red',B['touch'])},
 'jay':{'body':body('jay',J['body']['nr']),'shorts':cloth('jay',J['shorts'],band(*CFG['jay']['shorts'])),'top':cloth('jay',J['top']),'touch':touch('jay',J['touch'])}}
+level_cut(B['shorts'],res['red']['shorts']);level_cut(J['shorts'],res['jay']['shorts'])
+res['red']['band']=ring('red',[(B['shorts'],res['red']['shorts'])]);res['jay']['band']=ring('jay',[(J['shorts'],res['jay']['shorts']),(J['top'],res['jay']['top'])]);res['bandy']=[Y0*IN,Y1*IN]
 json.dump(res,open('men.json','w'))
 q=lambda a,b:np.linalg.norm(jn[IX[a]]-jn[IX[b]])/IN
 print('shoulders',round(q('ua1R','ua1L'),1),'upper arm',round(q('ua1R','la1R'),1),'forearm',round(q('la1R','handR'),1),'hips',round(q('th1R','th1L'),1),'height',round(H/IN,1))
