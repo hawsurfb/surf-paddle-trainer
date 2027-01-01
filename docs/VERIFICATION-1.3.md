@@ -1,3 +1,14 @@
+# Version 1.3, previews 19 and 20: checks, 2026-12-31
+
+`python3 tools/check.py`: 82 of 82 passed on each, as a single file.
+
+- Hands inside the board: 0.03 inch at most. Three surfers, three boards, four modes, every stroke.
+- Forearm into the rail: Jay 1.0 inch at most, Tadeo 0.8, Diajour 0.6.
+- Inside of the hand to the rail while pulling: about half an inch on average, 1.3 at most (measured on preview 19).
+- Diajour's data and the paddle motion files are byte for byte the same as preview 18.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 18: checks, 2026-12-31
 
 `python3 tools/check.py`: 82 of 82 passed on the single file.

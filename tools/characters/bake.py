@@ -1,6 +1,8 @@
 # Builds Jay and Tadeo from Diajour's proportions: her skeleton and build, scaled to their height, blended with the male body, then set to a slim surfer's measures.
 import json,base64,numpy as np,sys
 from scipy.spatial import cKDTree
+from scipy.interpolate import PchipInterpolator
+def curve(x,xs,ys):return PchipInterpolator(xs,ys)(np.clip(x,xs[0],xs[-1]))
 IN=.0254
 def load(f):
     s=open(f).read();return json.loads(s[s.index('{'):s.rindex('}')+1]),s[:s.index('{')],s[s.rindex('}')+1:]
@@ -45,7 +47,7 @@ def limb_fit(p,j,chain,weights,target,ends):
             best=np.full(len(p),9.);ax=np.zeros_like(p);u=np.zeros(len(p))
             for k in range(len(js)-1):
                 d=js[k+1]-js[k];t=np.clip((p-js[k])@d/(d@d),0,1);c=js[k]+t[:,None]*d;q=np.linalg.norm(p-c,axis=1);m=q<best;best[m]=q[m];ax[m]=c[m];u[m]=k+t[m]
-            s=np.interp(u,[ends[0]]+T+[ends[1]],[1 if ends[2] else r[0]]+r+[1 if ends[3] else r[-1]])
+            s=curve(u,[ends[0]]+T+[ends[1]],[1 if ends[2] else r[0]]+r+[1 if ends[3] else r[-1]])
             p=p+(p-ax)*((s-1)*np.clip(ok,0,1))[:,None]
     return p
 arm=W1(*LR('ua1','ua2','la1','la2','hand'));leg=W1(*LR('th1','th2','ca1','ca2','foot'));head=W1('head','nk2')+.5*W1('nk1')
@@ -56,8 +58,8 @@ def outline(p,goal):
         ys=sorted(goal);r=[]
         for y in ys:w,d,c=level(p,y);r.append((goal[y][0]/w,goal[y][1]/d,c))
         r=np.array(r);y=p[:,1]/IN;S=np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))
-        b=np.clip(1-arm-head+.5*arm*(1-ss(.07,.16,S)),0,1)*ss(ys[0]-3,ys[0],y)*(1-ss(ys[-1],ys[-1]+2,y))
-        p=p.copy();p[:,0]+=p[:,0]*(np.interp(y,ys,r[:,0])-1)*b;c=np.interp(y,ys,r[:,2]);p[:,2]+=(p[:,2]-c)*(np.interp(y,ys,r[:,1])-1)*b
+        b=np.clip(1-arm-head+.5*arm*(1-ss(.07,.16,S)),0,1)*ss(ys[0]-4,ys[0],y)*(1-ss(ys[-1],ys[-1]+1.5,y))
+        p=p.copy();p[:,0]+=p[:,0]*(curve(y,ys,r[:,0])-1)*b;c=curve(y,ys,r[:,2]);p[:,2]+=(p[:,2]-c)*(curve(y,ys,r[:,1])-1)*b
     return p
 def volume(p):t=p[F];return abs(np.einsum('ij,ij->i',t[:,0],np.cross(t[:,1],t[:,2])).sum()/6)*1000*2.2046
 def normals(p,key):
@@ -75,14 +77,19 @@ for k in('jay','red'):
     hips=ss(29,33,p0[:,1]/IN)*(1-ss(40,44,p0[:,1]/IN))
     bv=c['build']*(1-np.clip(head,0,1))*(1-.9*front)*(1-.5*hips)
     bv=bv*(1-np.clip(W1(*LR('hand'))*1.0+.0,0,1))
-    o=(p0-cm)*(1-bv)[:,None]+(pd-cd)*bv[:,None]
+    yy=p0[:,1]/IN;nz=(ss(55.5,58,yy)*(1-ss(61.2,63,yy))*np.clip(1-arm,0,1))[:,None];src=p0+(pm['red']-p0)*nz*(k=='jay') # Tadeo's cleaner neck slope
+    o=(src-cm)*(1-bv)[:,None]+(pd-cd)*bv[:,None]
     hd=np.clip(W1(*LR('hand')),0,1);o*=(1-.09*hd)[:,None]
     p=cn+o
     p=outline(p,{float(a):b for a,b in c['outline'].items()})
     p=limb_fit(p,jn,['ua1','la1','hand'],['ua1','ua2','la1','la2','hand'],{float(a):b for a,b in c['arm'].items()},(0,2,False,False))
     p=limb_fit(p,jn,['th1','ca1','foot'],['th1','th2','ca1','ca2'],{float(a):b for a,b in c['leg'].items()},(.1,1.95,True,True))
-    hk=np.clip(head,0,1)[:,None];p=p*(1-hk*(head>.98)[:,None])+p0*(hk*(head>.98)[:,None])
-    disp=p-p0;print(k,'pounds',round(volume(p),1),'| widths',{y:tuple(round(v,1) for v in level(p,y)[:2]) for y in(32,34,36,38,40,42,44,46,48,50,52,54,56,58)})
+    if c.get('delt'): # rounder caps on the shoulders, on the outside only
+        for side,sg in(('R',-1),('L',1)):
+            a,b=jn[IX['ua1'+side]],jn[IX['la1'+side]];d=b-a;t=(p-a)@d/(d@d);q=p-(a+np.clip(t,0,1)[:,None]*d);n=np.linalg.norm(q,axis=1)+1e-9;out_=np.clip((q[:,0]*sg+.35*q[:,1])/n,0,1);g=ss(-.25,.02,t)*(1-ss(.18,.42,t))*np.clip(W1('ua1'+side,'ua2'+side)+.6*W1('clav'+side),0,1)*(p[:,0]*sg>0)*(n<.12)
+            p=p+q*((c['delt']-1)*1.6*out_*g)[:,None]
+    hk=np.clip(head,0,1)[:,None];p=p*(1-hk*((head>.98)&(yy>62.9))[:,None])+p0*(hk*((head>.98)&(yy>62.9))[:,None])
+    m_=(abs(p[:,1]/IN-53)<3.5);print(k,'across the shoulders',round(2*abs(p[m_&(W1(*LR('ua1','ua2','clav'))>.5)&(np.minimum(np.linalg.norm(p-jn[IX['ua1R']],axis=1),np.linalg.norm(p-jn[IX['ua1L']],axis=1))<.085),0]).max()/IN,1));disp=p-p0;print(k,'pounds',round(volume(p),1),'| widths',{y:tuple(round(v,1) for v in level(p,y)[:2]) for y in(32,34,36,38,40,42,44,46,48,50,52,54,56,58)})
     out[k]=dict(p=p,p0=p0,nr=normals(p,p0),disp=disp)
 # clothes, hair, eyes and contact points ride on the nearest skin
 def ride(k,q,fit=None):

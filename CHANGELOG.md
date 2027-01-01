@@ -1,5 +1,11 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 20 (not released)
+**Jay shaped from his own measurements**
+- Torso about 14 inches wide at the armpits, tapering to 11.4 at the waist. Rounder shoulder caps, a lower slope from neck to shoulder.
+- Upper arm fullest below the shoulder and narrower above the elbow. The forearm flares past the elbow, then thins to the wrist.
+- About 142 pounds by body volume. Tadeo about 139.
+
 ## 1.3, preview 19 (not released)
 **Jay and Tadeo rebuilt from Diajour's proportions**
 - Their skeletons were the reason the arms looked wrong: shoulders 16.4 inches between the joints and long forearms. Both are now blended toward hers: shoulders 14.6, forearms 9.8 instead of 10.8.
