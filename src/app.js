@@ -89,18 +89,22 @@ const BUMPF='vec3 bmp(vec3 P,vec3 N,float h){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,
 const mapOf=src=>{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,1,1);const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;dirty=true};im.src=src;return t};
 // soft muscle relief: the image holds the slope, so the light bends without adding any shape to draw
 const BUMPM='uniform sampler2D uMap,uMap2;uniform vec2 uArm;uniform float uMg;vec3 bmm(vec3 P,vec3 N,vec2 dh){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(dh.x*r+dh.y*t));}\n';let RELIEF,RELIEF2;const ARMB=new THREE.Vector2(.4,.4);
-const mkBody=(src,waist,shirt)=>{if(waist&&!RELIEF){RELIEF=mapOf(BODY.relief.map);RELIEF2=mapOf(BODY.relief.map2)}const bodyMat=new THREE.MeshStandardMaterial({map:tex(src,0,1),roughness:.52,skinning:true});
-bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uWet:WET});if(waist){s.uniforms.uMap={value:RELIEF};s.uniforms.uMap2={value:RELIEF2};s.uniforms.uArm={value:ARMB};s.uniforms.uMg={value:BODY.relief.g}}s.vertexShader='attribute float cov;varying float vK;varying vec2 vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=cov;vH=position.xy;');
-  s.fragmentShader=(waist?BUMPM:'')+'varying float vK;varying vec2 vH;uniform float uWet;uniform float uAct[34];uniform float uM,uIso;uniform sampler2D uId,uFib;vec3 mGlow;\n'+WETN+s.fragmentShader
+// Muscles light up on the surfer's own skin, and through the clothes. Resting muscles keep a faint warmth; the harder one works, the brighter it gets.
+const MUSG=`uniform float uAct[34];uniform float uM,uIso;vec3 mGlow;
+  void muscle(inout vec3 c,float idv,float f,float cloth){mGlow=vec3(0.);if(uM<.001)return;int k=int(floor(idv*255./4.+.5));c=mix(c,c*.66,uM*cloth);if(k<2)return;
+   float a=uAct[k],on=smoothstep(.06,.30,f),other=(uIso>.5&&abs(floor(float(k)/2.)-uIso)>.1)?1.:0.;
+   float e=smoothstep(.60,.93,a)*(1.-other),h=smoothstep(.38,.66,a)*(1.-other),s=(.50+.70*f); // e: doing the work, h: holding steady
+   c=mix(c,mix(vec3(.30,.022,.024),vec3(.60,.008,.012),e)*s,uM*on*(.09*(1.-other)+.15*h+.76*e));
+   mGlow=vec3(.80,.016,.014)*uM*on*(.35+.65*f)*e*e*.55;}`;
+const idOf=src=>{const t=mapOf(src);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return t};
+const mkBody=(src,waist,shirt,ao)=>{const aoT=mapOf(ao);if(waist&&!RELIEF){RELIEF=mapOf(BODY.relief.map);RELIEF2=mapOf(BODY.relief.map2)}const bodyMat=new THREE.MeshStandardMaterial({map:tex(src,0,1),roughness:.52,skinning:true});
+bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uWet:WET,uAo:{value:aoT}});if(waist){s.uniforms.uMap={value:RELIEF};s.uniforms.uMap2={value:RELIEF2};s.uniforms.uArm={value:ARMB};s.uniforms.uMg={value:BODY.relief.g}}s.vertexShader='attribute float cov;varying float vK;varying vec2 vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=cov;vH=position.xy;');
+  s.fragmentShader=(waist?BUMPM:'')+'uniform sampler2D uAo;varying float vK;varying vec2 vH;uniform float uWet;uniform sampler2D uId,uFib;\n'+MUSG+WETN+s.fragmentShader
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(waist?'{vec2 g=(mix(texture2D(uMap,vUv).rg,texture2D(uMap2,vUv).rg,mix(uArm.x,uArm.y,smoothstep(-.012,.012,vH.x)))*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vUv)),dot(g,dFdy(vUv))));}':'')).replace('#include <map_fragment>',`#include <map_fragment>
-    if(vK>.93&&uM<.4)discard;${waist?`if(uM<.4&&abs(vH.x)<.27&&vH.y<${(shirt||WB0+.012).toFixed(4)}&&vH.y>${waist.toFixed(4)})discard; // skin under the shorts`:''} // skin under the surf top
-    mGlow=vec3(0.);diffuseColor.rgb*=1.-.10*uWet;${waist?`{float d=vH.y-${WB1.toFixed(4)};diffuseColor.rgb*=1.-step(-.03,d)*step(abs(vH.x),.24)*(1.-uM)*(.42*exp(-max(d,0.)/.0035)+.16*exp(-max(d,0.)/.016));}`:''}
-    if(uM>.001){int k=int(floor(texture2D(uId,vUv).r*255./4.+.5));float f=texture2D(uFib,vUv).r,a=k>1?uAct[k]:0.;
-      float on=smoothstep(.06,.30,f);float dim=(uIso>.5&&abs(floor(float(k)/2.)-uIso)>.1)?1.:0.;a*=1.-dim;
-      vec3 ghost=vec3(.42,.50,.52),rest=vec3(.30,.065,.055),hot=vec3(.95,.055,.008);
-      vec3 m=mix(rest,hot,smoothstep(.20,.98,a))*(.40+.80*f);
-      m=mix(m,vec3(.17,.20,.21)*(.45+.8*f),dim*.92);vec3 c=mix(ghost,m,on);diffuseColor.rgb=mix(diffuseColor.rgb,c,uM);mGlow=hot*on*f*a*a*.32*uM;}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n{float w=wn(vUv*70.)*.6+wn(vUv*260.)*.4;roughnessFactor=mix(roughnessFactor,mix(.20,.46,w),uWet*(1.-uM));}')
+    if(vK>.93)discard;${waist?`if(abs(vH.x)<.27&&vH.y<${(shirt||WB0+.012).toFixed(4)}&&vH.y>${waist.toFixed(4)})discard; // skin under the shorts`:''} // skin under the surf top
+    diffuseColor.rgb*=1.-.10*uWet;{float a=smoothstep(.05,.80,texture2D(uAo,vUv).b);diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.40,.37)+vec3(.50,.60,.63)*a,1.);}${waist?`{float d=vH.y-${WB1.toFixed(4)};diffuseColor.rgb*=1.-step(-.03,d)*step(abs(vH.x),.24)*(.42*exp(-max(d,0.)/.0035)+.16*exp(-max(d,0.)/.016));}`:''}
+    muscle(diffuseColor.rgb,texture2D(uId,vUv).r,texture2D(uFib,vUv).r,0.);`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n{float w=wn(vUv*70.)*.6+wn(vUv*260.)*.4;roughnessFactor=mix(roughnessFactor,mix(.20,.46,w),uWet);}')
   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mGlow;')};bodyMat.customProgramCacheKey=()=>'body'+(waist||0)+(shirt||'');return bodyMat};
 const vc=(r,o)=>new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:r,skinning:true},o)),
   crisp=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};return m}; // cut the cloth and hair edges per pixel
@@ -111,9 +115,12 @@ const BZ='-.004',BY='.715';
 const JEYES=Object.assign({},BODY.eyes,{p:JAY.eyes}),JRIG=Object.assign({},BODY.rig,{jp:JAY.jp}),JSK=skelOf(JAY.jp.map(p=>new V3(...p)));
 const RIDERS={red:{touch:BODY.touch,all:[],cloth:[]},mia:{touch:MIA.touch,rig:MIA.rig,all:[],cloth:[]},jay:{touch:JAY.touch,rig:JRIG,all:[],cloth:[]}},wetMats=[];
 { // Red shorts
-  const o=RIDERS.red,bm=mkBody(BODY.skin,0.7030);wetMats.push(bm);const sh=skin(BODY.shorts,(m=>{const t=artTex('badge');m.onBeforeCompile=s=>{s.uniforms.uB={value:t};s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');s.fragmentShader='varying vec3 vP;uniform sampler2D uB;\n'+BUMPF+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 Q=vP;float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,dn)*(1.-smoothstep(.012,.085,dn));float h=fd*(.0011*sin(th*19.+2.2*sin(th*3.+1.)+Q.y*14.)+.0008*sin(th*31.+1.7*sin(th*5.)-Q.y*22.));normal=bmp(-vViewPosition,normal,h);}').replace('#include <color_fragment>',`#include <color_fragment>
+  const o=RIDERS.red,bm=mkBody(BODY.skin,0.7030,0,BODY.ao);wetMats.push(bm);const sh=skin(BODY.shorts,(m=>{const t=artTex('badge'),mt=mapOf(BODY.shorts.map),mid=idOf(BODY.shorts.mid),mfi=mapOf(BODY.shorts.mfib);m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uMid:{value:mid},uMf:{value:mfi}});s.uniforms.uB={value:t};s.uniforms.uMap={value:mt};s.uniforms.uMg={value:BODY.shorts.g};s.vertexShader='varying vec2 vMu;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vMu=uv;');s.fragmentShader='varying vec3 vP;uniform sampler2D uB,uMid,uMf;varying vec2 vMu;\n'+MUSG+BUMPF+BUMPM+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 g=(texture2D(uMap,vMu).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}').replace('#include <color_fragment>',`
+#include <color_fragment>
+if(vP.y<.8){if(vP.y<0.6190)discard;diffuseColor.a=1.;float h=vP.y-0.6190,w=fwidth(h);diffuseColor.rgb*=(1.-.34*(1.-smoothstep(.0009-w,.0009+w,abs(h-.0225))))*(.78+.22*smoothstep(0.,.0035,h));}diffuseColor.rgb*=mix(1.,smoothstep(-.25,.85,texture2D(uMap,vMu).b),.60);
 {float d=${WB0.toFixed(4)}-vP.y;diffuseColor.rgb*=1.-.45*exp(-max(d,0.)/.004)-.10*exp(-max(d,0.)/.02);}
-{vec2 q=vec2(.5+(vP.z-(${BZ}))/(.057*${(ART.badge.w/ART.badge.h).toFixed(4)}),.5+(vP.y-${BY})/.057);if(vP.x<-.10&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 g=texture2D(uB,q);diffuseColor.rgb=mix(diffuseColor.rgb,pow(g.rgb,vec3(2.2)),g.a);}}`).replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>'badge';return m})(vc(.85,{side:THREE.DoubleSide,alphaTest:.5})));
+{vec2 q=vec2(.5+(vP.z-(${BZ}))/(.057*${(ART.badge.w/ART.badge.h).toFixed(4)}),.5+(vP.y-${BY})/.057);if(vP.x<-.10&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 g=texture2D(uB,q);diffuseColor.rgb=mix(diffuseColor.rgb,pow(g.rgb,vec3(2.2)),g.a);}}
+muscle(diffuseColor.rgb,texture2D(uMid,vMu).r,texture2D(uMf,vMu).r,1.);`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=mGlow;').replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>'badge';return m})(vc(.85,{side:THREE.DoubleSide,alphaTest:.5})));
   o.all=[manEyes(),skin(Object.assign({},BODY.body,BODY.mw),bm)];o.cloth=[sh];
   // Short straight hair in thin layers, lying forward and down from the crown. It fades out at the hairline.
   const LAY=8;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
@@ -135,14 +142,14 @@ const RIDERS={red:{touch:BODY.touch,all:[],cloth:[]},mia:{touch:MIA.touch,rig:MI
 let makeCloth;
 const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,dn)*(1.-smoothstep(.012,.085,dn));float h=fd*(.0011*sin(th*19.+2.2*sin(th*3.+1.)+Q.y*14.)+.0008*sin(th*31.+1.7*sin(th*5.)-Q.y*22.));',TUG='float th=atan(Q.x,Q.z),up=Q.y-1.0262;float fd=smoothstep(.0,.008,up)*(1.-smoothstep(.015,.075,up));float h=fd*.0009*sin(th*13.+2.*sin(th*3.)+Q.y*30.);'; // small gathers below the band, a light pull in the shirt above it
 { // Surf instructor: navy top with the words across the shoulder blades, khaki shorts, short curls over a fade, black shades
-  const o=RIDERS.jay,bm=mkBody(JAY.skin,0.7215,1.13);wetMats.push(bm);
+  const o=RIDERS.jay,bm=mkBody(JAY.skin,0.7215,1.13,JAY.ao);wetMats.push(bm);
   const words=document.createElement('canvas');words.width=1024;words.height=150;const wt=new THREE.CanvasTexture(words);wt.anisotropy=8;
   const write=()=>{const x=words.getContext('2d'),T='SURF INSTRUCTOR';x.fillStyle='#000';x.fillRect(0,0,1024,150);x.fillStyle='#fff';x.textBaseline='alphabetic';let f=150;const w=()=>{x.font=`600 ${f}px "Hanken Grotesk",system-ui,Arial,sans-serif`;return x.measureText(T).width+T.length*f*.045};while(w()>1000&&f>40)f-=2;let px=(1024-w()+f*.045)/2;for(const ch of T){x.fillText(ch,px,75+f*.35);px+=x.measureText(ch).width+f*.045}wt.needsUpdate=true;dirty=true};write();
   document.fonts&&document.fonts.load('600 100px "Hanken Grotesk"').then(write,()=>{});
   // Cloth is colored from the body's rest position, so seams, panels and words stay sharp and move with the shirt.
-  const cloth=(p,body,cut,tx,bump)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,skinning:true},p));m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWords:{value:tx||wt},uWet:WET});
-    s.vertexShader='attribute vec3 rp;varying vec3 vR,vQ;varying vec4 vC;\n#ifndef USE_COLOR\nattribute vec4 color;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR=rp;vC=color;vQ=position;');
-    s.fragmentShader='uniform sampler2D uWords;uniform float uWet;varying vec3 vR,vQ;varying vec4 vC;'+BUMPF+'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ln(float d,float w){float a=fwidth(d);return 1.-smoothstep(w-a,w+a,abs(d));}float st(float d){float a=fwidth(d);return smoothstep(-a,a,d);}\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{'+cut+'vec3 c;float ax=abs(vR.x);'+body+'diffuseColor.rgb=c*(1.-.22*uWet);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.50,uWet*.8);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(bump?'{vec3 Q=vQ;'+bump+'normal=bmp(-vViewPosition,normal,h);}':'')).replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>body+(bump||'');return m};
+  const cloth=(p,body,cut,tx,bump,map)=>{const mt=map&&mapOf(map.map),mt2=map&&map.map2?mapOf(map.map2):mt,mid=map&&idOf(map.mid),mfi=map&&mapOf(map.mfib);const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,skinning:true},p));m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWords:{value:tx||wt},uWet:WET});if(map)Object.assign(s.uniforms,U,{uMid:{value:mid},uMf:{value:mfi},uMap:{value:mt},uMap2:{value:mt2},uMg:{value:map.g},uArm:{value:ARMB}});
+    s.vertexShader=(map?'varying vec2 vMu;':'')+'attribute vec3 rp;varying vec3 vR,vQ;varying vec4 vC;\n#ifndef USE_COLOR\nattribute vec4 color;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR=rp;vC=color;vQ=position;'+(map?'vMu=uv;':''));
+    s.fragmentShader='uniform sampler2D uWords;uniform float uWet;varying vec3 vR,vQ;varying vec4 vC;'+BUMPF+(map?BUMPM+MUSG+'uniform sampler2D uMid,uMf;varying vec2 vMu;'+'vec3 fold(vec2 u,float x){return mix(texture2D(uMap,u).rgb,texture2D(uMap2,u).rgb,mix(uArm.x,uArm.y,smoothstep(-.02,.02,x)));}':'')+'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ln(float d,float w){float a=fwidth(d);return 1.-smoothstep(w-a,w+a,abs(d));}float st(float d){float a=fwidth(d);return smoothstep(-a,a,d);}\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{'+cut+'vec3 c;float ax=abs(vR.x);'+body+(map?'c*=mix(1.,smoothstep(-.25,.85,fold(vMu,vQ.x).b),.60);':'')+''+(map?'muscle(c,texture2D(uMid,vMu).r,texture2D(uMf,vMu).r,1.);':'')+'diffuseColor.rgb=c*(1.-.22*uWet);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.50,uWet*.8);').replace('#include <emissivemap_fragment>',map?'totalEmissiveRadiance+=mGlow;':'').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(map?'{vec2 g=(fold(vMu,vQ.x).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}':'')+(bump?'{vec3 Q=vQ;'+bump+'normal=bmp(-vViewPosition,normal,h);}':'')).replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};m.customProgramCacheKey=()=>body+(bump||'')+(map?'m':'');return m};
   const NAVY='vec3(.0085,.0125,.034)',SLATE='vec3(.050,.082,.205)',TAN='vec3(.36,.23,.12)',KHAKI='vec3(.33,.265,.165)';
   const top=skin(JAY.top,cloth({roughness:.62,side:THREE.DoubleSide},`
   c=${NAVY};float t=max(0.,dot(vec3(ax,vR.yz)-vec3(.208,1.411,.019),vec3(.652,-.758,-.012))/.2546);float lo=1.352+.020*smoothstep(.05,.16,ax)-.17*t,hi=lo+.046+.012*t;
@@ -150,7 +157,7 @@ const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,d
   float s1=max(ln(vR.y-lo,.0011),ln(vR.y-hi,.0011))*st(ax-.028);
   float hem=ln((vC.r-.5)*.06-.012,.0009);
   c=mix(c,${TAN},.9*max(s1,hem));c*=.93+.14*hs(floor(vR.xy*900.)+floor(vR.z*900.));
-  vec2 wq=vec2(.5-vR.x/.262,.5+(vR.y-1.312)/.0384);if(vR.z<.0&&wq.x>0.&&wq.x<1.&&wq.y>0.&&wq.y<1.)c=mix(c,vec3(.86,.815,.70),texture2D(uWords,wq).r*.97);{float d=vQ.y-${WB1.toFixed(4)};c*=1.-.5*exp(-max(d,0.)/.004)-.12*exp(-max(d,0.)/.02);}`,'if(vC.r<.5||vQ.y<'+(WB0+.008).toFixed(4)+')discard;',null,TUG),JSK);
+  vec2 wq=vec2(.5-vR.x/.262,.5+(vR.y-1.312)/.0384);if(vR.z<.0&&wq.x>0.&&wq.x<1.&&wq.y>0.&&wq.y<1.)c=mix(c,vec3(.86,.815,.70),texture2D(uWords,wq).r*.97);{float d=vQ.y-${WB1.toFixed(4)};c*=1.-.5*exp(-max(d,0.)/.004)-.12*exp(-max(d,0.)/.02);}`,'if(vC.r<.5||vQ.y<'+(WB0+.008).toFixed(4)+')discard;',null,null,JAY.top),JSK);
   makeCloth=cloth;
   // Waistband: a flat woven band with a stitch line along each edge. vR.x runs around the waist, vR.y from the bottom edge to the top.
   const waistband=(d,col,rough,sk)=>skin(d,cloth({roughness:rough,side:THREE.DoubleSide},`
@@ -159,7 +166,7 @@ const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,d
   const sh=skin(JAY.shorts,cloth({roughness:.9,side:THREE.DoubleSide},`
   c=${KHAKI};float z=vR.z-.012-.10*(vR.y-.8);float leg=ax-.115;float edge=st(leg);
   float str=st(.017-abs(z))*edge;c=mix(c,vec3(.27,.052,.040),str);c=mix(c,vec3(.022),max(ln(abs(z)-.017,.0016),ln(abs(z)-.023,.0010))*edge);
-  c=mix(c,${KHAKI}*.62,ln(vR.x,.0009));c*=.90+.18*hs(floor(vR.xy*700.)+floor(vR.z*700.));{float d=${WB0.toFixed(4)}-vQ.y;c*=1.-.45*exp(-max(d,0.)/.004)-.10*exp(-max(d,0.)/.02);}`,'if(vC.a<.5)discard;',null,FOLD),JSK);
+  c=mix(c,${KHAKI}*.62,ln(vR.x,.0009));c*=.90+.18*hs(floor(vR.xy*700.)+floor(vR.z*700.));{float d=${WB0.toFixed(4)}-vQ.y;c*=1.-.45*exp(-max(d,0.)/.004)-.10*exp(-max(d,0.)/.02);}{float h=vQ.y-0.6379;c*=1.-.34*ln(h-.0225,.0009);c*=.78+.22*smoothstep(0.,.0035,h);}`,'if(vQ.y<.8?vQ.y<0.6379:vC.a<.5)discard;',null,null,JAY.shorts),JSK);
   o.cloth=[top,sh,waistband(JAY.band,KHAKI,.88,JSK)];RIDERS.red.cloth.push(waistband(BODY.band,'vec3(.60,.040,.014)',.82));o.all=[manEyes(JEYES,JSK),skin(Object.assign({},BODY.body,JAY.body),bm,JSK)];
   // Hair: thin layers over a tight fade. Each layer keeps only the tips of tiny coils, so the edge is soft and full.
   const LAY=11;for(let i=0;i<=LAY;i++){const k=i/LAY,h=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.86,skinning:true,vertexColors:true,transparent:i===0,alphaTest:i?.5:0});
@@ -181,16 +188,16 @@ float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(
     bar(new V3(s*.0665,1.672,zf(.0665,1.672)-.003),new V3(s*.0820,1.6705,.088),.0045,.0105);bar(new V3(s*.0820,1.6705,.0905),new V3(s*.0862,1.664,.036),.004,.0095)}
   bar(new V3(-.008,1.670,zf(0,1.67)-.002),new V3(.008,1.670,zf(0,1.67)-.002),.0045,.008);onHead(G0,1);o.all.push(G0)}
 { // Coral suit: her own body, joints, spring suit and pony tail
-  const o=RIDERS.mia,J=MIA.rig.jp.map(p=>new V3(...p)),sk=skelOf(J),bm=mkBody(MIA.skin);wetMats.push(bm);
+  const o=RIDERS.mia,J=MIA.rig.jp.map(p=>new V3(...p)),sk=skelOf(J),bm=mkBody(MIA.skin,0,0,MIA.ao);wetMats.push(bm);
   
   o.cloth=[skin(MIA.suit,makeCloth({roughness:.60,side:THREE.DoubleSide},`
   vec3 INKY=vec3(.016,.013,.022),CORAL=vec3(.68,.155,.115),SEAM=vec3(.80,.66,.52);
   float side=ax-(.088+.030*smoothstep(1.06,.90,vR.y)+.034*smoothstep(1.08,1.24,vR.y)),slv=(vC.g-.5)*.12;c=INKY;
   float pan=max(st(side)*(1.-st(vR.y-1.262+.10*ax)),st(slv));c=mix(c,CORAL,pan);
-  float yoke=1.262-.10*ax;c=mix(c,SEAM,.85*max(max(ln(side,.0010)*(1.-st(vR.y-yoke)),ln(slv,.0010)),ln((vC.r-.5)*.06-.010,.0009)));
+  float yoke=1.262-.10*ax;c=mix(c,SEAM,.85*max(max(ln(side,.0010)*(1.-st(vR.y-yoke)),ln(slv,.0010)),ln(hf-.010,.0009)));
   float py=vR.y-1.186+.05*ax*ax*20.,bk=1.-smoothstep(-.012,.004,vR.z),pl=st(.088-abs(py))*(1.-pan)*bk;c=mix(c,vec3(.42,.49,.585),pl);c=mix(c,SEAM,.85*ln(abs(py)-.088,.0010)*(1.-pan)*bk);
   {vec2 q=vec2(.5-vR.x/.200,.5+(vR.y-1.186)/(.200*${(ART.back.h/ART.back.w).toFixed(4)}));vec4 g=texture2D(uWords,q);if(bk>.5&&q.x>.002&&q.x<.998&&q.y>.002&&q.y<.998)c=mix(c,pow(g.rgb,vec3(2.2)),g.a);}
-  float zip=ln(vR.x,.0013)*(max(st(vR.y-1.279),st(1.092-vR.y)))*st(vR.y-1.05)*step(vR.z,.0);c=mix(c,vec3(.03),zip);c*=.93+.14*hs(floor(vR.xy*900.)+floor(vR.z*900.));`,'if(vC.r<.5)discard;',artTex('back')),sk)];
+  float zip=ln(vR.x,.0013)*(max(st(vR.y-1.279),st(1.092-vR.y)))*st(vR.y-1.05)*step(vR.z,.0);c=mix(c,vec3(.03),zip);c*=.93+.14*hs(floor(vR.xy*900.)+floor(vR.z*900.));`,'float hf=(vC.r-.5)*.06;{vec3 q=vec3(abs(vQ.x),vQ.yz);if(q.y<.85)hf=dot(q-vec3(.1187,.6502,.0483),vec3(-.036,.9988,-.0336))-.007;else if(q.x>.17&&q.y<1.33&&vC.r<.97)hf=-dot(q-vec3(.2665,1.2242,.0159),vec3(.7005,-.7133,-.0218))-.006;hf=clamp(hf,-.03,.03);}if(hf<0.)discard;',artTex('back'),null,MIA.suit),sk)];
   o.all=[skin(Object.assign({},BODY.body,MIA.body),bm,sk)];
   // Hair: one shell over the whole scalp plus the length down the back. Strands are drawn from the hair's own direction.
   const EC=new V3(...MIA.eyec),hairMat=(vs,body)=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.42,skinning:true,side:THREE.DoubleSide});m.onBeforeCompile=s=>{
@@ -556,7 +563,7 @@ function labels(){
     let x=o.x,y=o.y;const h=S.mus?33:26;if(o.c){x=clamp(x-T.w/2,8,VW-T.w-8-getSide());y=clamp(y-h/2,topY,VH-150);if(y>VH-340)x=clamp(x,62,Math.max(62,VW-T.w-62-getSide()));if(last&&Math.abs(y-last.y)<h+5&&x<last.x+last.w+6&&x+T.w>last.x-6)y=last.y+h+6;last={x,y,w:T.w}}
     if(T.x===null||S.dt>5||T.was!==o.s){T.x=x;T.y=y;T.go=false}else{const far=Math.hypot(x-T.x,y-T.y);if(far>(T.go?.6:7))T.go=true;else T.go=false;if(T.go){T.x+=(x-T.x)*k;T.y+=(y-T.y)*k;mv=true}} // small wobbles are ignored
     T.d.style.transform=`translate(${T.x.toFixed(1)}px,${T.y.toFixed(1)}px)`;
-    if(S.mus){T.a+=(o.a-T.a)*Math.min(1,k*1.6);T.b.style.opacity=(.18+.82*T.a).toFixed(2)}
+    if(S.mus){T.a+=(o.a-T.a)*Math.min(1,k*1.6);const e=ss(.45,.92,T.a);T.b.style.opacity=(.18+.82*e).toFixed(2);T.s.style.opacity=(.55+.45*e).toFixed(2)}else T.s.style.opacity=1
     T.was=o.s});
   C.moving=mv;
 }
@@ -638,7 +645,7 @@ function draw(){
   sea.visible=sw>.01;surf.material.visible=sw>.01;sand.material.opacity=sw*(1-S.wv);sand.visible=cam.position.y>-DEEP&&S.wv<.98;skirt.visible=S.wv<.5&&S.bp<.02;trail.visible=S.wv<.5&&S.lines&&S.m<.5;pad.visible=sw<.99&&sand.visible;pad.material.opacity=.17*(1-sw);level.material.opacity=.4*(1-sw);level.visible=sw<.98;
   if(sw>.01){let i=0;WU.uN.value=0;const E=ev.map(e=>{let a=S.t-e.t;if(a<0)a+=G.T;return{e,a}}).sort((a,b)=>a.a-b.a);for(;i<8;i++){const o=E[i],u=WU.uE.value[i];if(o&&o.a<3.2){WU.uN.value=i+1;let d=G.D(S.t)-G.D(o.e.t);if(S.t<o.e.t)d+=G.d[G.N];u.set(o.e.x-d,o.e.z,o.a,o.e.w)}else u.set(0,0,-1,0)}
     ['R','L'].forEach((s,j)=>{const p=boat.localToWorld(hands[s].clone()),e=j?l:r;WU.uH.value[j].set(p.x-.05,p.z,clamp(1-Math.abs(p.y+.02)/.11)*clamp(e.p1+e.p2+(S.c.chin*e.rec)+.12),0)})}
-  boardMat.opacity=mix(1,cam.position.y<0?.3:.62,S.m);U.uM.value=S.m;U.uIso.value=S.iso;for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who&&S.m<.4;trailMat.opacity=mix(.9,.35,Math.max(S.m,sw*(wrong()?0:.55)));guideMat.opacity=S.m>.5?.3:.75;R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
+  boardMat.opacity=mix(1,cam.position.y<0?.3:.62,S.m);U.uM.value=S.m;U.uIso.value=S.iso;for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who;trailMat.opacity=mix(.9,.35,Math.max(S.m,sw*(wrong()?0:.55)));guideMat.opacity=S.m>.5?.3:.75;R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
   $('view').classList.toggle('wet',S.sea==='ocean');R.render(scene,cam);labels();bars();
 }
 const VEL={};

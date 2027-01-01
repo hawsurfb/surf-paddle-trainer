@@ -1,3 +1,13 @@
+# Version 1.3, preview 28: checks, 2027-01-01
+
+`python3 tools/check.py`: 84 of 84 passed, as a single file.
+
+- Clothes: same drawing time and triangle count as preview 27 in the software renderer.
+- Muscle view looked at on all three surfers, in every camera, in the ocean, the cutaway and at night, and with one muscle alone.
+- Bodies and paddling motion are unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 27: checks, 2027-01-01
 
 `python3 tools/check.py`: 84 of 84 passed, as a single file.

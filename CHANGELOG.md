@@ -1,5 +1,11 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 28 (not released)
+**Clothes and muscles**
+- Clothes draped in Blender: soft folds in Jay's shirt that change with his arms, creased shorts on both men, light folds in Diajour's suit, clean stitched hems. Saved as images, so nothing is added to draw.
+- Muscle view: surfers keep their own skin and clothes. Muscles doing the work glow bright red, muscles holding steady stay faint, and the glow shows through the clothes. The names on the left dim and brighten with them.
+- The glow follows the same effort estimate as before, with the steady holders set lower so the movers stand out.
+
 ## 1.3, preview 27 (not released)
 **Diajour's neck**
 - Her head sits over her neck while paddling, and she looks ahead. The back of the neck is about an inch shorter, the same as the men's.
