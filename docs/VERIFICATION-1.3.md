@@ -1,3 +1,13 @@
+# Version 1.3, preview 26: checks, 2027-01-01
+
+`python3 tools/check.py`: 84 of 84 passed, as a single file. Checks for the new water button, menus and speeds replaced the old ones, and two were added.
+
+- Each change was stepped frame by frame: no jumps in zoom, turn, water or muscle color.
+- Day and night looked at, in every camera, with both menus open.
+- Bodies, paddling motion and Diajour are unchanged from preview 25.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 25: checks, 2027-01-01
 
 `python3 tools/check.py`: 82 of 82 passed, as a single file.

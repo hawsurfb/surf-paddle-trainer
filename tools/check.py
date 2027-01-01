@@ -22,7 +22,7 @@ async def main():
     for w,h,fr in[(393,430,1),(402,520,1),(393,650,1),(402,680,1),(440,770,1),(360,650,1),(1440,900,1)]+[(*q,0) for q in[(360,780),(384,832),(393,852),(402,874),(412,891),(420,912),(440,956),(780,360),(852,393),(956,440),(768,1024),(1024,768),(1440,900)]]:
       pg=await page(b,w,h,True,reduced_motion='reduce');bad=[]
       if fr: await pg.evaluate("()=>document.documentElement.classList.add('framed')")
-      for name,js in[('start',''),('tools',"bMore.click()"),('surfer and board',"bSet.click()"),('technique',"bMode.click()"),('mistakes',"document.querySelector('#pTop [data-v=mist]').click()"),('legs',"document.querySelector('#pErr [data-v=legs]').click()"),('coach',"bNotes.click()"),('closed',"bShut.click()"),('muscles',"bMus.click()"),('folded',"bMore.click()"),('settings',"bGear.click()")]:
+      for name,js in[('start',''),('tools',"bMore.click()"),('board',"bSet.click()"),('surfer and paddle',"bWho.click()"),('technique',"bMode.click()"),('mistakes',"document.querySelector('#pTop [data-v=mist]').click()"),('legs',"document.querySelector('#pErr [data-v=legs]').click()"),('coach',"bNotes.click()"),('closed',"bShut.click()"),('muscles',"bMus.click()"),('folded',"bMore.click()"),('settings',"bGear.click()")]:
         await pg.evaluate('()=>{'+js+';__spt.setT(__spt.S.t)}');await pg.wait_for_timeout(450);o=await pg.evaluate(E_)
         for k in['small','off','hit']:
           if o[k]: bad.append((name,k,o[k]))
@@ -30,12 +30,16 @@ async def main():
       ok(f'layout {w}x{h}'+(' inside Claude' if fr else ''),not bad and not pg.er,(bad,pg.er) if bad or pg.er else '');await pg.context.close()
     pg=await page(b,393,740);S=lambda e:pg.evaluate('()=>{const s=__spt,S=s.S;return '+e+'}');E=pg.evaluate
     ok('silent until touched',await S('!s.snd.cx'));t0=await S('S.T');await pg.wait_for_timeout(1500);ok('swims by itself',(await S('S.T'))>t0)
-    ok('opens at 1x, straight down, all the way out, centred',await S("S.rate===1&&S.view==='over'&&!S.manual&&s.goal.r===40&&s.goal.ox===0&&s.goal.oy===0"))
+    ok('opens at 1.5x, straight down, all the way out, centred',await S("S.rate===1.5&&S.view==='over'&&!S.manual&&s.goal.r===40&&s.goal.ox===0&&s.goal.oy===0"))
     await E('()=>bMus.click()');z=await S('s.goal.r');await E('()=>bMus.click()');ok('muscles move in close, then back out',z<15 and await S('s.goal.r')==40,z)
     ok('cards off, code kept',await S("s.CARDS===false&&!document.getElementById('card')"));ok('four buttons on the right',await E("()=>[...rail.querySelectorAll('button')].length")==4);ok('no pause button',await E("()=>!document.getElementById('play')"))
     ok('left tools start folded',await E("()=>document.getElementById('left').classList.contains('shut')&&getComputedStyle(tools).visibility==='hidden'"))
     await pg.click('#bMore');await pg.wait_for_timeout(400);ok('tools open',await pg.is_visible('#bWater'));ok('water sound runs with no breath parts',await S("!!s.snd.cx&&!s.snd.words&&!s.snd.fo&&!s.snd.hf&&!s.snd.hand&&!s.snd.hull&&s.snd.one.in.length===3&&s.snd.one.out.length===3&&s.snd.one.pull.length===3&&!s.SP.bub.visible&&s.SP.bub.geometry.attributes.position.count===0"))
-    for q in['bWater','bMus']: a=await pg.get_attribute('#'+q,'aria-pressed');await pg.click('#'+q);ok(q+' toggles',await pg.get_attribute('#'+q,'aria-pressed')!=a);await pg.click('#'+q)
+    seq=[await S('[S.sea,S.water,S.view].join()')]
+    for i in range(3): await pg.click('#bWater');seq.append(await S('[S.sea,S.water,S.view].join()')+('!' if (await pg.get_attribute('#bWater','aria-label')).split(': ')[1]!=['Cutaway','No water','Ocean'][i] else ''))
+    ok('water goes round: ocean, cutaway, no water, ocean, and the camera comes back',seq==['ocean,true,over','cut,true,front','dry,false,front','ocean,true,over'],seq)
+    calm=await E("()=>{const s=__spt,S=s.S,k=S.k,r=()=>{let m=0;for(let x=-2;x<2;x+=.1)for(let t=0;t<9;t+=.3)m=Math.max(m,Math.abs(s.hgt(x+.12,.4,t,0)-s.hgt(x,.4,t,0)));return m};S.k=0;const a=r();S.k=1;const b=r();S.k=k;return [a,b]}");ok('cutaway water is smoother than the ocean',calm[1]<calm[0]*.95,[round(x*1000,2) for x in calm])
+    for q in['bMus']: a=await pg.get_attribute('#'+q,'aria-pressed');await pg.click('#'+q);ok(q+' toggles',await pg.get_attribute('#'+q,'aria-pressed')!=a);await pg.click('#'+q)
     await pg.wait_for_timeout(7600);ok('tools fold away by themselves',await E("()=>document.getElementById('left').classList.contains('shut')"))
     await pg.click('#bMore');await pg.wait_for_timeout(350);await pg.click('#bSet');await pg.wait_for_timeout(7000);ok('but wait while you choose',await E("()=>!document.getElementById('left').classList.contains('shut')&&pSet.classList.contains('open')"));await pg.keyboard.press('Escape')
     ok('arm button shows the other way',await pg.inner_text('#bArm')=='1' and await S('S.stroke')=='two');await pg.click('#bArm');ok('tap 1, it becomes 2',await pg.inner_text('#bArm')=='2' and await S('S.stroke')=='one');await pg.click('#bArm');ok('and back',await pg.inner_text('#bArm')=='1')
@@ -43,8 +47,8 @@ async def main():
     for i in range(6): await pg.click('#bView');v.append(await S('S.view'))
     ok('camera taps through and round',v==['front','side','head','under','over','front'],v);v=[]
     for i in range(6): await pg.click('#bSlow');v.append(await S('S.rate'))
-    ok('play button steps speed and round',v==[.5,.25,1.5,2,1,.5] and '½' in await pg.inner_text('#bSlow'),v)
-    for i in range(4): await pg.click('#bSlow')
+    ok('play button steps speed and round',v==[2,.5,1,1.5,2,.5] and 'Slower, 1 of 4' in await pg.get_attribute('#bSlow','aria-label') and await E("()=>document.querySelectorAll('#rateB .ff .on').length")==1,v)
+    for i in range(2): await pg.click('#bSlow')
     for m in['short','weak','wide','side','look','chin','legs']:
       await pg.click('#bMode')
       if await pg.is_visible('#pTop'): await pg.click('#pTop [data-v=mist]')
@@ -57,6 +61,7 @@ async def main():
     ok('mistake name shown plainly',await pg.inner_text('#fault')=='Legs up');await E("()=>{liftR.value=0;liftR.dispatchEvent(new Event('input'))}");ok('feet height reads out',await pg.inner_text('#liftV')=='½ inch');await pg.click('#scoot');ok('scoot up',await pg.inner_text('#posV')=='right spot')
     await pg.click('#bMode');await pg.click('#pErr [data-v=good]');ok('back to good form',await S('S.pos')=='good' and not await pg.is_visible('#fault') and not await pg.is_visible('#adj'))
     for m in['bump','wave','rest','good']: await pg.click('#bMode');await pg.click(f'#pTop [data-v={m}]');ok('technique '+m,await S('S.pos')==m)
+    await E("()=>bWater.click()");await pg.click('#bMode');await pg.click('#pTop [data-v=bump]');w=[await S('S.sea')];await E("()=>bWater.click()");w.append(await S('S.sea'));await pg.click('#bMode');await pg.click('#pTop [data-v=good]');w.append(await S('S.sea'));await E("()=>{bWater.click();bWater.click()}");w.append(await S('S.sea'));ok('waves bring the ocean, then the cutaway comes back',w==['ocean','ocean','cut','ocean'],w)
     await pg.click('#bMode');await pg.click('#pTop [data-v=bump]');await pg.wait_for_timeout(1500);seen=set();y=[]
     for i in range(260):
       await pg.wait_for_timeout(250);w=await E("()=>[...document.querySelectorAll('.tag')].filter(e=>e.style.display!=='none').map(e=>e.textContent).join()");y.append(await S('s.boat.position.y'));seen.add(w)
@@ -78,14 +83,14 @@ async def main():
     for q in['#pWho [data-v=mia]','#pRhy [data-v=long]','#bArm','#pRhy [data-v=fol]','#pWho [data-v=red]','#pWho [data-v=jay]']: await C(q);seq.append(await RY())
     ok('rhythm: favorite comes with the surfer, any surfer can change it',seq==['mia,fol,two,1','mia,long,two,1','mia,long,one,0','mia,fol,two,1','red,long,two,1','jay,long,two,1'],seq)
     ok('follow: second hand is half a second behind',await E("()=>{const P=PADDLE,T=P.loop('fol',0).T;for(let t=1;t<T-.1;t+=.1){const a=P.phase('fol',0,t),b=P.phase('fol',0,(t+.5)%T);if(Math.abs(a.r-b.l)>1e-6)return false}return true}"))
-    for q in['mia','red','jay']: await pg.click('#bSet');await pg.click(f'#pWho [data-v={q}]');ok('surfer '+q,(await S('S.who'))==q)
+    for q in['mia','red','jay']: await pg.click('#bWho');await pg.click(f'#pWho [data-v={q}]');ok('surfer '+q,(await S('S.who'))==q)
     ok('hidden emblem comes up and lights up',await E("()=>{const s=__spt,k=s.S.dist;s.S.dist=s.FIND.first-9;s.draw();const a=s.WU.uEg.value;s.S.dist=s.FIND.first-.8;s.draw();const b=s.WU.uEg.value;s.S.dist=k;s.draw();return a===0&&b===1&&!!s.WU.uEm.value.image&&s.sand!==0}"))
     await pg.mouse.move(190,150);await pg.mouse.down();await pg.mouse.move(240,175,steps=4);await pg.mouse.up();ok('drag turns the view',await S('S.manual'))
     if await E("()=>document.getElementById('left').classList.contains('shut')"): await pg.click('#bMore');await pg.wait_for_timeout(350)
     await E('()=>bNotes.click()');await pg.wait_for_timeout(600);ok('coach opens',await E("()=>document.activeElement.id")=='bShut');await pg.keyboard.press('Escape');await pg.wait_for_timeout(400);ok('Escape closes coach',await E("()=>document.activeElement.id") in('bNotes','bMore'))
     j=await E("()=>{const s=__spt,G=PADDLE.glide('two',3,s.S.c);let m=0;for(let t=0;t<11;t+=.0007){const a=((G.X(t)-PADDLE.crest(t))%15+15)%15;m=Math.max(m,Math.min(a,15-a))}return m}");ok('small waves never jump between crests',j<1e-6,j)
     ok('no errors in live run',not pg.er,pg.er);await pg.context.close()
-    pg=await page(b,393,780,False,reduced_motion='reduce');ok('reduced motion waits for play',not await pg.evaluate("()=>__spt.S.play"));await pg.click('#bSlow');ok('play starts it',await pg.evaluate("()=>__spt.S.play&&__spt.S.rate===1"));await pg.context.close()
+    pg=await page(b,393,780,False,reduced_motion='reduce');ok('reduced motion waits for play',not await pg.evaluate("()=>__spt.S.play"));await pg.click('#bSlow');ok('play starts it',await pg.evaluate("()=>__spt.S.play&&__spt.S.rate===1.5"));await pg.context.close()
     c=await b.new_context(viewport={'width':393,'height':700});pg=await c.new_page();await pg.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null");await pg.route(lambda u:u.startswith('https'),lambda r:r.abort());await pg.goto('file://'+ROOT);await pg.wait_for_timeout(1500);ok('clear message without 3D',"cannot show 3D" in await pg.inner_text('#wait'));await c.close()
     await b.close()
   print(sum(res),'of',len(res),'passed')

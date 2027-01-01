@@ -1,5 +1,13 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 26 (not released)
+**Water, menus and speed**
+- The water button goes round: ocean, cutaway, no water. The cutaway is a patch of clear water around the surfer, slower and smoother. The ocean is unchanged.
+- The camera, the water and the muscle view ease in and out, so changes glide. From far overhead the camera comes in for the cutaway and goes back with the ocean.
+- Two small box menus, each beside its own icon: surfboard sizes, and surfer with paddle style.
+- Four speeds shown as arrows: half, normal, one and a half, double. Opens at one and a half.
+- Waves always use the ocean. The view you had comes back afterward.
+
 ## 1.3, preview 25 (not released)
 **The approved bodies for Jay and Tadeo**
 - Backs are widest at the shoulder blades and taper evenly to the waist. The blades slide apart when the arms reach forward and pull together when they go back.
