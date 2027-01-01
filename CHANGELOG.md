@@ -1,5 +1,10 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 27 (not released)
+**Diajour's neck**
+- Her head sits over her neck while paddling, and she looks ahead. The back of the neck is about an inch shorter, the same as the men's.
+- Her ponytail lies on her back in every part of the stroke. Her body, face shape, suit and paddling are unchanged.
+
 ## 1.3, preview 26 (not released)
 **Water, menus and speed**
 - The water button goes round: ocean, cutaway, no water. The cutaway is a patch of clear water around the surfer, slower and smoother. The ocean is unchanged.

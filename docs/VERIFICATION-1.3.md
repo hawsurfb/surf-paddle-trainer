@@ -1,3 +1,12 @@
+# Version 1.3, preview 27: checks, 2027-01-01
+
+`python3 tools/check.py`: 84 of 84 passed, as a single file.
+
+- Diajour looked at from the side, front, behind and above. Her ponytail measured at nine moments of the stroke: never inside the suit.
+- Only her neck pose and ponytail changed from preview 26.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 26: checks, 2027-01-01
 
 `python3 tools/check.py`: 84 of 84 passed, as a single file. Checks for the new water button, menus and speeds replaced the old ones, and two were added.

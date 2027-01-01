@@ -232,7 +232,8 @@ const X=new V3(1,0,0),Z=new V3(0,0,1),v=()=>new V3(),q=()=>new Q4();
 const Q0=new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0,0,-1),new V3(1,0,0),new V3(0,-1,0)));
 const P=JP.map(v),Q=JP.map(q),one=new V3(1,1,1),aq=(ax,a)=>new Q4().setFromAxisAngle(ax,a);
 const basis=(f,n)=>{const a=f.clone().normalize(),b=n.clone().addScaledVector(a,-n.dot(a)).normalize();return new Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,a.clone().cross(b)))};
-const NBEND=[.58,.27,.15];const NT={up:20,b:[.70,.22,.08],l:.16,z:.013}; // the men's necks: extra lift in degrees, how the bend is shared, how settled, how far the base is raised
+const NBEND=[.58,.27,.15];const ND={up:18,b:[.66,.22,.12],l:.32,z:.010,y:-.008}; // Diajour's neck, set the same way
+const NT={up:20,b:[.70,.22,.08],l:.16,z:.013}; // the men's necks: extra lift in degrees, how the bend is shared, how settled, how far the base is raised
 const NECK={red:0.,jay:0.},NKS={nk1:.25,nk2:.45,head:.30},NKI={};for(const n in NKS)NKI[IX[n]]=NKS[n]; // how much shorter each neck is, in metres, shared between its joints
 const place=i=>{const p=rig.par[i];P[i].copy(JP[i]).sub(JP[p]);const c=NKI[i]&&NECK[S.who];if(c)P[i].setLength(P[i].length()-c*NKI[i]);P[i].applyQuaternion(Q[p]).add(P[p])};
 const AR={};let RX=0,AS=1;const armLen=()=>JP[IX.ua1R].distanceTo(JP[IX.la1R])+JP[IX.la1R].distanceTo(JP[IX.handR]),AL0=0.52817,SH0=0.46836; // the arm length and shoulder height the paddles were drawn for
@@ -287,8 +288,8 @@ function pose(t){
   P[0].set(hip,0,0);Q[0].copy(Q0).multiply(aq(new V3(0,1,0),roll*.12-sway*.35));
   const bend=[.12,.2,.25,.25,.18];
   for(let i=1;i<=5;i++){place(i);Q[i].copy(Q[i-1]).multiply(aq(X,-A(arch*bend[i-1]))).multiply(aq(new V3(0,1,0),roll*.2+tw*.2)).multiply(aq(Z,bow*.2))}
-  for(let i=6;i<=8;i++){place(i);if(i===6&&NT.z&&S.who!=='mia')P[6].add(new V3(0,NT.y||0,-NT.z).applyQuaternion(Q[5]));if(i>6)P[i].lerp(P[i-1],S.who==='mia'?.13:NT.l); // neck stays settled into the shoulders, not stretched out
-    Q[i].copy(Q[i-1]).multiply(aq(X,-A((neck+(S.who==='mia'?0:NT.up))*(S.who==='mia'?[.34,.3,.36]:NT.b)[i-6]))).multiply(aq(new V3(0,1,0),-roll*.21+turn*[.27,.3,.43][i-6])).multiply(aq(Z,-bow*.22))}
+  for(let i=6;i<=8;i++){place(i);{const n=S.who==='mia'?ND:NT;if(i===6&&(n.z||n.y))P[6].add(new V3(0,n.y||0,-n.z).applyQuaternion(Q[5]))}if(i>6)P[i].lerp(P[i-1],S.who==='mia'?ND.l:NT.l); // neck stays settled into the shoulders, not stretched out
+    Q[i].copy(Q[i-1]).multiply(aq(X,-A((neck+(S.who==='mia'?ND:NT).up)*(S.who==='mia'?ND:NT).b[i-6]))).multiply(aq(new V3(0,1,0),-roll*.21+turn*[.27,.3,.43][i-6])).multiply(aq(Z,-bow*.22))}
   // legs: together and long, or bent up
   for(const s of'RL'){const sg=s==='R'?1:-1,k=n=>IX[n+s],hip=q().copy(Q[0]).multiply(aq(Z,sg*A(mix(9.2,8,lg)))).multiply(aq(X,A(mix(1.1-6.8*(bd.down||0),-1.5,lg))));
     place(k('th1'));Q[k('th1')].copy(Q[0]).slerp(hip,.6);place(k('th2'));Q[k('th2')].copy(hip);
