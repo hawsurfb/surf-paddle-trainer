@@ -1,3 +1,14 @@
+# Version 1.3, preview 18: checks, 2026-12-31
+
+`python3 tools/check.py`: 82 of 82 passed on the single file.
+
+- Hands inside the board: 0. Three surfers, three boards, four modes, every stroke.
+- Forearm into the rail: 0.6 inch at most (Diajour).
+- Arm sizes match preview 17 within 0.3 inch at every point measured.
+- Hands, head, calves and feet moved by 0.05 inch or less.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, previews 16 and 17: checks, 2026-12-31
 
 `python3 tools/check.py`: 82 of 82 passed on preview 17 as a single file. Preview 16 was measured for board contact but did not get its own full run. The forearm limit is back down, from 1.5 inches to 1.

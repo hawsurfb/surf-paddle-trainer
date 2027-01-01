@@ -1,5 +1,12 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 18 (not released)
+**Jay and Tadeo, the whole outline**
+- Shoulders, chest, ribs, waist, hips and thighs are now set level by level, so the body matches the slimmer arms. Less muscle beside the neck and down the sides of the back.
+- Tadeo no longer has an hourglass shape: ribs 10.2 to 11.3 inches wide, hips 14.0 to 12.6.
+- Jay's waist 13.0 to 11.9 inches wide, his shorts at the hips 15.0 to 13.5.
+- Arms stay at the size approved in preview 17. Heads, hands, calves and feet are unchanged, and so is the paddle.
+
 ## 1.3, preview 17 (not released)
 **Jay and Tadeo, body size**
 - Arms, shoulders and upper back brought down from bodybuilder size. Upper arm at its thickest, around: Jay 20.7 to 14.2 inches, Tadeo 16.9 to 12.4. Forearm: Jay 14.2 to 11.3, Tadeo 12.7 to 10.2.
