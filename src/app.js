@@ -89,12 +89,12 @@ const BUMPF='vec3 bmp(vec3 P,vec3 N,float h){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,
 const mapOf=src=>{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,1,1);const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;dirty=true};im.src=src;return t};
 // soft muscle relief: the image holds the slope, so the light bends without adding any shape to draw
 const BUMPM='uniform sampler2D uMap,uMap2;uniform vec2 uArm;uniform float uMg;vec3 bmm(vec3 P,vec3 N,vec2 dh){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(dh.x*r+dh.y*t));}\n';let RELIEF,RELIEF2;const ARMB=new THREE.Vector2(.4,.4);
-// Muscles light up on the surfer's own skin, and through the clothes. Resting muscles keep a faint warmth; the harder one works, the brighter it gets.
+// Muscles light up on the surfer's own skin, and through the clothes. The glow fades fully out when a muscle stops working, even while the next one lights up.
 const MUSG=`uniform float uAct[34];uniform float uM,uIso;vec3 mGlow;
-  void muscle(inout vec3 c,float idv,float f,float cloth){mGlow=vec3(0.);if(uM<.001)return;int k=int(floor(idv*255./4.+.5));c=mix(c,c*.66,uM*cloth);if(k<2)return;
+  void muscle(inout vec3 c,float idv,float f,float cloth){mGlow=vec3(0.);if(uM<.001)return;int k=int(floor(idv*255./4.+.5));c=mix(c,c*.82,uM*cloth);if(k<2)return;
    float a=uAct[k],on=smoothstep(.06,.30,f),other=(uIso>.5&&abs(floor(float(k)/2.)-uIso)>.1)?1.:0.;
-   float e=smoothstep(.60,.93,a)*(1.-other),h=smoothstep(.38,.66,a)*(1.-other),s=(.50+.70*f); // e: doing the work, h: holding steady
-   c=mix(c,mix(vec3(.30,.022,.024),vec3(.60,.008,.012),e)*s,uM*on*(.09*(1.-other)+.15*h+.76*e));
+   float e=a*(1.-other),s=(.50+.70*f);
+   c=mix(c,vec3(.60,.008,.012)*s,uM*on*.85*e);
    mGlow=vec3(.80,.016,.014)*uM*on*(.35+.65*f)*e*e*.55;}`;
 const idOf=src=>{const t=mapOf(src);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return t};
 const mkBody=(src,waist,shirt,ao)=>{const aoT=mapOf(ao);if(waist&&!RELIEF){RELIEF=mapOf(BODY.relief.map);RELIEF2=mapOf(BODY.relief.map2)}const bodyMat=new THREE.MeshStandardMaterial({map:tex(src,0,1),roughness:.52,skinning:true});
@@ -348,8 +348,9 @@ function pose(t){
 const raw=new Float32Array(34),FLOOR=.24;let effort=null;
 function buildEffort(){const m=mode(),N=300,T=PADDLE.loop(stk(),m).T,dt=T/N,tab=new Float32Array((N+1)*34),y=new Float32Array(34);
   for(let lap=m===2?1:0;lap<2;lap++)for(let i=0;i<=N;i++){poseOnly(Math.min(i*dt,T-.001));for(let k=2;k<34;k++){const want=FLOOR+(1-FLOOR)*raw[k];y[k]+=(want-y[k])*(1-Math.exp(-dt/(want>y[k]?.13:.75)));tab[i*34+k]=y[k]}}
-  effort={tab,N,T}}
-function muscles(t){if(!effort)return;const x=clamp(t/effort.T)*effort.N,i=Math.min(effort.N-1,x|0),u=x-i,A=effort.tab;for(let k=0;k<34;k++)act[k]=mix(A[i*34+k],A[(i+1)*34+k],u)}
+  const lo=new Float32Array(34).fill(9);for(let i=0;i<=N;i++)for(let k=0;k<34;k++)lo[k]=Math.min(lo[k],tab[i*34+k]);effort={tab,N,T,lo}}
+const glow=new Float32Array(34);U.uAct.value=glow;
+function muscles(t){if(!effort)return;const x=clamp(t/effort.T)*effort.N,i=Math.min(effort.N-1,x|0),u=x-i,A=effort.tab;for(let k=0;k<34;k++){act[k]=mix(A[i*34+k],A[(i+1)*34+k],u);glow[k]=S.iso?ss(.34,.90,act[k]):ss(Math.max(.52,effort.lo[k]+.10),.93,act[k])}}
 const poseOnly=t=>pose(t);
 
 /* ---------- hand path ---------- */
@@ -550,7 +551,7 @@ function labels(){
   else if(S.mus&&!held()){
     if(cam.position.z>.35)C.side='R';else if(cam.position.z<-.35)C.side='L';const o=C.side==='R'?0:1,ids=S.iso?[S.iso]:C.rank[C.side],key=C.side+ids+S.view+S.manual+VW+VH+S.pos;
     if(slotKey!==key){slotKey=key;C.order=[...ids].sort((a,b)=>at(a,o)[1]-at(b,o)[1])}
-    C.order.forEach((id,i)=>{const m=COPY.mus.find(x=>x[0]===id);want.push({s:m[4]||m[1],x:66,y:listY+i*step,fix:true,a:act[id*2+o]})});
+    C.order.forEach((id,i)=>{const m=COPY.mus.find(x=>x[0]===id);want.push({s:m[4]||m[1],x:66,y:listY+i*step,fix:true,a:glow[id*2+o]})});
   }else{
     const T=S.pos==='wave'?COPY.waveTags[waveBeat()]:S.pos==='legs'&&S.scoot?COPY.tags.scoot:COPY.tags[S.pos];
     if(!(S.pos==='good'&&(S.manual||!/front|side/.test(S.view)))&&!(S.pos==='rest'&&PADDLE.beat(stk(),1,S.t)!==5))for(const[p,s]of T){const facing=Math.abs(Math.sin(orb.th)*Math.sin(orb.ph))>.93;if(facing&&/feet|hip|tail/.test(p))continue; // looking straight at the nose, the body hides these
@@ -563,7 +564,7 @@ function labels(){
     let x=o.x,y=o.y;const h=S.mus?33:26;if(o.c){x=clamp(x-T.w/2,8,VW-T.w-8-getSide());y=clamp(y-h/2,topY,VH-150);if(y>VH-340)x=clamp(x,62,Math.max(62,VW-T.w-62-getSide()));if(last&&Math.abs(y-last.y)<h+5&&x<last.x+last.w+6&&x+T.w>last.x-6)y=last.y+h+6;last={x,y,w:T.w}}
     if(T.x===null||S.dt>5||T.was!==o.s){T.x=x;T.y=y;T.go=false}else{const far=Math.hypot(x-T.x,y-T.y);if(far>(T.go?.6:7))T.go=true;else T.go=false;if(T.go){T.x+=(x-T.x)*k;T.y+=(y-T.y)*k;mv=true}} // small wobbles are ignored
     T.d.style.transform=`translate(${T.x.toFixed(1)}px,${T.y.toFixed(1)}px)`;
-    if(S.mus){T.a+=(o.a-T.a)*Math.min(1,k*1.6);const e=ss(.45,.92,T.a);T.b.style.opacity=(.18+.82*e).toFixed(2);T.s.style.opacity=(.55+.45*e).toFixed(2)}else T.s.style.opacity=1
+    if(S.mus){T.a+=(o.a-T.a)*Math.min(1,k*1.6);const e=T.a;T.b.style.opacity=e.toFixed(2);T.s.style.opacity=(.50+.50*e).toFixed(2)}else T.s.style.opacity=1
     T.was=o.s});
   C.moving=mv;
 }
@@ -747,6 +748,6 @@ new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data
 theme();plan();size(true);if(window.top!==window)root.classList.add('framed'); // leave room for the host page's own corner button
 playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
 $('wait').remove();
-window.__spt={feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
+window.__spt={glow,feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,act,raw,muscles,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;S.m=S.mus?1:0;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
 if(!window.__still)requestAnimationFrame(frame);
 }

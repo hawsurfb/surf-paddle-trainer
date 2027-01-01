@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 29 (not released)
+- Muscle glow fades fully off when a muscle stops working, even while the next one lights up. Muscles that only hold steady no longer glow in the full view; tapping one in the list still shows it.
+- The names on the left follow the same fade.
+
 ## 1.3, preview 28 (not released)
 **Clothes and muscles**
 - Clothes draped in Blender: soft folds in Jay's shirt that change with his arms, creased shorts on both men, light folds in Diajour's suit, clean stitched hems. Saved as images, so nothing is added to draw.

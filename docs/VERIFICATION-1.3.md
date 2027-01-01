@@ -1,3 +1,12 @@
+# Version 1.3, preview 29: checks, 2027-01-01
+
+`python3 tools/check.py`: 84 of 84 passed, as a single file.
+
+- Every muscle reaches zero glow during the stroke: three surfers, both hands together and one at a time, long and short rhythm.
+- Motion is unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 28: checks, 2027-01-01
 
 `python3 tools/check.py`: 84 of 84 passed, as a single file.
