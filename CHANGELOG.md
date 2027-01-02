@@ -1,5 +1,14 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 39 (not released)
+- Each of the seven mistakes plays one cycle in no water, one in the cutaway, then stays in the ocean. Each water has its own set camera. Turning the view yourself keeps your view.
+- Every mistake starts at normal speed with the lines on. Leaving it brings back the speed, water, view and line setting from before.
+- Head turned and Looking back show a center line. Legs up shows a level line under the board.
+- New view from behind, used for the two center line lessons.
+- One Technique sign, a T over a wave. It and the mistake's name light up in the board's gold on a dark fill.
+- Settings moved from the top corner to the foot of the right side.
+- Play and speed are drawn in outline like the other buttons.
+
 ## 1.3, preview 38 (not released)
 The audit's fixes.
 - Water no longer covers the top of the board. The full outline shows, with a thin wash at the rail.

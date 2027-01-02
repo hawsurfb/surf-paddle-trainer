@@ -443,7 +443,7 @@ function plan(quick){ // quick: while a slider is moving, the slower parts wait 
 }
 
 /* ---------- cameras: every view is fitted to the space the controls leave free ---------- */
-const views={front:{n:'Front',d:[1.0,.62,.72],p:[1.0,.95,.50]},side:{n:'Side',d:[.10,.20,1]},over:{n:'Top'},head:{n:'Head on',d:[1,.20,.0]},under:{n:'Under water',d:[.55,-.85,.75],p:[.75,-1,.45]},bump:{n:'Small waves',d:[.50,.25,1],p:[.62,.30,1]},wave:{n:'Wave',d:[1,.24,.95],p:[1,.23,.66]}};
+const views={front:{n:'Front',d:[1.0,.62,.72],p:[1.0,.95,.50]},side:{n:'Side',d:[.10,.20,1]},over:{n:'Top'},head:{n:'Head on',d:[1,.20,.0]},back:{n:'Behind',d:[-1,.62,.0],p:[-1,.72,.0]},under:{n:'Under water',d:[.55,-.85,.75],p:[.75,-1,.45]},bump:{n:'Small waves',d:[.50,.25,1],p:[.62,.30,1]},wave:{n:'Wave',d:[1,.24,.95],p:[1,.23,.66]}};
 const orb={th:0,ph:1,r:5,ox:0,oy:0},goal={th:0,ph:1,r:5,ox:0,oy:0},HOME=new V3(0,.05,0),ZOUT=40,ZMAX=()=>wide?14:ZOUT;let VW=1,VH=1,wide=false,rcWas=null;
 // what must stay in the picture: board tip to tail, fins, head, feet, and the reach of the hands
 const KEEP=[[1.68,.07,0],[-1.68,0,0],[.1,0,.33],[.1,0,-.33],[1.1,0,.28],[1.1,0,-.28],[-1.2,0,.24],[-1.2,0,-.24],[-1.45,-.29,0],[.1,.17,.76],[.1,.17,-.76],[.8,.05,.36],[.8,.05,-.36],[.2,-.42,.4],[.2,-.42,-.4],[.42,.5,0]].map(p=>new V3(...p));
@@ -469,7 +469,7 @@ function fit(th,ph,pts,rcs){
 function frameNow(){
   const rcs=rooms(),big=rcs.reduce((a,b)=>b.w*b.h>a.w*a.h?b:a),c={x:big.l+big.w/2,y:big.t+big.h/2};
   if(S.manual){if(rcWas){goal.ox-=c.x-rcWas.x;goal.oy-=c.y-rcWas.y}} // keep the person's own angle and zoom, just slide clear of the controls
-  else{const o=views[S.view];if(S.view==='over'){goal.th=wide?0:Math.PI*1.5;goal.ph=.001}else{const d=new V3(...(!wide&&o.p||o.d)).normalize();goal.ph=Math.acos(clamp(d.y,-1,1));goal.th=Math.atan2(d.x,d.z)}
+  else{const o=views[S.view];if(S.view==='over'){goal.th=wide?0:Math.PI*1.5;goal.ph=.001}else{const d=new V3(...(!wide&&o.p||o.d));if(S.pos==='legs'&&S.view==='side')d.x=0;d.normalize();goal.ph=Math.acos(clamp(d.y,-1,1));goal.th=Math.atan2(d.x,d.z)}
     KEEP[0].x=NOSE;KEEP[1].x=NOSE-LEN;KEEP[8].x=NOSE-LEN+.2;KEEPW[0].x=NOSE+.07;const pts=S.pos==='wave'?KEEPW:S.pos==='rest'&&!openMenu?KEEPR:S.pos==='legs'?[...KEEP,FEET]:KEEP,b=fit(goal.th,goal.ph,pts,rcs);if(b){Object.assign(goal,b);goal.r*=(S.pos==='wave'?1.04:1.13)*(openMenu?1.1:wrong()?(S.view==='over'&&!wide?1.16:1.06):1)} // a little zoomed out, and further back whenever there are choices to read
     if(S.view==='over'&&S.pos==='good'){const free=!openMenu&&!$('sheet').classList.contains('open');goal.r=Math.min(ZMAX(),goal.r*(free?(wide?1.6:1.28):1.12));if(free)goal.ox=goal.oy=0} // opens a little closer than it used to, with room around him
     while(goal.th-orb.th>Math.PI)goal.th-=2*Math.PI;while(goal.th-orb.th<-Math.PI)goal.th+=2*Math.PI}
@@ -527,6 +527,11 @@ const spots={k:'',t:0,m:{}};
 // first time through: three short words, then quiet for good
 const FIRST={on:true,from:0};
 function firstWord(){if(!FIRST.on)return'';if(S.pos!=='good'||S.view!=='over'||S.manual||S.stroke!=='two'||S.T>PADDLE.loop(stk(),0).T+.4){FIRST.on=false;return''}const b=PADDLE.beat(stk(),0,S.t);return openMenu||!S.play?'':['Reach','Pull to the back','Pull to the back','','Glide',''][b]}
+const dash=(x0,x1,up)=>{const g=new THREE.Group(),mk=(w,col,y,ro)=>{const q=[],hw=w/2;for(let x=x0;x<x1-.05;x+=.26){const b=Math.min(x1,x+.17)+(w>.03?.011:0),a=x-(w>.03?.011:0);const c=up?[[a,-hw,0],[b,-hw,0],[b,hw,0],[a,hw,0]]:[[a,0,hw],[b,0,hw],[b,0,-hw],[a,0,-hw]];for(const i of[0,1,2,0,2,3])q.push(...c[i])}const m=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(q,3)),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,side:THREE.DoubleSide,toneMapped:false,depthWrite:false}));m.renderOrder=ro;m.position[up?'z':'y']=y;m.frustumCulled=false;g.add(m)};mk(.044,0x03323c,0,6);mk(.022,0xffffff,.002,6.5);g.visible=false;scene.add(g);return g};
+const course=dash(-3.4,3.9,false),plumb=dash(-2.35,2.5,true),REFS={c:0,l:0};
+function refs(){const k=1-Math.exp(-(S.dt||.016)*4),on=S.lines?1:0;REFS.c+=(on*clamp((S.c.look+S.c.side)*1.2)-REFS.c)*k;REFS.l+=(on*(S.pos==='legs'?1:0)-REFS.l)*k;
+  const sideOn=ss(.55,.85,Math.abs(Math.cos(orb.th)*Math.sin(orb.ph)));for(const[g,v]of[[course,REFS.c],[plumb,REFS.l*sideOn]]){g.visible=v>.02;g.children[0].material.opacity=.75*v;g.children[1].material.opacity=v}
+  course.position.y=-.03+calmLabels.hy;plumb.position.set(NOSE-LEN/2,-DRAFT-.085+calmLabels.hy,0);return Math.abs(on*clamp((S.c.look+S.c.side)*1.2)-REFS.c)+Math.abs(on*(S.pos==='legs'?1:0)-REFS.l)>.01}
 const toPx=w=>{w.project(cam);return[(w.x+1)/2*VW,(1-w.y)/2*VH]};
 function labels(){
   const k=1-Math.exp(-(S.dt||.016)*5),want=[],C=calmLabels;let mv=false;C.hy+=(boat.position.y-C.hy)*(1-Math.exp(-(S.dt||.016)*2.5));
@@ -549,7 +554,7 @@ function labels(){
     if(T.x===null||S.dt>5||T.was!==o.s){T.x=x;T.y=y;T.go=false}else{const far=Math.hypot(x-T.x,y-T.y);if(far>(T.go?.6:7))T.go=true;else T.go=false;if(T.go){T.x+=(x-T.x)*k;T.y+=(y-T.y)*k;mv=true}} // small wobbles are ignored
     T.d.style.transform=`translate(${T.x.toFixed(1)}px,${T.y.toFixed(1)}px)`;
     T.was=o.s});
-  C.moving=mv;
+  C.moving=refs()||mv;
 }
 
 /* ---------- colors ---------- */
@@ -646,11 +651,11 @@ function frame(now){
   if(S.slow&&Math.abs(orb.th-goal.th)+Math.abs(orb.ph-goal.ph)+Math.abs(Math.log(orb.r/goal.r))<.004)S.slow=0;
   if(cardTick())mv=true;pace(now);
   if(S.play&&!drag){const q=holdTick(now,dt);if(q){advance(dt*(q===1?S.rate:q));mv=true}else if(HOLD.until)mv=true}
-  S.dt=dt;sound(dt);if(mv||dirty||calmLabels.moving){dirty=false;draw()}
+  tourTick();S.dt=dt;sound(dt);if(mv||dirty||calmLabels.moving){dirty=false;draw()}
 }
 
 /* ---------- controls ---------- */
-let drag=false,openMenu=null,hintT;
+let drag=false,openMenu=null,hintT,lineSwitch=()=>{};
 const getSide=()=>wide&&$('sheet').classList.contains('open')?$('sheet').offsetWidth+12:0;
 function hint(s){const h=$('hint');h.textContent=s;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),1500)}
 const OWNER={pSet:'bSet',pRider:'bWho',pMode:'bMode',pGear:'bGear'};
@@ -667,16 +672,21 @@ const seg=(id,cur,fn)=>{const el=$(id),bs=[...el.querySelectorAll('[role=radio]'
 function layout(){
   const sh=$('sheet').classList.contains('open');root.style.setProperty('--lift',sh&&!wide?$('sheet').offsetHeight+'px':'0px');root.style.setProperty('--side',getSide()+'px');
   root.classList.toggle('bad',wrong()||S.pos==='legs');root.classList.toggle('beside',sh&&wide);$('fault').hidden=!wrong();$('adj').hidden=S.pos!=='legs'||!!openMenu;reframe()}
-function go(p){const was=S.pos;S.pos=p;cueK='';if(wrong())S.err=p;setMode(wrong()?'mist':p);setErr(wrong()?p:p==='good'?p:'');
+function go(p){const was=S.pos;S.pos=p;cueK='';if(!wrong())tourEnd();if(wrong())S.err=p;setMode(wrong()?'mist':p);setErr(wrong()?p:p==='good'?p:'');
   if(/wave|bump/.test(p)){if(S.sea!=='ocean'){S.seaWas=S.sea;setSea('ocean')}}else if(S.seaWas){setSea(S.seaWas);S.seaWas=''}if(/wave|bump/.test(p))S.t=0;
   plan();if(/wave|bump/.test(p)){S.manual=false;S.view=p;setCam()}else if(/wave|bump/.test(was)&&/wave|bump/.test(S.view)&&!S.manual){S.view=S.sea==='ocean'?'over':'front';S.near=S.sea!=='ocean';setCam()}
-  const look=/legs|weak|chin/.test(p)?'side':wrong()?'over':'';
-  if(look){if(!S.back)S.back=/wave|bump/.test(was)?'over':S.view;if(S.view!==look||S.manual){S.view=look;S.manual=false;S.slow=1;setCam()}}
-  else if(S.back){if(!/wave|bump/.test(p)&&S.view!==S.back){S.view=S.back;S.manual=false;S.slow=1;setCam()}S.back=''}
+  if(wrong()){if(!S.back){S.back=/wave|bump/.test(was)?'over':S.view;S.rateWas=S.rate;S.linesWas=S.lines}S.rate=1;S.lines=true;speed();lineSwitch();tourStart()}
+  else if(S.back){if(!/wave|bump/.test(p)&&(S.view!==S.back||S.manual)){S.view=S.back;S.manual=false;S.slow=1;setCam()}S.back='';if(S.rate===1)S.rate=S.rateWas;if(S.lines)S.lines=S.linesWas;speed();lineSwitch()}
   modeIcon();layout();sheet();adjust();pokeCard();say()}
-// the button wears the picture of what is showing now. The warning sign is only for a mistake.
-function modeIcon(){const k=wrong()&&!fixed()?'mist':wrong()?'good':S.pos,b=$('pTop').querySelector(`[data-v=${k}]`),n='Technique: '+(wrong()&&!fixed()?NAMES[S.pos]:b.textContent.trim());$('bMode').querySelector('svg').innerHTML=b.querySelector('svg').innerHTML;$('bMode').setAttribute('aria-label',n);$('bMode').title=n;$('bMode').classList.toggle('lit',S.pos!=='good'&&!fixed())}
+// one sign for Technique. It lights up in the board's gold while something other than good form is on
+function modeIcon(){const k=wrong()?'good':S.pos,b=$('pTop').querySelector(`[data-v=${k}]`),n='Technique: '+(wrong()&&!fixed()?NAMES[S.pos]:b.textContent.trim());$('bMode').setAttribute('aria-label',n);$('bMode').title=n;$('bMode').classList.toggle('lit',S.pos!=='good');$('fault').classList.toggle('ok',fixed())}
 $('fault').addEventListener('click',()=>{if(fixed())return;if(!S.play)playing(true);say()});
+const TOUR={on:false,i:0,from:null,cam:true,was:'',seas:['dry','cut','ocean'],
+  cams:{legs:['side','head','front'],weak:['side','front','over'],chin:['side','head','front'],short:['over','side','front'],wide:['over','head','front'],side:['over','head','back'],look:['over','head','back']}};
+function tourStart(){if(!TOUR.was)TOUR.was=S.sea;TOUR.on=true;TOUR.cam=true;tourGo(0)}
+function tourGo(i){TOUR.i=i;TOUR.from=null;TOUR.mute=true;setSea(TOUR.seas[i]);TOUR.mute=false;if(TOUR.cam&&!(i&&S.manual)){S.view=TOUR.cams[S.pos][i];S.manual=false;S.slow=1;setCam();frameNow()}hint(SEAS[S.sea][0])}
+function tourTick(){if(!TOUR.on||!S.play||S.slow||openMenu||HOLD.after||held())return;if(TOUR.from===null)TOUR.from=S.T;if(S.T-TOUR.from<G.T)return;if(TOUR.i<2)tourGo(TOUR.i+1);if(TOUR.i===2)TOUR.on=false}
+function tourEnd(){TOUR.on=false;if(TOUR.was){TOUR.mute=true;setSea(TOUR.was);TOUR.mute=false;TOUR.was=''}}
 const NAMES={legs:'Legs up',short:'Short reach',weak:'Weak paddle',wide:'Wide hands',side:'Head turned',look:'Looking back',chin:'Chin down'};
 // one button shows how he is paddling now, and changes it
 const ARMS={one:'<circle cx="12" cy="8.700" r="3"/><path d="M8.500 21v-4.500a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V21M8.500 15.500L4 11.500V3M15.500 15.500l4.500 1.500V22"/>',two:'<circle cx="12" cy="8.700" r="3"/><path d="M8.500 21v-4.500a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V21M8.500 15.500L4 11.500V3M15.500 15.500l4.500-4V3"/>'},armIcon=()=>{const o=S.stroke==='two',n=o?'2-hand paddle. Tap for one arm':'One-arm paddle. Tap for 2 hands';$('bArm').querySelector('svg').innerHTML=ARMS[S.stroke];$('bArm').setAttribute('aria-label',n);$('bArm').title=n};armIcon();
@@ -689,7 +699,7 @@ const setErr=seg('pErr','good',(v,e)=>{if(v==='good'){go('good');menu(null,true)
 const layoutSoon=()=>{slotKey='';reframe()};
 // camera and speed: tap to step through, and round again
 const setCam=()=>{const n=S.manual?'Your angle':views[S.view].n;$('bView').setAttribute('aria-label','Camera, '+n);$('bView').title='Camera, '+n};
-$('bView').addEventListener('click',()=>{const L=['over','front','side','head','under'];if(S.pos==='wave'||S.pos==='bump')L.unshift(S.pos);goView(S.manual?S.view:L[(L.indexOf(S.view)+1)%L.length])});
+$('bView').addEventListener('click',()=>{const L=['over','front','side','head','under'];if(S.pos==='wave'||S.pos==='bump')L.unshift(S.pos);TOUR.cam=false;goView(S.manual?S.view:L[(L.indexOf(S.view)+1)%L.length])});
 const RATES=[[.5,'Slower'],[1,'Normal'],[1.5,'Faster'],[2,'Fastest']];
 const speed=()=>{const i=RATES.findIndex(r=>r[0]===S.rate),n='Speed: '+RATES[i][1]+', '+(i+1)+' of 4';$('rateB').classList.toggle('still',!S.play);$('rateB').querySelectorAll('.ff path').forEach((p,k)=>p.classList.toggle('on',k<=i));$('bSlow').setAttribute('aria-label',S.play?n:'Play');$('bSlow').title=S.play?n:'Play'};
 $('bSlow').addEventListener('click',()=>{if(!S.play){playing(true);return}S.rate=RATES[(RATES.findIndex(r=>r[0]===S.rate)+1)%4][0];speed();hint(RATES.find(r=>r[0]===S.rate)[1])});
@@ -700,21 +710,21 @@ S.pick=['long','fol'].includes(store.get('style'))?store.get('style'):'';S.rhy=S
 const HINT={long:'Long',fol:'Follow'},setRhy=seg('pRhy',S.rhy,(v,e)=>{S.rhy=S.pick=v;store.set('style',v);if(S.stroke==='one')$('bArm').click();else{plan();sheet()}hint(HINT[v]);if(!e.key)menu(null,true)});
 seg('pWho',S.who,(v,e)=>{wear(v);store.set('who',v);S.rhy=S.pick||FAVE[v];setRhy(S.stroke==='one'?'':S.rhy);plan();sheet();hint({mia:'Diajour (DJ)',jay:'Jay',red:'Tadeo'}[v]);if(!e.key)menu(null,true)});
 function adjust(){if(wrong())$('fault').textContent=fixed()?'Good form':NAMES[S.pos];$('fault').setAttribute('aria-label',$('fault').textContent+(fixed()?'':'. Show the message again'));modeIcon();const v=S.lift,d=Math.round(v*90);$('liftV').textContent=d<2?'½ inch':d+'°';$('liftR').setAttribute('aria-valuetext',d<2?'half an inch':d+' degrees');$('posV').textContent=S.scoot?'right spot':'too far back';$('scoot').textContent=S.scoot?'Slide back':'Scoot up'}
-$('scoot').addEventListener('click',()=>{S.scoot=!S.scoot;plan();sheet();adjust();say(2400)});
-$('liftR').addEventListener('input',e=>{S.lift=e.target.value/100;const f=S.fx;S.fx=fixed();adjust();plan(true);if(S.fx!==f)sheet()});
+$('scoot').addEventListener('click',()=>{TOUR.from=null;S.scoot=!S.scoot;plan();sheet();adjust();say(2400)});
+$('liftR').addEventListener('input',e=>{TOUR.from=null;S.lift=e.target.value/100;const f=S.fx;S.fx=fixed();adjust();plan(true);if(S.fx!==f)sheet()});
 const SEAS={ocean:['Ocean','<path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1"/>'],cut:['Cutaway','<path d="M3 5v11.500a2.500 2.500 0 0 0 2.500 2.500h13a2.500 2.500 0 0 0 2.500-2.500V5M3 10.500c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0"/>'],dry:['No water','<path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M4.500 21L19.500 3"/>']},waves=()=>/wave|bump/.test(S.pos);
 function setSea(v){const was=S.sea;S.sea=v;S.water=v!=='dry';if(v!=='dry')S.kTo=v==='cut'?1:0;const b=$('bWater');b.querySelector('svg').innerHTML=SEAS[v][1];b.querySelector('.nm').textContent=SEAS[v][0];b.setAttribute('aria-label','Water: '+SEAS[v][0]);b.title='Water: '+SEAS[v][0];dirty=true;
   // from far overhead a patch of water is too small to see, so the camera glides in, and back out with the ocean
-  if(!waves()){if(v!=='ocean'&&was==='ocean'&&S.view==='over'&&!S.manual){S.near=true;goView('front',true)}else if(v==='ocean'&&S.near){S.near=false;if(S.view==='front'&&!S.manual)goView('over',true);else reframe()}else reframe()}}
-setSea('ocean');$('bWater').addEventListener('click',()=>{if(waves()){hint('Waves need the ocean');return}const L=['ocean','cut','dry'];setSea(L[(L.indexOf(S.sea)+1)%3]);hint(SEAS[S.sea][0])});
+  if(!waves()&&!TOUR.mute){if(v!=='ocean'&&was==='ocean'&&S.view==='over'&&!S.manual){S.near=true;goView('front',true)}else if(v==='ocean'&&S.near){S.near=false;if(S.view==='front'&&!S.manual)goView('over',true);else reframe()}else reframe()}}
+setSea('ocean');$('bWater').addEventListener('click',()=>{if(waves()){hint('Waves need the ocean');return}const L=['ocean','cut','dry'];TOUR.on=false;TOUR.was='';if(wrong())TOUR.mute=true;setSea(L[(L.indexOf(S.sea)+1)%3]);TOUR.mute=false;hint(SEAS[S.sea][0])});
 function playing(on){S.play=on;speed();dirty=true}
 // left side: tools tuck into one button and go away by themselves after a few quiet seconds
 let tuckT;const tools=on=>{$('left').classList.toggle('shut',!on);$('bMore').setAttribute('aria-expanded',on);$('bMore').setAttribute('aria-label',on?'Hide tools':'Show tools');$('bMore').title=on?'Hide tools':'Show tools';if(!on&&/pSet|pRider/.test(openMenu))menu(null);poke()};
 function poke(){clearTimeout(tuckT);if(!$('left').classList.contains('shut'))tuckT=setTimeout(()=>{if(/pSet|pRider/.test(openMenu)||$('sheet').classList.contains('open')||$('left').matches(':focus-within:has(:focus-visible)'))poke();else tools(false)},6000)}
 $('bMore').addEventListener('click',()=>tools($('left').classList.contains('shut')));$('left').addEventListener('pointerdown',poke);
 // settings
-{const line=$('gLine'),day=$('gDay'),ps=()=>{line.setAttribute('aria-checked',S.lines);day.setAttribute('aria-checked',dark())};if(store.get('lines')==='0')S.lines=false;
- line.addEventListener('click',()=>{S.lines=!S.lines;store.set('lines',S.lines?1:0);ps();dirty=true});day.addEventListener('click',()=>{root.dataset.theme=dark()?'light':'dark';store.set('theme',root.dataset.theme);theme();ps()});ps()}
+{const line=$('gLine'),day=$('gDay'),ps=lineSwitch=()=>{line.setAttribute('aria-checked',S.lines);day.setAttribute('aria-checked',dark())};if(store.get('lines')==='0')S.lines=false;
+ line.addEventListener('click',()=>{S.lines=!S.lines;if(!wrong())store.set('lines',S.lines?1:0);ps();dirty=true});day.addEventListener('click',()=>{root.dataset.theme=dark()?'light':'dark';store.set('theme',root.dataset.theme);theme();ps()});ps()}
 // Water sound is part of the scene. Browsers only allow sound after the first touch, so it starts there.
 {const first=()=>{startSound()};for(const n of['pointerdown','keydown'])addEventListener(n,first,{once:true,capture:true});addEventListener('pointerdown',()=>snd.cx&&snd.cx.state!=='running'&&!document.hidden&&snd.cx.resume(),true);
  document.addEventListener('visibilitychange',()=>{if(snd.cx)document.hidden?snd.cx.suspend():snd.cx.resume()})}
@@ -738,6 +748,6 @@ new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data
 theme();plan();size(true);if(window.top!==window)root.classList.add('framed'); // leave room for the host page's own corner button
 adjust();playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
 $('wait').remove();
-window.__spt={fixed,spots,dots,uiBoxes,FIRST,ZMAX,feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
+window.__spt={TOUR,tourGo,KEY,REFS,course,plumb,fixed,spots,dots,uiBoxes,FIRST,ZMAX,feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
 if(!window.__still)requestAnimationFrame(frame);
 }

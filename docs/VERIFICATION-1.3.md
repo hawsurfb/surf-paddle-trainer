@@ -1,3 +1,12 @@
+# Version 1.3, preview 39: checks, 2027-01-01
+
+`python3 tools/check.py`: 109 of 109 passed, as a single file. 8 checks are new: the three-water lesson, its speed, lines, cameras, center line, level line, and what comes back after.
+
+- All seven lessons looked at in all three waters on a phone screen. Some also sideways and on desktop.
+- Motion is unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 38: checks, 2027-01-01
 
 `python3 tools/check.py`: 101 of 101 passed, as a single file. 14 checks are new: first words, tap to pause, double tap, icons, camera angle and clear words for each of the seven mistakes, tap the name, Legs up fixed, way back.
