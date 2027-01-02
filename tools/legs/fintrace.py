@@ -1,7 +1,7 @@
 # reads the outline of his fin picture. The picture itself is never changed.
 from PIL import Image
 import numpy as np,json
-a=np.asarray(Image.open('/mnt/user-data/uploads/79e71e26-image.png').convert('RGB')).astype(int);H,W=a.shape[:2];on=a.sum(2)>42
+a=np.asarray(Image.open('fin-picture.png').convert('RGB')).astype(int);H,W=a.shape[:2];on=a.sum(2)>42
 y1=int(1618/2008*H);rows=[y for y in range(int(40/2008*H),y1+1) if on[y].sum()>25];y0=rows[0];N=56;out=[]
 def span(y):
     r=np.convolve(on[y],np.ones(7),'same')>=6;i=np.where(r)[0];return i[0],i[-1]

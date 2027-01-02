@@ -1,5 +1,9 @@
 # Surf Paddle Trainer: changes
 
+## 2.1 (live, 2027-01-02)
+Released on the owner's word. Everything built as 1.3, previews 1 to 41, listed below. Replaces 1.1 on the live site.
+- Version 1.1 is kept as it was: branch `v1.1-live`, and the file `surf-paddle-trainer.html`.
+
 ## 1.3, preview 41 (not released)
 The motion approved in the private paddling space, for all three surfers.
 - Where the surfer lies: toes 5 inches from the tail on the easy paddles, 4 on Follow. An inch closer on the 10'0", an inch and a half on the 9'6".
