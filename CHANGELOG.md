@@ -1,5 +1,10 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 37 (not released)
+- Small reef fish: manini, yellow tang and kihikihi, a dozen at most. They turn up by chance, never from the start and never the same way twice: one alone, a pair, or a small school, with quiet stretches between.
+- They dart from the hands, pass under the board, and now and then one swims along. They stop when paused, and are gone with no water or a big wave.
+- New file src/fish.js. Nothing else changed.
+
 ## 1.3, preview 35 (not released)
 - Muscle view removed: button, Muscles list, drawing code, images and the muscle paragraph in About. Saved on the branch `muscle-view-saved`. See docs/LATER-MUSCLE-VIEW.md.
 - The file went from 8.2 to 5.7 MB.

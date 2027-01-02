@@ -397,7 +397,7 @@ sand.material.onBeforeCompile=s=>{Object.assign(s.uniforms,{uT:WU.uT,uS:WU.uS,uN
    lit=(g.rgb*(.10+.42*uNight)+vec3(1.,.78,.38)*(sw*.55+tw*2.2*(1.-abs(uEg*2.-1.)*.4)))*uEg*g.a;}}
  c=mix(c,vec3(.10,.55,.58),mix(.38,.20,uEg*step(length(wp-uEp.xy),.95)));diffuseColor.rgb=mix(c,c*vec3(.18,.36,.44),uNight)+lit*mix(1.,.55,uNight);diffuseColor.a*=open(wp)*(1.-smoothstep(${(WZ-1.1).toFixed(2)},${WZ.toFixed(2)},abs(wp.y)/(1.+max(uTop,uBpF)*3.)));`)};
 const pad=new THREE.Mesh(new THREE.PlaneGeometry(9,9).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.16}));pad.position.y=-DEEP;pad.receiveShadow=true;
-const sea=new THREE.Group();sea.add(sand,surf,skirt);scene.add(sea,pad);
+REEF.water={fade,uniforms:{uFar:WU.uFar,uBig:WU.uBig,uTop:WU.uTop,uBpF:WU.uBpF,uCut:WU.uCut,uHi:WU.uHi}};const sea=new THREE.Group();sea.add(sand,surf,skirt);scene.add(sea,pad,REEF.group);
 const lineG=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([-2.1,0,-.8,2.1,0,-.8,2.1,0,.8,-2.1,0,.8],3));
 const level=new THREE.LineLoop(lineG,new THREE.LineBasicMaterial({color:0x1391a0,transparent:true,opacity:.35}));scene.add(level);
 
@@ -606,6 +606,8 @@ function draw(){
   sea.visible=sw>.01;surf.material.visible=sw>.01;sand.material.opacity=sw*(1-S.wv);sand.visible=cam.position.y>-DEEP&&S.wv<.98;skirt.visible=S.wv<.5&&S.bp<.02;trail.visible=S.wv<.5&&S.lines;pad.visible=sw<.99&&sand.visible;pad.material.opacity=.17*(1-sw);level.material.opacity=.4*(1-sw);level.visible=sw<.98;
   if(sw>.01){let i=0;WU.uN.value=0;const E=ev.map(e=>{let a=S.t-e.t;if(a<0)a+=G.T;return{e,a}}).sort((a,b)=>a.a-b.a);for(;i<8;i++){const o=E[i],u=WU.uE.value[i];if(o&&o.a<3.2){WU.uN.value=i+1;let d=G.D(S.t)-G.D(o.e.t);if(S.t<o.e.t)d+=G.d[G.N];u.set(o.e.x-d,o.e.z,o.a,o.e.w)}else u.set(0,0,-1,0)}
     ['R','L'].forEach((s,j)=>{const p=boat.localToWorld(hands[s].clone()),e=j?l:r;WU.uH.value[j].set(p.x-.05,p.z,clamp(1-Math.abs(p.y+.02)/.11)*clamp(e.p1+e.p2+(S.c.chin*e.rec)+.12),0)})}
+  {const t=S.T-(S.Tf===undefined?S.T:S.Tf);S.Tf=S.T; // the fish live in paddling time, so they stop when you pause. They leave before a big wave.
+    REEF.update(t,G.U(S.t),['R','L'].map(s=>boat.localToWorld(hands[s].clone())),-.13-.14*S.bp,{nose:NOSE,tail:NOSE-LEN},sw*(1-ss(.05,.6,S.wv)),.55*(1-.4*S.k),ss(-.02,.25,cam.position.y),pal.night)}
   for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who;trailMat.opacity=mix(.9,.35,sw*(wrong()?0:.55));R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
   $('view').classList.toggle('wet',S.sea==='ocean');R.render(scene,cam);labels();
 }

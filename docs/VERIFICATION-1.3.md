@@ -1,3 +1,13 @@
+# Version 1.3, preview 37: checks, 2027-01-01
+
+`python3 tools/check.py`: 87 of 87 passed, as a single file. Four checks are new, all about the fish.
+
+- Measured over paddling runs with all three surfers: no fish touched the board or sand, and none came closer to a hand than about a foot.
+- In four simulated two-minute sessions, fish were in sight 32 to 42 percent of the time.
+- Drawing time in the software renderer: no clear difference with preview 35. Motion is unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 35: checks, 2027-01-01
 
 `python3 tools/check.py`: 83 of 83 passed, as a single file. Muscle checks were removed and one was added: no muscle view anywhere.
