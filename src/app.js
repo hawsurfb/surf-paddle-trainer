@@ -26,7 +26,7 @@ const at=(d,k)=>{const s=B.s;let a=0,b=s.length-1;while(b-a>1){const m=(a+b)>>1;
 const halfW=d=>at(d,1),rock=d=>at(d,2),thk=d=>at(d,3);
 const deckY=(x,z)=>{const d=clamp(NOSE-x,0,LEN),w=Math.max(.02,halfW(d)),f=at(d,4),q=clamp(1-Math.abs(z/w)**2.6);return -DRAFT+rock(d)+thk(d)*(f+(1-f)*Math.sqrt(q))};
 const LOGOW=7*.0254,LU={uLogo:{value:null},uL:{value:new THREE.Vector4()},uLa:{value:.88},uWet:{value:0},uWt:{value:0}};
-const boardMat=new THREE.MeshPhysicalMaterial({roughness:.32,clearcoat:.35,clearcoatRoughness:.18,transparent:true}),finMat=new THREE.MeshStandardMaterial({color:0x0f8794,roughness:.4}),plank=new THREE.Group();boat.add(plank);
+const boardMat=new THREE.MeshPhysicalMaterial({roughness:.32,clearcoat:.35,clearcoatRoughness:.18,transparent:true}),finMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,side:THREE.DoubleSide}),plank=new THREE.Group();boat.add(plank);
 const WETN='float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}\n';
 { // Owner's logo, 7 inches wide, flower on the stringer. It is mixed into the board color itself, under the
   // clear coat, so it takes the same light and shade as the deck and can never float or flicker above it.
@@ -57,9 +57,11 @@ function shapeBoard(k){
   {const n=256,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=Math.round(clamp(halfW((i+.5)/n*LEN)*2)*255);if(WU.uOut.value)WU.uOut.value.dispose();const q=new THREE.DataTexture(u,n,1,THREE.LuminanceFormat);q.minFilter=q.magFilter=THREE.LinearFilter;q.unpackAlignment=1;q.needsUpdate=true;WU.uOut.value=q;WU.uBd.value.set(NOSE,LEN)}
   LU.uL.value.set(NOSE-(t0+t1)/2,LOGOW,LOGOW*LOGO.aspect,LOGO.flower);                      // centered in the teal nose band
   const bm=new THREE.Mesh(g,boardMat);bm.castShadow=bm.receiveShadow=true;plank.add(bm);
-  const fin=(x0,H,C)=>{const s=new THREE.Shape();s.moveTo(0,0);s.bezierCurveTo(-C*.35,-H*.5,-C*.9,-H*.95,-C*1.35,-H);s.bezierCurveTo(-C*1.2,-H*.6,-C*.95,-H*.3,-C,0);
-    const f=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.006,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:12}),finMat);f.position.set(x0,-DRAFT+rock(NOSE-x0)+.012,-.003);f.castShadow=true;plank.add(f)};
-  const C=B.fin*.66;fin(NOSE-LEN+.286+C/2,B.fin,C);   // one center fin on every board
+  // the fin: outline read from his picture, thickest a third of the way back and thinner toward the tip
+  const fin=(x0,H)=>{const O=FIN.pts,n=14,q=[],uv=[],ix=[];for(const side of[1,-1])O.forEach(([l,r,h,ul,ur,w],j)=>{for(let i=0;i<=n;i++){const u=.5-.5*Math.cos(i/n*Math.PI),t=.0052*(1-.72*h)*2.6*Math.sqrt(u)*(1-u);q.push(-(l+(r-l)*u)*H,-h*H,side*t);uv.push(ul+(ur-ul)*u,w)}});
+    const row=n+1,half=O.length*row;for(let s=0;s<2;s++)for(let j=0;j<O.length-1;j++)for(let i=0;i<n;i++){const a=s*half+j*row+i,b=a+row;s?ix.push(a,a+1,b,a+1,b+1,b):ix.push(a,b,a+1,a+1,b,b+1)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const f=new THREE.Mesh(g,finMat);f.name='fin';f.position.set(x0,-DRAFT+rock(NOSE-x0)+.006,0);f.castShadow=true;plank.add(f)};
+  const C=B.fin*.66;fin(NOSE-LEN+.286+C/2,B.fin);   // one center fin on every board
 }
 shapeBoard(BOARDS[store.get('board')]?store.get('board'):'NSP');
 
@@ -81,6 +83,7 @@ function skin(d,mat,sk=skel){
   const m=new THREE.SkinnedMesh(g,mat);m.bind(sk,new THREE.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;rider.add(m);return m;
 }
 let texLeft=3;const tex=(src,near,srgb)=>{const t=new THREE.TextureLoader().load(src,()=>{texLeft--;dirty=true});if(near){t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false}else t.anisotropy=4;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
+{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1024/im.width);c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;finMat.map=t;finMat.needsUpdate=true;dirty=true};im.src=FIN.src}
 const artTex=k=>{const t=new THREE.TextureLoader().load(ART[k].src,()=>{dirty=true});t.anisotropy=8;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t};
 let touch=BODY.touch;const WET={value:0};
 // skin catches the light when it is wet, a little unevenly, like real water on skin
@@ -90,13 +93,17 @@ const BUMPF='vec3 bmp(vec3 P,vec3 N,float h){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,
 const mapOf=src=>{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,1,1);const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;dirty=true};im.src=src;return t};
 // soft muscle relief: the image holds the slope, so the light bends without adding any shape to draw
 const BUMPM='uniform sampler2D uMap,uMap2;uniform vec2 uArm;uniform float uMg;vec3 bmm(vec3 P,vec3 N,vec2 dh){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(dh.x*r+dh.y*t));}\n';let RELIEF,RELIEF2;const ARMB=new THREE.Vector2(.4,.4);
-const mkBody=(src,waist,shirt,ao)=>{const aoT=mapOf(ao);if(waist&&!RELIEF){RELIEF=mapOf(BODY.relief.map);RELIEF2=mapOf(BODY.relief.map2)}const bodyMat=new THREE.MeshStandardMaterial({map:tex(src,0,1),roughness:.52,skinning:true});
-bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWet:WET,uAo:{value:aoT}});if(waist){s.uniforms.uMap={value:RELIEF};s.uniforms.uMap2={value:RELIEF2};s.uniforms.uArm={value:ARMB};s.uniforms.uMg={value:BODY.relief.g}}s.vertexShader='attribute float cov;varying float vK;varying vec2 vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=cov;vH=position.xy;');
-  s.fragmentShader=(waist?BUMPM:'')+'uniform sampler2D uAo;varying float vK;varying vec2 vH;uniform float uWet;\n'+WETN+s.fragmentShader
-  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(waist?'{vec2 g=(mix(texture2D(uMap,vUv).rg,texture2D(uMap2,vUv).rg,mix(uArm.x,uArm.y,smoothstep(-.012,.012,vH.x)))*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vUv)),dot(g,dFdy(vUv))));}':'')).replace('#include <map_fragment>',`#include <map_fragment>
+const LEGM=mapOf(LEGS.map),LEGT=mapOf(LEGS.tone);LEGM.anisotropy=LEGT.anisotropy=8;
+const LEGF=`uniform sampler2D uLegM,uLegT;uniform float uLegG;uniform vec3 uSole;vec4 legM,legT;float legK;vec3 lbm(vec3 P,vec3 N,vec2 dh){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(dh.x*r+dh.y*t));}
+`;
+const mkBody=(src,waist,shirt,ao,leg)=>{const aoT=mapOf(ao);if(waist&&!RELIEF){RELIEF=mapOf(BODY.relief.map);RELIEF2=mapOf(BODY.relief.map2)}const bodyMat=new THREE.MeshStandardMaterial({map:tex(src,0,1),roughness:.52,skinning:true});
+bodyMat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uWet:WET,uAo:{value:aoT},uLegM:{value:LEGM},uLegT:{value:LEGT},uLegG:{value:LEGS.g*leg[0]},uSole:{value:new V3(...leg[1])}});if(waist){s.uniforms.uMap={value:RELIEF};s.uniforms.uMap2={value:RELIEF2};s.uniforms.uArm={value:ARMB};s.uniforms.uMg={value:BODY.relief.g}}s.vertexShader='attribute float cov;varying float vK;varying vec2 vH;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=cov;vH=position.xy;');
+  s.fragmentShader=(waist?BUMPM:'')+LEGF+'uniform sampler2D uAo;varying float vK;varying vec2 vH;uniform float uWet;\n'+WETN+s.fragmentShader
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(waist?'{vec2 g=(mix(texture2D(uMap,vUv).rg,texture2D(uMap2,vUv).rg,mix(uArm.x,uArm.y,smoothstep(-.012,.012,vH.x)))*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vUv)),dot(g,dFdy(vUv))));}':'')+'{vec2 g=(legM.rg*2.-1.)*uLegG*legK;normal=lbm(-vViewPosition,normal,vec2(dot(g,dFdx(vUv)),dot(g,dFdy(vUv))));}').replace('#include <map_fragment>',`#include <map_fragment>
     if(vK>.93)discard;${waist?`if(abs(vH.x)<.27&&vH.y<${(shirt||WB0+.012).toFixed(4)}&&vH.y>${waist.toFixed(4)})discard; // skin under the shorts`:''} // skin under the surf top
+    {vec2 q=vUv/vec2(${LEGS.u.toFixed(3)},${LEGS.v.toFixed(3)});legK=smoothstep(1.,.97,q.x)*smoothstep(1.,.93,q.y);legM=mix(vec4(.5,.5,.88,1.),texture2D(uLegM,q),legK);legT=texture2D(uLegT,q);vec3 k=diffuseColor.rgb;k*=1.+(.5-legT.b)*.55;k=mix(k,k*vec3(1.16,.84,.80),legT.r);k=mix(k,uSole,legT.g*.55);float h=clamp(legM.b/.88,0.,1.1);k*=vec3(1.-.9*(1.-h),1.-1.15*(1.-h),1.-1.25*(1.-h));diffuseColor.rgb=mix(diffuseColor.rgb,k,legK);}
     diffuseColor.rgb*=1.-.10*uWet;{float a=smoothstep(.05,.80,texture2D(uAo,vUv).b);diffuseColor.rgb*=vec3(.50,.40,.37)+vec3(.50,.60,.63)*a;}${waist?`{float d=vH.y-${WB1.toFixed(4)};diffuseColor.rgb*=1.-step(-.03,d)*step(abs(vH.x),.24)*(.42*exp(-max(d,0.)/.0035)+.16*exp(-max(d,0.)/.016));}`:''}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n{float w=wn(vUv*70.)*.6+wn(vUv*260.)*.4;roughnessFactor=mix(roughnessFactor,mix(.20,.46,w),uWet);}')};bodyMat.customProgramCacheKey=()=>'body'+(waist||0)+(shirt||'');return bodyMat};
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n{float w=wn(vUv*70.)*.6+wn(vUv*260.)*.4;roughnessFactor=mix(roughnessFactor+legK*(.10+.10*(w-.5)),mix(mix(.20,.46,w),.36+.34*smoothstep(.25,.75,w),legK),uWet);}').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{float e=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);reflectedLight.indirectDiffuse+=legK*diffuseColor.rgb*vec3(.55,.16,.08)*e*e*.45;}')};bodyMat.customProgramCacheKey=()=>'body'+(waist||0)+(shirt||'');return bodyMat};
 const vc=(r,o)=>new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:r,skinning:true},o)),
   crisp=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','gl_FragColor.a=1.;')};return m}; // cut the cloth and hair edges per pixel
 const H0=new V3(0.00000,1.61686,0.04871); // where the men's head joint was when their glasses were drawn
@@ -106,7 +113,7 @@ const BZ='-.004',BY='.715';
 const JEYES=Object.assign({},BODY.eyes,{p:JAY.eyes}),JRIG=Object.assign({},BODY.rig,{jp:JAY.jp}),JSK=skelOf(JAY.jp.map(p=>new V3(...p)));
 const RIDERS={red:{touch:BODY.touch,all:[],cloth:[]},mia:{touch:MIA.touch,rig:MIA.rig,all:[],cloth:[]},jay:{touch:JAY.touch,rig:JRIG,all:[],cloth:[]}},wetMats=[];
 { // Red shorts
-  const o=RIDERS.red,bm=mkBody(BODY.skin,0.7030,0,BODY.ao);wetMats.push(bm);const sh=skin(BODY.shorts,(m=>{const t=artTex('badge'),mt=mapOf(BODY.shorts.map);m.onBeforeCompile=s=>{s.uniforms.uB={value:t};s.uniforms.uMap={value:mt};s.uniforms.uMg={value:BODY.shorts.g};s.vertexShader='varying vec2 vMu;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vMu=uv;');s.fragmentShader='varying vec3 vP;uniform sampler2D uB;varying vec2 vMu;\n'+BUMPF+BUMPM+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 g=(texture2D(uMap,vMu).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}').replace('#include <color_fragment>',`
+  const o=RIDERS.red,bm=mkBody(BODY.skin,0.7030,0,BODY.ao,[1.25,[.55,.27,.165]]);wetMats.push(bm);const sh=skin(BODY.shorts,(m=>{const t=artTex('badge'),mt=mapOf(BODY.shorts.map);m.onBeforeCompile=s=>{s.uniforms.uB={value:t};s.uniforms.uMap={value:mt};s.uniforms.uMg={value:BODY.shorts.g};s.vertexShader='varying vec2 vMu;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vMu=uv;');s.fragmentShader='varying vec3 vP;uniform sampler2D uB;varying vec2 vMu;\n'+BUMPF+BUMPM+s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 g=(texture2D(uMap,vMu).rg*2.-1.)*uMg;normal=bmm(-vViewPosition,normal,vec2(dot(g,dFdx(vMu)),dot(g,dFdy(vMu))));}').replace('#include <color_fragment>',`
 #include <color_fragment>
 if(vP.y<.8){if(vP.y<0.6190)discard;diffuseColor.a=1.;float h=vP.y-0.6190,w=fwidth(h);diffuseColor.rgb*=(1.-.34*(1.-smoothstep(.0009-w,.0009+w,abs(h-.0225))))*(.78+.22*smoothstep(0.,.0035,h));}diffuseColor.rgb*=mix(1.,smoothstep(-.25,.85,texture2D(uMap,vMu).b),.60);
 {float d=${WB0.toFixed(4)}-vP.y;diffuseColor.rgb*=1.-.45*exp(-max(d,0.)/.004)-.10*exp(-max(d,0.)/.02);}
@@ -132,7 +139,7 @@ if(vP.y<.8){if(vP.y<0.6190)discard;diffuseColor.a=1.;float h=vP.y-0.6190,w=fwidt
 let makeCloth;
 const FOLD='float th=atan(Q.x,Q.z),dn=(0.9893-Q.y);float fd=smoothstep(.0,.006,dn)*(1.-smoothstep(.012,.085,dn));float h=fd*(.0011*sin(th*19.+2.2*sin(th*3.+1.)+Q.y*14.)+.0008*sin(th*31.+1.7*sin(th*5.)-Q.y*22.));',TUG='float th=atan(Q.x,Q.z),up=Q.y-1.0262;float fd=smoothstep(.0,.008,up)*(1.-smoothstep(.015,.075,up));float h=fd*.0009*sin(th*13.+2.*sin(th*3.)+Q.y*30.);'; // small gathers below the band, a light pull in the shirt above it
 { // Surf instructor: navy top with the words across the shoulder blades, khaki shorts, short curls over a fade, black shades
-  const o=RIDERS.jay,bm=mkBody(JAY.skin,0.7215,1.13,JAY.ao);wetMats.push(bm);
+  const o=RIDERS.jay,bm=mkBody(JAY.skin,0.7215,1.13,JAY.ao,[1.35,[.25,.120,.074]]);wetMats.push(bm);
   const words=document.createElement('canvas');words.width=1024;words.height=150;const wt=new THREE.CanvasTexture(words);wt.anisotropy=8;
   const write=()=>{const x=words.getContext('2d'),T='SURF INSTRUCTOR';x.fillStyle='#000';x.fillRect(0,0,1024,150);x.fillStyle='#fff';x.textBaseline='alphabetic';let f=150;const w=()=>{x.font=`600 ${f}px "Hanken Grotesk",system-ui,Arial,sans-serif`;return x.measureText(T).width+T.length*f*.045};while(w()>1000&&f>40)f-=2;let px=(1024-w()+f*.045)/2;for(const ch of T){x.fillText(ch,px,75+f*.35);px+=x.measureText(ch).width+f*.045}wt.needsUpdate=true;dirty=true};write();
   document.fonts&&document.fonts.load('600 100px "Hanken Grotesk"').then(write,()=>{});
@@ -178,7 +185,7 @@ float g=abs(dot(sin(q),cos(q.yzx)))*.62;g=g*.72+.28*(.5+.5*sin(vP.x*150.+2.*sin(
     bar(new V3(s*.0665,1.672,zf(.0665,1.672)-.003),new V3(s*.0820,1.6705,.088),.0045,.0105);bar(new V3(s*.0820,1.6705,.0905),new V3(s*.0862,1.664,.036),.004,.0095)}
   bar(new V3(-.008,1.670,zf(0,1.67)-.002),new V3(.008,1.670,zf(0,1.67)-.002),.0045,.008);onHead(G0,1);o.all.push(G0)}
 { // Coral suit: her own body, joints, spring suit and pony tail
-  const o=RIDERS.mia,J=MIA.rig.jp.map(p=>new V3(...p)),sk=skelOf(J),bm=mkBody(MIA.skin,0,0,MIA.ao);wetMats.push(bm);
+  const o=RIDERS.mia,J=MIA.rig.jp.map(p=>new V3(...p)),sk=skelOf(J),bm=mkBody(MIA.skin,0,0,MIA.ao,[.75,[.60,.32,.205]]);wetMats.push(bm);
   
   o.cloth=[skin(MIA.suit,makeCloth({roughness:.60,side:THREE.DoubleSide},`
   vec3 INKY=vec3(.016,.013,.022),CORAL=vec3(.68,.155,.115),SEAM=vec3(.80,.66,.52);
@@ -597,17 +604,21 @@ function startSound(){
   if(snd.cx){snd.cx.resume();return}
   // Only real recordings: a splash when a hand goes in, water being pushed while it pulls, a splash when it comes out.
   // The pull starts full with the splash and dies away. It never swells up from nothing, because that is what a breath does.
-  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor();snd.cx=C;out.gain.value=1;const LOUD=.30,vol=C.createGain();vol.gain.value=LOUD;out.connect(comp).connect(vol).connect(C.destination);snd.vol=vol;C.resume();snd.main=out;snd.one={};snd.last={};
+  const C=new(window.AudioContext||window.webkitAudioContext)(),out=C.createGain(),comp=C.createDynamicsCompressor();snd.cx=C;out.gain.value=1;const LOUD=.14,vol=C.createGain(),soft=C.createBiquadFilter();soft.type='lowpass';soft.frequency.value=2400;soft.Q.value=.5;vol.gain.value=LOUD;out.connect(comp).connect(soft).connect(vol).connect(C.destination);snd.vol=vol;C.resume();snd.main=out;const bed=C.createGain();bed.gain.value=0;bed.connect(C.destination);snd.bed=bed;{const b=atob(BED),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);C.decodeAudioData(u.buffer,d=>snd.sea=d,()=>{})}snd.one={};snd.last={};
   for(const k in SPLASH){snd.one[k]=[];for(const s of SPLASH[k]){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);C.decodeAudioData(u.buffer,d=>snd.one[k].push(d),()=>{})}}
 }
 function hit(kind,vol,rate,pan,wait){const L=snd.one[kind];if(!L||!L.length)return;const C=snd.cx,b=C.createBufferSource(),g=C.createGain();let i=Math.random()*L.length|0;if(L.length>1&&i===snd.last[kind])i=(i+1)%L.length;snd.last[kind]=i; // never the same splash twice running
-  b.buffer=L[i];b.playbackRate.value=rate*(.92+.16*Math.random());g.gain.value=vol*(.85+.3*Math.random());b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start(C.currentTime+(wait||0));snd.hits=(snd.hits||0)+1}
+  b.buffer=L[i];b.playbackRate.value=rate*(.92+.16*Math.random());g.gain.value=vol*1.5*(.85+.3*Math.random());b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start(C.currentTime+(wait||0));snd.hits=(snd.hits||0)+1}
 // one pull: a different recording each time, as long as the hand is really pushing, softer when the paddle is weak
 function pull(dur,vol,pan){const L=snd.one.pull;if(!L||!L.length)return;const C=snd.cx,t=C.currentTime,b=C.createBufferSource(),g=C.createGain(),d=Math.max(.35,Math.min(1.9,dur));let i=Math.random()*L.length|0;if(L.length>1&&i===snd.last.pull)i=(i+1)%L.length;snd.last.pull=i;
   b.buffer=L[i];b.playbackRate.value=Math.max(.80,Math.min(1.35,1.45/d))*(.95+.1*Math.random());const a=g.gain;a.setValueAtTime(vol,t);a.linearRampToValueAtTime(vol*.62,t+d*.75);a.linearRampToValueAtTime(0,t+d+.12);
   b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(snd.main)}else g.connect(snd.main);b.start(t+.015);b.stop(t+d+.2);snd.pulls=(snd.pulls||[]).filter(v=>v.end>t);snd.pulls.push({g:a,end:t+d+.2})}
+// the sea in the background: long overlapping pieces, each from a different place in the recording, always at the same level so it never swells like a breath
+const BEDV=.034;function bedTick(){const C=snd.cx,t=C.currentTime,w=S.play&&!document.hidden?S.w*BEDV:0;if(snd.bw===undefined||Math.abs(snd.bw-w)>.0004){snd.bw=w;snd.bed.gain.setTargetAtTime(w,t,document.hidden?.1:.7)}
+  if(!snd.sea||w<=0||document.hidden||t<(snd.bn||0)-.3)return;const F=2.6,L=7.5,b=C.createBufferSource(),g=C.createGain(),n=40,a=new Float32Array(n),z=new Float32Array(n),at=Math.max(t,snd.bn||0),rt=.86+.1*Math.random();for(let i=0;i<n;i++){const q=i/(n-1)*Math.PI/2;a[i]=Math.sin(q);z[i]=Math.cos(q)}
+  b.buffer=snd.sea;b.playbackRate.value=rt;g.gain.setValueAtTime(0,at);g.gain.setValueCurveAtTime(a,at,F);g.gain.setValueCurveAtTime(z,at+L-F,F);b.connect(g);if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=(Math.random()-.5)*.5;g.connect(p);p.connect(snd.bed)}else g.connect(snd.bed);b.start(at,Math.random()*Math.max(0,snd.sea.duration-L*rt-.1));b.stop(at+L+.05);snd.bn=at+L-F;snd.beds=(snd.beds||0)+1}
 function sound(dt){
-  if(!snd.cx)return;const m=mode();
+  if(!snd.cx)return;bedTick();const m=mode();
   if((!S.play||held()||document.hidden)&&snd.pulls&&snd.pulls.length){const t=snd.cx.currentTime;for(const v of snd.pulls){v.g.cancelScheduledValues(t);v.g.setTargetAtTime(0,t,.05)}snd.pulls=[]}
   if(S.play&&!held()&&!document.hidden&&S.w>.5&&S.t>snd.t&&S.t-snd.t<.3){
     const went=ev.filter(e=>e.w>.9&&e.t>snd.t&&e.t<=S.t);

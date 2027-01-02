@@ -1,3 +1,12 @@
+# Version 1.3, preview 40: checks, 2027-01-02
+
+`python3 tools/check.py`: 111 of 111 passed, as a single file. 2 checks are new: quiet sea under softer touches, and silence on pause.
+
+- Legs and fin looked at close up, dry and wet, on all three surfers.
+- Motion is unchanged.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 39: checks, 2027-01-01
 
 `python3 tools/check.py`: 109 of 109 passed, as a single file. 8 checks are new: the three-water lesson, its speed, lines, cameras, center line, level line, and what comes back after.

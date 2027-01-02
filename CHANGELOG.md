@@ -1,5 +1,10 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 40 (not released)
+- New fin on every board: the outline traced from the owner's fin picture, with his artwork. The app uses a smaller copy, 1000 x 1086, lossless. The original is not in this repository.
+- Legs: surface sculpted and baked in Blender for all three surfers, with natural color changes, paler soles and a broken-up wet shine. Body shape unchanged.
+- Sound: paddle sounds quieter and softer. Quiet open water underneath, from two CC0 recordings (credits in `src/sound-data.js`). Silent on pause and in no water.
+
 ## 1.3, preview 39 (not released)
 - Each of the seven mistakes plays one cycle in no water, one in the cutaway, then stays in the ocean. Each water has its own set camera. Turning the view yourself keeps your view.
 - Every mistake starts at normal speed with the lines on. Leaving it brings back the speed, water, view and line setting from before.
