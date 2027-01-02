@@ -1,3 +1,13 @@
+# Version 1.3, preview 38: checks, 2027-01-01
+
+`python3 tools/check.py`: 101 of 101 passed, as a single file. 14 checks are new: first words, tap to pause, double tap, icons, camera angle and clear words for each of the seven mistakes, tap the name, Legs up fixed, way back.
+
+- All seven mistakes looked at on six screen sizes, including sideways: no word touches the surfer, the board, the hand lines or a button.
+- Found and fixed on the way: on a slow device the message ended before the camera arrived. It now waits.
+- Motion is unchanged. The lower body lift is only in the private paddling space, waiting for approval.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 37: checks, 2027-01-01
 
 `python3 tools/check.py`: 87 of 87 passed, as a single file. Four checks are new, all about the fish.

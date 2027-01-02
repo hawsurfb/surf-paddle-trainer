@@ -7,13 +7,13 @@
 <meta name="claude:search" content="Interactive 3D surfers lying on a longboard, showing how to paddle. Switch between the 2-hand paddle and the single paddle, choose the surfer and board, add water, and change speed and camera. See common mistakes such as short reach, weak paddle, wide hands and legs up beside good form, rest on the elbows, or paddle for a rolling wave. Water sound. A surf lesson model and paddling technique simulator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--sky:light-dark(#bfe6ea,#04141b);--low:light-dark(#f4f8f2,#0b2f3a);--ink:light-dark(#052c36,#e8fafa);--mute:light-dark(#3f646c,#9cc3c8);--dock:light-dark(#ffffff,#08222b);--well:light-dark(#e3f1f1,#12363f);--hot:light-dark(#e2401f,#ff6a48);--on:light-dark(#05333e,#e8fafa);--onink:light-dark(#ffffff,#05252e);--glass:light-dark(#ffffffa6,#0a2831a6);--solid:light-dark(#fffffffa,#08222bfa);--edge:light-dark(#052c3624,#e8fafa2b);--halo:light-dark(#e9fbfbd9,#04181fd9);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--lift:0px;--side:0px;--b:calc(var(--sb) + 12px + var(--lift))}
+:root{color-scheme:light dark;--sky:light-dark(#bfe6ea,#04141b);--low:light-dark(#f4f8f2,#0b2f3a);--ink:light-dark(#052c36,#e8fafa);--mute:light-dark(#3f646c,#9cc3c8);--dock:light-dark(#ffffff,#08222b);--well:light-dark(#e3f1f1,#12363f);--hot:light-dark(#e2401f,#ff6a48);--gold:light-dark(#b86f00,#ffb52e);--on:light-dark(#05333e,#e8fafa);--onink:light-dark(#ffffff,#05252e);--glass:light-dark(#ffffffa6,#0a2831a6);--solid:light-dark(#fffffffa,#08222bfa);--edge:light-dark(#052c3624,#e8fafa2b);--halo:light-dark(#e9fbfbd9,#04181fd9);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--lift:0px;--side:0px;--b:calc(var(--sb) + 12px + var(--lift))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:linear-gradient(var(--sky),var(--low) 72%);color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button:focus-visible,input:focus-visible,#strip:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button:focus-visible,input:focus-visible,#strip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 h1,h2,h3,p{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -40,7 +40,7 @@ h1,h2,h3,p{margin:0}
 .menu hr{border:0;border-top:1px solid var(--edge);margin:5px 8px}
 </style>
 <h1 class="vh">Surf paddle trainer</h1>
-<div id="view" role="application" aria-label="3D surfer on a longboard. Drag to turn, pinch to zoom, double tap to restore the framing."></div>
+<div id="view" role="application" aria-label="3D surfer on a longboard. Drag to turn, pinch to zoom, tap to pause or play, double tap to restore the framing."></div>
 <div id="wait" role="status">Getting the surfer on the board</div>
 <svg id="lines" aria-hidden="true"></svg><div id="tags" aria-hidden="true"></div>
 
@@ -53,23 +53,23 @@ h1,h2,h3,p{margin:0}
 #play svg{fill:currentColor;stroke:none;width:22px;height:22px}#bSlow{font-size:16px}
 .bare,#fault{color:var(--ink);text-shadow:0 0 10px var(--halo),0 0 4px var(--halo),0 0 2px var(--halo)}
 .col .ib.lit{border:2px solid var(--ink)}
-#fault{position:absolute;right:56px;top:24px;transform:translateY(-50%);font-size:16px;font-weight:600;white-space:nowrap;pointer-events:none}
+#fault{position:absolute;right:0;top:-44px;font-size:16px;font-weight:600;white-space:nowrap;min-height:44px;padding:0 6px}
 #rateB{display:grid;place-items:center}#rateB svg{fill:currentColor;stroke:none}#rateB .go{width:22px;height:22px;display:none}#rateB .ff{width:34px;height:17px}#rateB .ff path{opacity:.24;transition:opacity .18s}#rateB .ff .on{opacity:1}#rateB.still .go{display:block}#rateB.still .ff{display:none}
 /* left tools fold down into the button at the bottom */
 #tools{transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s;transform-origin:50% 100%}.shut #tools{transform:translateY(40%) scale(.6);opacity:0;visibility:hidden;transition:transform .24s cubic-bezier(.4,0,.8,.4),opacity .18s,visibility 0s .24s}
 #bMore svg{transition:transform .28s}#left:not(.shut) #bMore svg{transform:rotate(90deg)}
-#bGear{position:fixed;z-index:4;top:calc(var(--st) + 2px);right:calc(var(--sr) + 6px + var(--side));opacity:.42;color:var(--ink);transition:right .3s,opacity .2s}#bGear[aria-expanded=true]{opacity:1;color:var(--onink)}
+#bGear{position:fixed;z-index:4;top:calc(var(--st) + 2px);right:calc(var(--sr) + 6px + var(--side));opacity:.72;color:var(--ink);transition:right .3s,opacity .2s}#bGear[aria-expanded=true]{opacity:1;color:var(--onink)}
 #pGear{top:calc(var(--st) + 50px);right:calc(var(--sr) + 8px + var(--side));transform-origin:calc(100% - 20px) -10px;min-width:220px}#pGear p{font-size:13px;color:var(--mute);padding:6px 11px 7px}
 .sw{justify-content:space-between}.sw i{width:42px;height:26px;border-radius:13px;background:var(--well);border:1px solid var(--edge);position:relative;flex:none;transition:background .18s}.sw i::after{content:"";position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:var(--mute);transition:transform .18s,background .18s}.sw[aria-checked=true]{background:none!important;color:inherit!important}.sw[aria-checked=true] i{background:var(--on)}.sw[aria-checked=true] i::after{transform:translateX(15px);background:var(--onink)}
 #pMode{right:calc(var(--sr) + 63px + var(--side));bottom:calc(var(--b) + var(--rb,0px));transform-origin:calc(100% + 24px) calc(100% - 183px)}
-#pErr{display:grid;grid-template-columns:1fr 1fr;gap:0 2px}
+#pErr{display:grid;grid-template-columns:1fr 1fr;gap:0 2px}#pBack{grid-column:1/-1;color:var(--mute)}
+.nm{position:absolute;left:calc(100% + 7px);top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;color:var(--ink);text-shadow:0 0 10px var(--halo),0 0 4px var(--halo),0 0 2px var(--halo);transition:opacity .15s}.open .nm{opacity:0}
 #pSet,#pRider{left:calc(var(--sl) + 64px);bottom:var(--b);transform-origin:-24px 15%}
-.box button{min-height:48px;gap:12px;padding:4px 18px 4px 9px}.box button[aria-checked=true]{background:none;color:inherit}.box button::before{content:"";width:21px;height:21px;flex:none;border-radius:50%;border:2px solid var(--ink);transition:border-color .15s,box-shadow .15s}.box button[aria-checked=true]::before{border-color:var(--hot);background:var(--hot);box-shadow:inset 0 0 0 3px var(--dock)}
-.box b{font-weight:500;font-size:16px;line-height:1.2;display:block}.box small{display:block;font-size:13px;line-height:1.25;font-weight:400;color:var(--mute)}
+.box button{min-height:48px;gap:12px;padding:4px 18px 4px 9px}.box b{font-weight:500;font-size:16px;line-height:1.2;display:block}.box small{display:block;font-size:13px;line-height:1.25;font-weight:400;color:var(--mute)}.box button[aria-checked=true] small{color:inherit;opacity:.82}#bArm svg{width:26px;height:26px}.tag{animation:tagin .28s}@keyframes tagin{from{opacity:0}}#wm{transition:opacity .2s}body:has(#hint.on) #wm{opacity:0}
 .menu.open:is(#pMode,#pSet,#pRider,#pGear){transition-property:transform,opacity}
 #adj{position:fixed;z-index:3;left:calc(var(--sl) + 66px);right:calc(var(--sr) + 66px + var(--side));max-width:300px;margin:0 auto;bottom:var(--b);font-size:16px;line-height:1.300;transition:bottom .3s,right .3s}
 #adj p{display:flex;justify-content:space-between;align-items:center;gap:8px}#adj b{font-weight:600;white-space:nowrap}#scoot{height:36px;padding:0 13px;border-radius:11px;background:var(--glass);border:1px solid var(--edge);font-weight:600;font-size:15px;position:relative;white-space:nowrap}#scoot::after{content:"";position:absolute;inset:-5px}
-input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--hot);background:none;display:block}
+input[type=range]{width:100%;height:40px;margin:0;accent-color:#ffb52e;background:none;display:block}
 @media(min-width:600px) and (orientation:landscape) and (max-height:520px){.beside #adj{display:none}}
 @media(max-height:520px){body:has(#adj:not([hidden])) #fault{display:none}}
 @media(max-width:430px){#pMode.f{bottom:calc(var(--b) + max(var(--rb,0px),58px))}}
@@ -78,13 +78,13 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--hot);backgr
 </style>
 <div id="wm" aria-hidden="true">Surf Paddle Trainer</div><div id="hint" role="status"></div>
 <div id="adj" class="bare" hidden><p><label for="liftR">Feet height</label><b id="liftV">90°</b></p><input id="liftR" type="range" min="0" max="100" value="100"><p><span>Body: <b id="posV">too far back</b></span><button id="scoot">Scoot up</button></p></div>
-<div id="left" class="col shut" role="group" aria-label="Tools"><div id="tools"><button id="bWho" class="ib" aria-label="Surfer and paddle style" title="Surfer and paddle style" aria-expanded="false" aria-controls="pRider"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="4"/><path d="M4 20.500c.6-4.300 3.800-6.500 8-6.500s7.400 2.200 8 6.500"/></svg></button><button id="bSet" class="ib" aria-label="Surfboard" title="Surfboard" aria-expanded="false" aria-controls="pSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c3.200 4 4 8 4 11 0 3-1 6-2 8h-4c-1-2-2-5-2-8 0-3 .8-7 4-11zM12 6v15"/></svg></button><button id="bWater" class="ib" aria-label="Water: Ocean" title="Water: Ocean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1"/></svg></button><button id="bNotes" class="ib" aria-label="Coach notes" title="Coach notes" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.500 9h7M8.500 13h7M8.500 17h4"/></svg></button></div><button id="bMore" class="ib" aria-label="Show tools" title="Show tools" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
-<div id="rail" class="col" role="group" aria-label="Paddling"><span id="fault" hidden></span><button id="bMode" class="ib" aria-label="Technique" title="Technique" aria-expanded="false" aria-controls="pMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15.500H3zM12 10v4.500M12 17v.1"/></svg></button><button id="bArm" class="ib" aria-label="Switch to one-arm paddle" title="Switch to one-arm paddle">1</button><button id="bSlow" class="ib" aria-label="Speed"><span id="rateB"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500v15l12-7.500z"/></svg><svg class="ff" viewBox="0 0 32 16" aria-hidden="true"><path d="M1.0 2.5v11l7-5.5z"/><path d="M8.5 2.5v11l7-5.5z"/><path d="M16.0 2.5v11l7-5.5z"/><path d="M23.5 2.5v11l7-5.5z"/></svg></span></button><button id="bView" class="ib" aria-label="Camera, Front" title="Camera, Front" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 8.500a2 2 0 0 1 2-2h2.300L9.500 4h5l1.700 2.500h2.300a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.700"/></svg></button></div>
+<div id="left" class="col shut" role="group" aria-label="Tools"><div id="tools"><button id="bWho" class="ib" aria-label="Surfer and paddle style" title="Surfer and paddle style" aria-expanded="false" aria-controls="pRider"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="4"/><path d="M4 20.500c.6-4.300 3.800-6.500 8-6.500s7.400 2.200 8 6.500"/></svg><span class="nm" aria-hidden="true">Surfer</span></button><button id="bSet" class="ib" aria-label="Surfboard" title="Surfboard" aria-expanded="false" aria-controls="pSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c3.200 4 4 8 4 11 0 3-1 6-2 8h-4c-1-2-2-5-2-8 0-3 .8-7 4-11zM12 6v15"/></svg><span class="nm" aria-hidden="true">Board</span></button><button id="bWater" class="ib" aria-label="Water: Ocean" title="Water: Ocean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1"/></svg><span class="nm" aria-hidden="true">Ocean</span></button><button id="bNotes" class="ib" aria-label="Coach notes" title="Coach notes" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.500 9h7M8.500 13h7M8.500 17h4"/></svg><span class="nm" aria-hidden="true">Notes</span></button></div><button id="bMore" class="ib" aria-label="Show tools" title="Show tools" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
+<div id="rail" class="col" role="group" aria-label="Paddling"><button id="fault" hidden></button><button id="bMode" class="ib" aria-label="Technique" title="Technique" aria-expanded="false" aria-controls="pMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15.500H3zM12 10v4.500M12 17v.1"/></svg></button><button id="bArm" class="ib" aria-label="Switch to one-arm paddle" title="2-hand paddle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.700" r="3"/><path d="M8.500 21v-4.500a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V21M8.500 15.500L4 11.500V3M15.500 15.500l4.500-4V3"/></svg></button><button id="bSlow" class="ib" aria-label="Speed"><span id="rateB"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500v15l12-7.500z"/></svg><svg class="ff" viewBox="0 0 32 16" aria-hidden="true"><path d="M1.0 2.5v11l7-5.5z"/><path d="M8.5 2.5v11l7-5.5z"/><path d="M16.0 2.5v11l7-5.5z"/><path d="M23.5 2.5v11l7-5.5z"/></svg></span></button><button id="bView" class="ib" aria-label="Camera, Front" title="Camera, Front" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 8.500a2 2 0 0 1 2-2h2.300L9.500 4h5l1.700 2.500h2.300a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.700"/></svg></button></div>
 <button id="bGear" class="ib" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="pGear"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.640 5.640l1.840 1.840M16.520 16.520l1.840 1.840M5.640 18.360l1.840-1.840M16.520 7.480l1.840-1.840"/><circle cx="12" cy="12" r="6.400"/></svg></button>
-<div id="pMode" class="menu" role="group" aria-label="Technique"><div id="pTop" role="radiogroup" aria-label="Technique"><button role="radio" class="" aria-checked="true" data-v="good"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.800L16 9.500"/></svg><span>Good form</span></button><button role="radio" class="" aria-checked="false" data-v="mist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15.500H3zM12 10v4.500M12 17v.1"/></svg><span>Mistakes</span></button><button role="radio" class="" aria-checked="false" data-v="rest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M4 13.500c3-.5 6-.5 8.500-2.500l3-3M12.500 11l1 3.500h3"/><circle cx="18" cy="6.500" r="1.800"/></svg><span>Rest</span></button><button role="radio" class="" aria-checked="false" data-v="bump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c3 0 3-5 5.500-5s2.500 5 4.500 5 2-5 4.500-5 2.500 5 5.500 5"/><path d="M9 6.500l3-2.500 3 2.500"/></svg><span>Small waves</span></button><button role="radio" class="" aria-checked="false" data-v="wave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18c5 0 5-12 12-12 4 0 6 3 6 5.500-1.500-1.800-5-1.800-5 1S17.500 18 22 18z"/></svg><span>Wave</span></button></div><div id="pErr" role="radiogroup" aria-label="Mistakes" hidden><button role="radio" class="" aria-checked="false" data-v="good"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.800L16 9.500"/></svg><span>Good form</span></button><button role="radio" class="" aria-checked="false" data-v="legs"><span>Legs up</span></button><button role="radio" class="" aria-checked="false" data-v="short"><span>Short reach</span></button><button role="radio" class="" aria-checked="false" data-v="weak"><span>Weak paddle</span></button><button role="radio" class="" aria-checked="false" data-v="wide"><span>Wide hands</span></button><button role="radio" class="" aria-checked="false" data-v="side"><span>Head turned</span></button><button role="radio" class="" aria-checked="false" data-v="look"><span>Looking back</span></button><button role="radio" class="" aria-checked="false" data-v="chin"><span>Chin down</span></button></div></div>
+<div id="pMode" class="menu" role="group" aria-label="Technique"><div id="pTop" role="radiogroup" aria-label="Technique"><button role="radio" class="" aria-checked="true" data-v="good"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.800L16 9.500"/></svg><span>Good form</span></button><button role="radio" class="" aria-checked="false" data-v="mist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15.500H3zM12 10v4.500M12 17v.1"/></svg><span>Mistakes</span></button><button role="radio" class="" aria-checked="false" data-v="rest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M4 13.500c3-.5 6-.5 8.500-2.500l3-3M12.500 11l1 3.500h3"/><circle cx="18" cy="6.500" r="1.800"/></svg><span>Rest</span></button><button role="radio" class="" aria-checked="false" data-v="bump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16c3 0 3-5 5.500-5s2.500 5 4.500 5 2-5 4.500-5 2.500 5 5.500 5"/><path d="M9 6.500l3-2.500 3 2.500"/></svg><span>Small waves</span></button><button role="radio" class="" aria-checked="false" data-v="wave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18c5 0 5-12 12-12 4 0 6 3 6 5.500-1.500-1.800-5-1.800-5 1S17.500 18 22 18z"/></svg><span>Wave</span></button></div><div id="pErr" role="radiogroup" aria-label="Mistakes" hidden><button id="pBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg><span>Back</span></button><button role="radio" class="" aria-checked="false" data-v="good"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.800L16 9.500"/></svg><span>Good form</span></button><button role="radio" class="" aria-checked="false" data-v="legs"><span>Legs up</span></button><button role="radio" class="" aria-checked="false" data-v="short"><span>Short reach</span></button><button role="radio" class="" aria-checked="false" data-v="weak"><span>Weak paddle</span></button><button role="radio" class="" aria-checked="false" data-v="wide"><span>Wide hands</span></button><button role="radio" class="" aria-checked="false" data-v="side"><span>Head turned</span></button><button role="radio" class="" aria-checked="false" data-v="look"><span>Looking back</span></button><button role="radio" class="" aria-checked="false" data-v="chin"><span>Chin down</span></button></div></div>
 <div id="pSet" class="menu box" role="group" aria-label="Board"><div role="radiogroup" aria-label="Board" id="pBoard"></div></div>
 <div id="pRider" class="menu box" role="group" aria-label="Surfer and paddle style"><div role="radiogroup" aria-label="Surfer" id="pWho"><button role="radio" aria-checked="false" data-v="mia"><span><b>Diajour (DJ)</b></span></button><button role="radio" aria-checked="true" data-v="jay"><span><b>Jay</b></span></button><button role="radio" aria-checked="false" data-v="red"><span><b>Tadeo</b></span></button></div><hr><div role="radiogroup" aria-label="Paddle style" id="pRhy"><button role="radio" aria-checked="true" data-v="long"><span><b>Long</b><small>Hold, then whip</small></span></button><button role="radio" aria-checked="false" data-v="fol"><span><b>Follow</b><small>Second hand follows</small></span></button></div></div>
-<div id="pGear" class="menu" role="group" aria-label="Settings"><button id="gLine" class="sw" role="switch" aria-checked="true"><span>Hand lines</span><i></i></button><button id="gDay" class="sw" role="switch" aria-checked="false"><span>Night</span><i></i></button><p>Version 1.3, preview 37</p></div>
+<div id="pGear" class="menu" role="group" aria-label="Settings"><button id="gLine" class="sw" role="switch" aria-checked="true"><span>Hand lines</span><i></i></button><button id="gDay" class="sw" role="switch" aria-checked="false"><span>Night</span><i></i></button><p>Version 1.3, preview 38</p></div>
 
 <style>
 #sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;height:clamp(180px,calc(100% - 352px - var(--rb,0px)),min(46%,420px));background:var(--dock);border-radius:20px 20px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -429,7 +429,7 @@ window.COPY={
   rest:{h:'Rest',a:'The board still runs on your last strokes.',b:'Elbows down softly, just inside the rails.'},
   bump:{h:'Small waves',a:'Paddle once or twice toward the wave to build a little speed. Then let the wave roll the board up while your arms come around to the front. Reach over the top and wait. When the nose lands on the other side, pull all the way back and let it run.',b:'One at a time works too. For the boost, most surfers bring both hands in, or let the second hand follow close behind the first.'},
   wave:{h:'Paddling for a rolling wave',a:'The tail lifts first. Pull harder then, do not stop.',b:'Quick look, long strokes, a few strong ones, then up.'}},
- about:'<h2>About this model</h2><p>Pick your surfer and board from the tools at the lower left. Changing the board changes its shape, not the speed. Drag to turn it, pinch to zoom, and double tap to restore the framing. Tap the arrows to change the speed.</p><h3>What is estimated</h3><p>The board speed behind each comparison uses a real water drag calculation with rounded numbers. How much each mistake costs is an estimate, and the rocking and turning are drawn a little bigger than life so students can see it. The wave is a simple soft roller. The small chop moves a little slower than real water so it stays easy to watch. The small waves are about a foot high and evenly spaced, so the timing is easy to see.</p><h3>Sound</h3><p>The sounds are real recordings: splashes, and water being pushed by the pull (by AGFX, CC BY 3.0). It starts with your first tap. If you hear nothing, check that the phone is not on silent.</p><h3>Artwork</h3><p>Hawaii Soul Surfer Experience logo, supplied by the owner.</p><h3>Body model</h3><p>MakeHuman base mesh, public domain (CC0).</p>'
+ about:'<h2>About this model</h2><p>Pick your surfer and board from the tools at the lower left. Changing the board changes its shape, not the speed. Drag to turn it, pinch to zoom, and double tap to restore the framing. Tap the water to pause, and again to play. Tap the arrows to change the speed.</p><h3>What is estimated</h3><p>The board speed behind each comparison uses a real water drag calculation with rounded numbers. How much each mistake costs is an estimate, and the rocking and turning are drawn a little bigger than life so students can see it. The wave is a simple soft roller. The small chop moves a little slower than real water so it stays easy to watch. The small waves are about a foot high and evenly spaced, so the timing is easy to see.</p><h3>Sound</h3><p>The sounds are real recordings: splashes, and water being pushed by the pull (by AGFX, CC BY 3.0). It starts with your first tap. If you hear nothing, check that the phone is not on silent.</p><h3>Artwork</h3><p>Hawaii Soul Surfer Experience logo, supplied by the owner.</p><h3>Body model</h3><p>MakeHuman base mesh, public domain (CC0).</p>'
 };
 </script>
 <script>
@@ -544,7 +544,7 @@ const stk=()=>S.stroke==='two'&&S.rhy==='fol'?'fol':S.stroke; // what the motion
 const S={stroke:'two',rhy:'long',pos:'good',err:'legs',lift:1,scoot:false,water:true,sea:'ocean',k:0,kTo:0,Tw:0,lines:true,board:'',who:'',view:'over',manual:false,rate:1.5,play:!calm,t:0,T:0,dist:0,c:{legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},w:1,wv:0,bp:0};
 const store={get(k){try{return localStorage.getItem('spt-'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('spt-'+k,v)}catch(e){}}};
 if(store.get('theme'))root.dataset.theme=store.get('theme');
-const mode=()=>S.pos==='rest'?1:S.pos==='wave'?2:S.pos==='bump'?3:0, wrong=()=>!['good','rest','wave','bump'].includes(S.pos);
+const mode=()=>S.pos==='rest'?1:S.pos==='wave'?2:S.pos==='bump'?3:0, wrong=()=>!['good','rest','wave','bump'].includes(S.pos), fixed=()=>S.pos==='legs'&&S.scoot&&S.lift<.025;
 const target=()=>{const c={legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0},p=S.pos;if(p==='legs'){c.legs=S.lift;c.back=S.scoot?0:1}else if(p in c&&p!=='rest')c[p]=1;return c};
 const dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
 
@@ -579,6 +579,7 @@ const WETN='float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54
       wetB=uWet*max(film,dr*.8);diffuseColor.rgb*=1.-.10*uWet*film;}`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.06,wetB);')};
 }
+const WU={uSm:{value:1},uCut:{value:0},uHi:{value:0},uWv:{value:0},uBp:{value:0},uXb:{value:0},uXc:{value:-30},uT:{value:0},uS:{value:0},uV:{value:0},uA:{value:0},uNight:{value:0},uSee:{value:0},uFar:{value:1},uTop:{value:0},uHull:{value:new V3()},uOut:{value:null},uBi:{value:new THREE.Matrix4()},uBd:{value:new THREE.Vector2(1,1)},uBig:{value:0},uBpF:{value:0},uEm:{value:null},uEp:{value:new THREE.Vector4(99,0,1,0)},uEg:{value:0},uH:{value:[new THREE.Vector4(),new THREE.Vector4()]},uN:{value:0},uE:{value:Array.from({length:8},()=>new THREE.Vector4(0,0,-1,0))}};
 function shapeBoard(k){
   S.board=k;B=BOARDS[k];LEN=B.L;NOSE=B.nose;DRAFT=B.draft;plank.children.slice().forEach(m=>{m.geometry.dispose();plank.remove(m)});
   const NX=120,NA=40,p=[],uv=[],ed=[],ix=[],nsp=k==='NSP';
@@ -591,13 +592,14 @@ function shapeBoard(k){
   x.fillStyle='#f3e6c6';x.fillRect(0,0,2048,512);const t0=nsp?.540:.415,t1=nsp?.655:.535;
   band(t0,t1,'#066574');band(t1+.02,t1+.045,'#e08d10');band(LEN-.275,LEN-.185,'#066574');band(LEN-.165,LEN-.145,'#e08d10');x.fillStyle='#b9824a';x.fillRect(0,252,2048,7);
   if(boardMat.map)boardMat.map.dispose();const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;boardMat.map=tx;boardMat.needsUpdate=true;
+  {const n=256,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=Math.round(clamp(halfW((i+.5)/n*LEN)*2)*255);if(WU.uOut.value)WU.uOut.value.dispose();const q=new THREE.DataTexture(u,n,1,THREE.LuminanceFormat);q.minFilter=q.magFilter=THREE.LinearFilter;q.unpackAlignment=1;q.needsUpdate=true;WU.uOut.value=q;WU.uBd.value.set(NOSE,LEN)}
   LU.uL.value.set(NOSE-(t0+t1)/2,LOGOW,LOGOW*LOGO.aspect,LOGO.flower);                      // centered in the teal nose band
   const bm=new THREE.Mesh(g,boardMat);bm.castShadow=bm.receiveShadow=true;plank.add(bm);
   const fin=(x0,H,C)=>{const s=new THREE.Shape();s.moveTo(0,0);s.bezierCurveTo(-C*.35,-H*.5,-C*.9,-H*.95,-C*1.35,-H);s.bezierCurveTo(-C*1.2,-H*.6,-C*.95,-H*.3,-C,0);
     const f=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.006,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:12}),finMat);f.position.set(x0,-DRAFT+rock(NOSE-x0)+.012,-.003);f.castShadow=true;plank.add(f)};
   const C=B.fin*.66;fin(NOSE-LEN+.286+C/2,B.fin,C);   // one center fin on every board
 }
-shapeBoard(BOARDS[store.get('board')]?store.get('board'):"11'0\"");
+shapeBoard(BOARDS[store.get('board')]?store.get('board'):'NSP');
 
 /* ---------- surfer ---------- */
 const bin=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
@@ -863,18 +865,18 @@ function pose(t){
 
 
 /* ---------- hand path ---------- */
-const PC=[0x1391a0,0xe2401f,0xf2b33d,0x8fd0d6];
-const trail=new THREE.Group();boat.add(trail);const trailMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.9});
-const guideMat=new THREE.MeshBasicMaterial({color:0x12a5b5,transparent:true,opacity:.75});
+const PC=[0x9df3f2,0xffb52e,0xffb52e,0x9df3f2],BAD=0xff4a26; // reaching and coming back are teal, pulling is gold. Red is kept for mistakes
+const trail=new THREE.Group();boat.add(trail);const trailMat=new THREE.MeshBasicMaterial({toneMapped:false,vertexColors:true,transparent:true,opacity:.9});
+const guideMat=new THREE.MeshBasicMaterial({color:0x9df3f2,transparent:true,opacity:.95,toneMapped:false}),edgeMat=new THREE.MeshBasicMaterial({toneMapped:false,color:0x03323c,transparent:true,opacity:.8,side:THREE.BackSide});
 function buildTrail(){
   trail.children.slice().forEach(m=>{m.geometry.dispose();trail.remove(m)});
-  const N=130,span=S.stroke==='two'?3.7:3.1,t0=S.stroke==='two'?0:.35,bad=wrong(),keep=S.c,pos=S.pos,rhy=S.rhy;S.rhy='long'; // both rhythms follow the same path
+  const N=130,span=S.stroke==='two'?3.7:3.1,t0=S.stroke==='two'?0:.35,bad=wrong()&&!fixed(),keep=S.c,pos=S.pos,rhy=S.rhy;S.rhy='long'; // both rhythms follow the same path
   const run=(guide)=>{const pts={R:[],L:[]},col={R:[],L:[]};S.pos='good';if(guide)S.c={legs:0,back:0,chin:0,short:0,weak:0,wide:0,side:0,look:0,rest:0};
     for(let i=0;i<=N;i++){const t=t0+span*i/N;pose(t);for(const s of'RL'){pts[s].push(hands[s].clone());const b=PADDLE.beat(stk(),0,t);col[s].push(S.stroke==='two'?PC[Math.min(3,b)]:hands[s].y<-.01?PC[1]:PC[3])}}
     S.pos=pos;S.c=keep;
-    for(const s of'RL'){const cur=new THREE.CatmullRomCurve3(pts[s],false),g=new THREE.TubeGeometry(cur,220,guide?.004:.0055,6,false),n=g.attributes.position.count,c=new Float32Array(n*3),k=new THREE.Color();
-      for(let i=0;i<n;i++){k.setHex(bad?PC[1]:col[s][Math.min(N,Math.round(cur.getUtoTmapping(Math.floor(i/7)/220)*N))]).convertSRGBToLinear();k.toArray(c,i*3)}
-      g.setAttribute('color',new THREE.BufferAttribute(c,3));trail.add(new THREE.Mesh(g,guide?guideMat:trailMat))}};
+    for(const s of'RL'){const cur=new THREE.CatmullRomCurve3(pts[s],false),g=new THREE.TubeGeometry(cur,220,guide?.0052:.0068,6,false),n=g.attributes.position.count,c=new Float32Array(n*3),k=new THREE.Color();
+      for(let i=0;i<n;i++){k.setHex(bad?BAD:col[s][Math.min(N,Math.round(cur.getUtoTmapping(Math.floor(i/7)/220)*N))]).convertSRGBToLinear();k.toArray(c,i*3)}
+      g.setAttribute('color',new THREE.BufferAttribute(c,3));trail.add(new THREE.Mesh(new THREE.TubeGeometry(cur,220,guide?.0092:.0118,6,false),edgeMat),new THREE.Mesh(g,guide?guideMat:trailMat));trail.children.slice(-2).forEach((m,i)=>m.renderOrder=7+i+(guide?0:2))}};
   run(false);if(bad)run(true);S.rhy=rhy;
 }
 
@@ -884,12 +886,11 @@ const wave=`uniform float uT,uS,uWv,uXc,uBp,uXb,uSm;float bmp(vec2 p){float d=mo
 const small=(x,z,xc)=>PADDLE.bumpAt(x+.02*z*z,xc),swell=(x,z,xc)=>PADDLE.hill(x+.012*z*z,xc);
 const CHOP=()=>1-.88*S.k; // how much of the small chop is left: all of it in the ocean, almost none in the cutaway
 const hgt=(x,z,T,s)=>{x+=s;return .013*Math.sin(1.25*x+.5*z+2*T)+.009*Math.sin(1.9*x-1.5*z+2.7*T)+CHOP()*.005*Math.sin(-1.1*x+3.2*z+3.2*T)+.003*Math.sin(5*x+3.1*z+4.4*T)+CHOP()*.0018*Math.sin(8.3*x-5.2*z+5.6*T)};
-const WU={uSm:{value:1},uCut:{value:0},uHi:{value:0},uWv:{value:0},uBp:{value:0},uXb:{value:0},uXc:{value:-30},uT:{value:0},uS:{value:0},uV:{value:0},uA:{value:0},uNight:{value:0},uSee:{value:0},uFar:{value:1},uTop:{value:0},uHull:{value:new V3()},uBig:{value:0},uBpF:{value:0},uEm:{value:null},uEp:{value:new THREE.Vector4(99,0,1,0)},uEg:{value:0},uH:{value:[new THREE.Vector4(),new THREE.Vector4()]},uN:{value:0},uE:{value:Array.from({length:8},()=>new THREE.Vector4(0,0,-1,0))}};
 const fade=`uniform float uFar,uBig,uTop,uBpF,uCut,uHi;float open(vec2 p){float cw=mix((1.-smoothstep(2.5,3.55,abs(p.x)))*(1.-smoothstep(1.15,2.05,-uFar*p.y)),1.-smoothstep(.62,1.,length(p/vec2(3.9,2.65))),uHi);float k=max(max(uBig,uTop),uBpF),a=1.39+k*4.61,b=1.+k*4.2;return mix((1.-smoothstep(2.5*a,3.55*a,abs(p.x)))*(1.-smoothstep(1.15*b,2.05*b,-uFar*p.y))*(1.-max(uTop,uBpF)*smoothstep(1.15*b,2.05*b,abs(p.y))),cw,uCut);}`;
 const noise=`float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
 const surf=new THREE.Mesh(new THREE.PlaneGeometry(WX*2,WZ*2,150,80).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:wave+`uniform float uTop;varying vec3 w;void main(){vec3 p=position;{vec2 r=abs(p.xz)/vec2(${WX.toFixed(1)},${WZ.toFixed(1)});p.xz*=1.+max(vec2(uWv),max(uTop,uBp)*r*r)*vec2(3.32,3.);}p.y=hgt(p.xz);w=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
- fragmentShader:'uniform float uV,uA,uNight,uSee;uniform vec3 uHull;uniform vec4 uH[2],uE[8];uniform int uN;varying vec3 w;'+wave+fade+noise+`
+ fragmentShader:'uniform float uV,uA,uNight,uSee;uniform vec3 uHull;uniform sampler2D uOut;uniform mat4 uBi;uniform vec2 uBd;uniform vec4 uH[2],uE[8];uniform int uN;varying vec3 w;'+wave+fade+noise+`
  float FW;
  float hull(float x){float a=clamp(abs(x-uHull.x)/uHull.y,0.,1.);return uHull.z*pow(max(0.,1.-pow(a,3.2)),.62);}
  float rip(vec2 p){float x=p.x+uS;vec2 q=vec2(x,p.y);float f1=1.-smoothstep(.055,.13,FW),f2=1.-smoothstep(.028,.065,FW),f3=1.-smoothstep(.012,.030,FW);float r=f1*(.0020*sin(17.*x+6.*p.y+5.6*uT)+.0016*sin(9.*x-21.*p.y+5.*uT)+.0022*sin(-6.*x+11.*p.y+4.3*uT))+uSm*f2*.006*(ns(q*7.+vec2(uT*.9,uT*.3))-.5)+(.3+.7*uSm)*f3*.003*(ns(q*17.-vec2(uT*.4,uT*1.2))-.5);
@@ -911,7 +912,9 @@ const surf=new THREE.Mesh(new THREE.PlaneGeometry(WX*2,WZ*2,150,80).rotateX(-Mat
   fo=smoothstep(.34,.80,fo*(.45+1.1*g));
   c=mix(c,mix(vec3(1.),vec3(.62,.80,.84),uNight),fo)+sp*mix(1.1,.5,uNight);
   float a=mix(mix(.52,.80,fr),.95,fo);a*=1.-.38*uSee*(1.-fo);
-  a=mix(a,max(a,.86),uWv);a=mix(a,max(a,.80),bA);a*=open(p);gl_FragColor=vec4(pow(c,vec3(1./2.2))*1.,a*uA);
+  a=mix(a,max(a,.86),uWv);a=mix(a,max(a,.80),bA);a*=open(p);
+  {vec3 b=(uBi*vec4(w,1.)).xyz;float d=(uBd.x-b.x)/uBd.y;if(d>0.&&d<1.){float into=texture2D(uOut,vec2(d,.5)).r*.5-abs(b.z);a*=mix(1.,.05,smoothstep(-.004,.030,into));}} // only a thin wash crosses the rail
+  gl_FragColor=vec4(pow(c,vec3(1./2.2))*1.,a*uA);
   gl_FragColor.rgb=mix(c,gl_FragColor.rgb,.55);}`}));
 surf.renderOrder=5;
 const skirt=(()=>{const p=[],ix=[],N=120,pt=[];const run=(ax,az,bx,bz)=>{for(let i=0;i<N;i++)pt.push([mix(ax,bx,i/N),mix(az,bz,i/N)])};run(-WX,-WZ,WX,-WZ);run(WX,-WZ,WX,WZ);run(WX,WZ,-WX,WZ);run(-WX,WZ,-WX,-WZ);pt.push(pt[0]);
@@ -979,10 +982,10 @@ function plan(quick){ // quick: while a slider is moving, the slower parts wait 
 
 /* ---------- cameras: every view is fitted to the space the controls leave free ---------- */
 const views={front:{n:'Front',d:[1.0,.62,.72],p:[1.0,.95,.50]},side:{n:'Side',d:[.10,.20,1]},over:{n:'Top'},head:{n:'Head on',d:[1,.20,.0]},under:{n:'Under water',d:[.55,-.85,.75],p:[.75,-1,.45]},bump:{n:'Small waves',d:[.50,.25,1],p:[.62,.30,1]},wave:{n:'Wave',d:[1,.24,.95],p:[1,.23,.66]}};
-const orb={th:0,ph:1,r:5,ox:0,oy:0},goal={th:0,ph:1,r:5,ox:0,oy:0},HOME=new V3(0,.05,0),ZOUT=40;let VW=1,VH=1,wide=false,rcWas=null;
+const orb={th:0,ph:1,r:5,ox:0,oy:0},goal={th:0,ph:1,r:5,ox:0,oy:0},HOME=new V3(0,.05,0),ZOUT=40,ZMAX=()=>wide?14:ZOUT;let VW=1,VH=1,wide=false,rcWas=null;
 // what must stay in the picture: board tip to tail, fins, head, feet, and the reach of the hands
 const KEEP=[[1.68,.07,0],[-1.68,0,0],[.1,0,.33],[.1,0,-.33],[1.1,0,.28],[1.1,0,-.28],[-1.2,0,.24],[-1.2,0,-.24],[-1.45,-.29,0],[.1,.17,.76],[.1,.17,-.76],[.8,.05,.36],[.8,.05,-.36],[.2,-.42,.4],[.2,-.42,-.4],[.42,.5,0]].map(p=>new V3(...p));
-const KEEPW=[[1.75,.05,0],[1.6,1.15,0],[-1.75,1.35,0],[.4,1.4,.5],[.4,1.4,-.5],[-3.1,1.05,1],[-3.1,1.05,-1],[0,-.1,.5]].map(p=>new V3(...p)),FEET=new V3(-1.0,.82,0);
+const KEEPW=[[1.75,.05,0],[1.6,1.15,0],[-1.75,1.35,0],[.4,1.4,.5],[.4,1.4,-.5],[-3.1,1.05,1],[-3.1,1.05,-1],[0,-.1,.5]].map(p=>new V3(...p)),FEET=new V3(-1.0,.82,0),KEEPR=[[1.15,.1,0],[-1.10,.1,0],[.3,.1,.40],[.3,.1,-.40]].map(p=>new V3(...p));
 const box=e=>({l:e.offsetLeft,t:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight});
 function rooms(){ // free rectangles around the controls that are showing
   const seen=i=>{const e=$(i);return e&&!e.hidden&&(!e.classList.contains('menu')||e.classList.contains('open'))},T=$('wm').offsetTop+22;let Rr=VW;
@@ -1005,8 +1008,8 @@ function frameNow(){
   const rcs=rooms(),big=rcs.reduce((a,b)=>b.w*b.h>a.w*a.h?b:a),c={x:big.l+big.w/2,y:big.t+big.h/2};
   if(S.manual){if(rcWas){goal.ox-=c.x-rcWas.x;goal.oy-=c.y-rcWas.y}} // keep the person's own angle and zoom, just slide clear of the controls
   else{const o=views[S.view];if(S.view==='over'){goal.th=wide?0:Math.PI*1.5;goal.ph=.001}else{const d=new V3(...(!wide&&o.p||o.d)).normalize();goal.ph=Math.acos(clamp(d.y,-1,1));goal.th=Math.atan2(d.x,d.z)}
-    KEEP[0].x=NOSE;KEEP[1].x=NOSE-LEN;KEEP[8].x=NOSE-LEN+.2;KEEPW[0].x=NOSE+.07;const pts=S.pos==='wave'?KEEPW:S.pos==='legs'?[...KEEP,FEET]:KEEP,b=fit(goal.th,goal.ph,pts,rcs);if(b){Object.assign(goal,b);goal.r*=(S.pos==='wave'?1.04:1.13)*(openMenu?1.1:wrong()?1.06:1)} // a little zoomed out, and further back whenever there are choices to read
-    if(S.view==='over'&&!wrong()&&S.sea==='ocean'){const free=!openMenu&&!$('sheet').classList.contains('open');goal.r=ZOUT;goal.ox=free?0:VW/2-c.x;goal.oy=free?0:VH/2-c.y}
+    KEEP[0].x=NOSE;KEEP[1].x=NOSE-LEN;KEEP[8].x=NOSE-LEN+.2;KEEPW[0].x=NOSE+.07;const pts=S.pos==='wave'?KEEPW:S.pos==='rest'&&!openMenu?KEEPR:S.pos==='legs'?[...KEEP,FEET]:KEEP,b=fit(goal.th,goal.ph,pts,rcs);if(b){Object.assign(goal,b);goal.r*=(S.pos==='wave'?1.04:1.13)*(openMenu?1.1:wrong()?(S.view==='over'&&!wide?1.16:1.06):1)} // a little zoomed out, and further back whenever there are choices to read
+    if(S.view==='over'&&S.pos==='good'){const free=!openMenu&&!$('sheet').classList.contains('open');goal.r=Math.min(ZMAX(),goal.r*(free?(wide?1.6:1.28):1.12));if(free)goal.ox=goal.oy=0} // opens a little closer than it used to, with room around him
     while(goal.th-orb.th>Math.PI)goal.th-=2*Math.PI;while(goal.th-orb.th<-Math.PI)goal.th+=2*Math.PI}
   rcWas=c;slotKey='';dirty=true;
 }
@@ -1018,13 +1021,13 @@ function size(snap){VW=innerWidth;VH=innerHeight;wide=matchMedia('(min-width:760
 // Slow phones: trade a little sharpness for smooth motion, never the other way round mid-lesson
 let pf={n:0,t:0,last:0};function pace(now){const d=now-pf.last;pf.last=now;if(!S.play||d>400||d<=0)return;pf.t+=d;if(++pf.n<50)return;const ms=pf.t/pf.n;pf.n=pf.t=0;if(ms>30&&sharp>1){sharp=Math.max(1,sharp*.8);R.setPixelRatio(sharp);R.setSize(VW,VH);dirty=true}}
 { // drag to turn, pinch or wheel to zoom, double tap to restore
-  const el=$('view'),pt=new Map();let gap=0,tap=0,moved=0;
-  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;moved=0;menu(null)});
+  const el=$('view'),pt=new Map();let gap=0,tap=0,moved=0,shut=false,tapT;
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;moved=0;shut=!!openMenu||WASOPEN;menu(null);if(pt.size>1)moved=99});
   el.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved<5&&pt.size===1)return;p[0]=e.clientX;p[1]=e.clientY;
-    if(pt.size===1){goal.th-=dx*.0085;goal.ph=clamp(goal.ph-dy*.0075,.02,3.0)}else{const a=[...pt.values()],g=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(gap)goal.r=clamp(goal.r*gap/g,1.6,ZOUT);gap=g}
+    if(pt.size===1){goal.th-=dx*.0085;goal.ph=clamp(goal.ph-dy*.0075,.02,3.0)}else{const a=[...pt.values()],g=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(gap)goal.r=clamp(goal.r*gap/g,1.6,ZMAX());gap=g}
     orb.th=goal.th;orb.ph=goal.ph;orb.r=goal.r;VEL.th=VEL.ph=VEL.r=0;own()});
-  const up=e=>{pt.delete(e.pointerId);gap=0;if(e.type==='pointerup'&&moved<8){const n=e.timeStamp;if(n-tap<330){goView(S.view,true);hint('Framing restored');tap=0}else tap=n}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  el.addEventListener('wheel',e=>{e.preventDefault();goal.r=clamp(goal.r*Math.exp(e.deltaY*.0012),1.6,ZOUT);own()},{passive:false});
+  const up=e=>{pt.delete(e.pointerId);gap=0;if(e.type==='pointerup'&&moved<8){const n=e.timeStamp;if(n-tap<300){clearTimeout(tapT);goView(S.view,true);hint('Framing restored');tap=0}else{tap=n;if(!shut)tapT=setTimeout(()=>{playing(!S.play);hint(S.play?'Playing':'Paused')},300)}}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{e.preventDefault();goal.r=clamp(goal.r*Math.exp(e.deltaY*.0012),1.6,ZMAX());own()},{passive:false});
   function own(){if(!S.manual){S.manual=true;setCam()}slotKey='';dirty=true}
 }
 
@@ -1046,21 +1049,41 @@ function settle(){
   calmLabels.spot.nose=new V3(NOSE-.13,.32,0);calmLabels.spot.tail=new V3(NOSE-LEN+.08,.34,0);
   slotKey='';
 }
+const wpx=v();
+// everything a word must stay off: the board, the body, and the paths of the hands, as dots on the screen
+function dots(wideArea){const o=[],add=(p,r)=>{wpx.copy(p);boat.localToWorld(wpx);const d=wpx.distanceTo(cam.position);wpx.project(cam);o.push([(wpx.x+1)/2*VW,(1-wpx.y)/2*VH,r*VH/(2*d*Math.tan(cam.fov*Math.PI/360))+3])},q=v();
+  for(let i=0;i<=24;i++){const d=LEN*i/24,w=halfW(clamp(d,.02,LEN-.02));for(const z of[-1,-.5,0,.5,1])add(q.set(NOSE-d,.02,z*w),.03)}
+  for(const[a,b,r]of[['hand','la1',.06],['la1','ua1',.06]])for(const s of'RL')for(let i=0;i<=4;i++)add(q.copy(P[IX[a+s]]).lerp(P[IX[b+s]],i/4),r);for(const s of'RL')add(hands[s],.09);
+  add(q.copy(bp('head',[0,1.62,.02])),.14);add(q.copy(P[IX.root]),.17);for(const s of'RL'){add(bp('foot'+s,[0,.05,.05]),.1);const h=P[IX.root],f=P[IX['foot'+s]];for(let i=1;i<6;i++)add(q.copy(h).lerp(f,i/6),.1)}
+  if(S.lines||wideArea)for(const m of trail.children){const a=m.geometry.attributes.position,n=a.count/7;for(let i=0;i<n;i+=6)add(q.fromBufferAttribute(a,i*7),.012)}return o}
+const uiBoxes=()=>['rail','left','adj','bGear','wm','fault','sheet'].map($).filter(e=>e&&!e.hidden&&getComputedStyle(e).visibility!=='hidden').map(e=>{const r=(e.id==='left'&&e.classList.contains('shut')?$('bMore'):e).getBoundingClientRect();return[r.left-6,r.top-6,r.right+6,r.bottom+6]}).concat([[-9,-9,VW+9,$('wm').offsetTop+26]]);
+// the free spot nearest to the part it talks about
+function openWater(ax,ay,w,h,D,U){let best=null,bs=1e9;const g=6;for(let y=8;y<=VH-h-10;y+=9)for(let x=8;x<=VW-w-8;x+=9){let c=Math.hypot(x+w/2-ax,(y+h/2-ay)*1.15);if(c>=bs)continue;
+    for(const b of U)if(x<b[2]&&x+w>b[0]&&y<b[3]&&y+h>b[1]){c+=4e3;break}if(c>=bs)continue;
+    for(const d of D){const px=Math.max(x-d[0],0,d[0]-x-w),py=Math.max(y-d[1],0,d[1]-y-h);if(px*px+py*py<(d[2]+g)**2){c+=500;if(c>=bs)break}}if(c<bs){bs=c;best=[x,y]}}return best||[8,90]}
+const spots={k:'',t:0,m:{}};
+// first time through: three short words, then quiet for good
+const FIRST={on:true,from:0};
+function firstWord(){if(!FIRST.on)return'';if(S.pos!=='good'||S.view!=='over'||S.manual||S.stroke!=='two'||S.T>PADDLE.loop(stk(),0).T+.4){FIRST.on=false;return''}const b=PADDLE.beat(stk(),0,S.t);return openMenu||!S.play?'':['Reach','Pull to the back','Pull to the back','','Glide',''][b]}
 const toPx=w=>{w.project(cam);return[(w.x+1)/2*VW,(1-w.y)/2*VH]};
 function labels(){
   const k=1-Math.exp(-(S.dt||.016)*5),want=[],C=calmLabels;let mv=false;C.hy+=(boat.position.y-C.hy)*(1-Math.exp(-(S.dt||.016)*2.5));
-  const topY=box($('wm')).b+34;
   if(S.pos==='bump'){const b=bumpBeat();if(b){const q=toPx(new V3(.95,.62+C.hy,0));want.push({s:b,x:q[0],y:q[1],c:true})}}
-  else if(S.play?!held():!wrong()){} // words show only in a message moment
+  else if(fixed()||(S.play?!held():!wrong())){} // words show only in a message moment
   else{
     const T=S.pos==='wave'?COPY.waveTags[waveBeat()]:S.pos==='legs'&&S.scoot?COPY.tags.scoot:COPY.tags[S.pos];
     if(!(S.pos==='good'&&(S.manual||!/front|side/.test(S.view)))&&!(S.pos==='rest'&&PADDLE.beat(stk(),1,S.t)!==5))for(const[p,s]of T){const facing=Math.abs(Math.sin(orb.th)*Math.sin(orb.ph))>.93;if(facing&&/feet|hip|tail/.test(p))continue; // looking straight at the nose, the body hides these
       const w=C.spot[p].clone();if(facing&&p==='head')w.z+=wide?.42:.5;if(S.wv>.5){w.applyEuler(new THREE.Euler(0,0,clamp(boat.rotation.z,-.05,.3)))}w.y+=C.hy;const q=toPx(w);want.push({s,x:q[0],y:q[1],c:true})}
     want.sort((a,b)=>a.y-b.y);
   }
-  let last=null;tags.forEach((T,i)=>{const o=want[i];if(!o){if(T.x!==null){T.x=null;T.d.style.display=T.p.style.display='none'}return}
-    if(T.k!==o.s){T.s.textContent=T.k=o.s;T.w=0}if(T.x===null){T.d.style.display='';T.w=0}if(!T.w)T.w=T.d.offsetWidth;T.b.style.display='none';T.p.style.display='none';
-    let x=o.x,y=o.y;const h=26;if(o.c){x=clamp(x-T.w/2,8,VW-T.w-8-getSide());y=clamp(y-h/2,topY,VH-150);if(y>VH-340)x=clamp(x,62,Math.max(62,VW-T.w-62-getSide()));if(last&&Math.abs(y-last.y)<h+5&&x<last.x+last.w+6&&x+T.w>last.x-6)y=last.y+h+6;last={x,y,w:T.w}}
+  const fw=firstWord();if(fw){const q=toPx(new V3(.55,.05,1.05));want.push({s:fw,x:q[0],y:q[1],c:true,as:'Pull to the back'})}
+  {const live=S.pos==='bump'||!!fw,key=[fw?'first':want.map(o=>o.s).join(),VW,VH,S.stroke,openMenu,...(live?[S.view,S.manual]:[orb.th.toFixed(2),orb.ph.toFixed(2),orb.r.toFixed(1),orb.ox.toFixed(0),orb.oy.toFixed(0),S.t.toFixed(2),S.lift])].join('|'),now=performance.now();
+   if(want.length&&key!==spots.k&&(!S.slow||live)&&(now-spots.t>110||S.dt>5)){spots.k=key;spots.t=now;spots.m={};const D=dots(live),U=uiBoxes();for(const o of want){tags[0].s.textContent=o.as||o.s;tags[0].k=null;tags[0].w=0;tags[0].d.style.display='';const w=tags[0].d.offsetWidth,a=openWater(o.x,o.y,w,26,D,U);spots.m[fw?'first':o.s]=a;U.push([a[0]-6,a[1]-5,a[0]+w+6,a[1]+31])}if(tags[0].x===null)tags[0].d.style.display='none'}
+   else if(want.length&&key!==spots.k){mv=true;slotKey=''}
+   for(let i=want.length-1;i>=0;i--){const a=spots.m[fw?'first':want[i].s];if(!a)want.splice(i,1);else want[i].at=a.slice()}}
+  tags.forEach((T,i)=>{const o=want[i];if(!o){if(T.x!==null){T.x=null;T.d.style.display=T.p.style.display='none'}return}
+    if(T.k!==o.s){T.s.textContent=T.k=o.s;T.w=0}if(T.x===null){T.d.style.display='';T.w=0}T.b.style.display='none';T.p.style.display='none';
+    let[x,y]=o.at;
     if(T.x===null||S.dt>5||T.was!==o.s){T.x=x;T.y=y;T.go=false}else{const far=Math.hypot(x-T.x,y-T.y);if(far>(T.go?.6:7))T.go=true;else T.go=false;if(T.go){T.x+=(x-T.x)*k;T.y+=(y-T.y)*k;mv=true}} // small wobbles are ignored
     T.d.style.transform=`translate(${T.x.toFixed(1)}px,${T.y.toFixed(1)}px)`;
     T.was=o.s});
@@ -1076,7 +1099,8 @@ const HOLD={at:-1,until:0,after:0},KEY={two:{legs:-1,short:.95,weak:1.35,wide:1.
 const held=()=>performance.now()<HOLD.until;
 function say(ms){HOLD.ms=ms||3200;const k=wrong()?KEY[S.stroke][S.pos]:-2;HOLD.until=0;if(k===-2){HOLD.at=-1;HOLD.after=0;return}HOLD.after=performance.now()+(k<0?750:450);HOLD.at=k}
 function holdTick(now,dt){ // returns how fast time runs
-  if(now<HOLD.until)return 0;if(!HOLD.after)return 1;if(now<HOLD.after)return HOLD.at<0?1:5;
+  if(now<HOLD.until)return 0;if(!HOLD.after)return 1;if(S.slow){HOLD.after=Math.max(HOLD.after,now+250);return 1} // the words wait until the camera has arrived
+  if(now<HOLD.after)return HOLD.at<0?1:5;
   if(HOLD.at<0||(S.t<=HOLD.at&&S.t+dt*6>=HOLD.at)){HOLD.after=0;HOLD.until=now+HOLD.ms;slotKey='';dirty=true;return 0}return 6}
 
 /* ---------- coaching cards ---------- */
@@ -1140,13 +1164,13 @@ function draw(){
   if(S.wv>.5){pi=(h(1.35,0)-h(-1.35,0))/2.7;hy=mix(hy,Math.max(hy,(h(1.35,0)+h(-1.35,0))/2,h(1.6,0)-pi*1.6),.6)}
   const ro=(h(0,.28)-h(0,-.28))/.56*.6;
   boat.position.set(0,hy,0);boat.rotation.set(-(ro)+un*1.5*A+wob*3.4*A+bal*.6*A-S.c.look*4.2*A+S.c.side*2.4*A,-un*(.7+3.6*S.c.wide)*A+wob*.9*A+S.c.look*5.5*A-S.c.side*3.5*A,pi+(S.c.back*2.7-S.c.chin*.9-lg*.25)*A+(S.stroke==='two'?(r.p1-r.rec*.4)*.7*A:0),'YZX');
-  WU.uWv.value=WU.uBig.value=S.wv;WU.uBp.value=S.bp;WU.uBpF.value=S.bp;WU.uXb.value=xb;findNow();WU.uXc.value=xc;WU.uT.value=S.Tw;WU.uCut.value=S.k;WU.uSm.value=CHOP();WU.uS.value=S.dist;WU.uV.value=clamp(G.U(S.t)/.62,0,1.35);WU.uA.value=sw;WU.uNight.value=pal.night;WU.uFar.value=clamp(cam.position.z*1.2,-1,1);WU.uHull.value.set(NOSE-LEN/2,LEN/2-.02,at(LEN*.45,1)*.965);wetLook(sw);sprayNow(sw);WU.uHi.value=ss(.25,.45,Math.abs(cam.position.y)/orb.r);WU.uTop.value=WU.uHi.value*(1-S.k); // looked at from above, the near edge of the water melts away; from the side it stays a clear cut
+  boat.updateMatrixWorld(true);WU.uBi.value.copy(boat.matrixWorld).invert();WU.uWv.value=WU.uBig.value=S.wv;WU.uBp.value=S.bp;WU.uBpF.value=S.bp;WU.uXb.value=xb;findNow();WU.uXc.value=xc;WU.uT.value=S.Tw;WU.uCut.value=S.k;WU.uSm.value=CHOP();WU.uS.value=S.dist;WU.uV.value=clamp(G.U(S.t)/.62,0,1.35);WU.uA.value=sw;WU.uNight.value=pal.night;WU.uFar.value=clamp(cam.position.z*1.2,-1,1);WU.uHull.value.set(NOSE-LEN/2,LEN/2-.02,at(LEN*.45,1)*.965);wetLook(sw);sprayNow(sw);WU.uHi.value=ss(.25,.45,Math.abs(cam.position.y)/orb.r);WU.uTop.value=WU.uHi.value*(1-S.k); // looked at from above, the near edge of the water melts away; from the side it stays a clear cut
   sea.visible=sw>.01;surf.material.visible=sw>.01;sand.material.opacity=sw*(1-S.wv);sand.visible=cam.position.y>-DEEP&&S.wv<.98;skirt.visible=S.wv<.5&&S.bp<.02;trail.visible=S.wv<.5&&S.lines;pad.visible=sw<.99&&sand.visible;pad.material.opacity=.17*(1-sw);level.material.opacity=.4*(1-sw);level.visible=sw<.98;
   if(sw>.01){let i=0;WU.uN.value=0;const E=ev.map(e=>{let a=S.t-e.t;if(a<0)a+=G.T;return{e,a}}).sort((a,b)=>a.a-b.a);for(;i<8;i++){const o=E[i],u=WU.uE.value[i];if(o&&o.a<3.2){WU.uN.value=i+1;let d=G.D(S.t)-G.D(o.e.t);if(S.t<o.e.t)d+=G.d[G.N];u.set(o.e.x-d,o.e.z,o.a,o.e.w)}else u.set(0,0,-1,0)}
     ['R','L'].forEach((s,j)=>{const p=boat.localToWorld(hands[s].clone()),e=j?l:r;WU.uH.value[j].set(p.x-.05,p.z,clamp(1-Math.abs(p.y+.02)/.11)*clamp(e.p1+e.p2+(S.c.chin*e.rec)+.12),0)})}
   {const t=S.T-(S.Tf===undefined?S.T:S.Tf);S.Tf=S.T; // the fish live in paddling time, so they stop when you pause. They leave before a big wave.
     REEF.update(t,G.U(S.t),['R','L'].map(s=>boat.localToWorld(hands[s].clone())),-.13-.14*S.bp,{nose:NOSE,tail:NOSE-LEN},sw*(1-ss(.05,.6,S.wv)),.55*(1-.4*S.k),ss(-.02,.25,cam.position.y),pal.night)}
-  for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who;trailMat.opacity=mix(.9,.35,sw*(wrong()?0:.55));R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
+  for(const k in RIDERS)for(const m of RIDERS[k].cloth)m.visible=k===S.who;trailMat.opacity=.95;R.domElement.style.opacity=rest===2&&S.play&&!drag?clamp(Math.min(S.t/.3,(G.T-S.t)/.3)):1; // the loop fade only runs while playing, so a paused wave always shows
   $('view').classList.toggle('wet',S.sea==='ocean');R.render(scene,cam);labels();
 }
 const VEL={};
@@ -1156,7 +1180,8 @@ function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;let mv=false;
   const c=S.c,g=(o,k,to,sp)=>{const n=ease(o[k],to,dt,sp);if(n!==o[k]){o[k]=n;mv=true}};
   const to=target();for(const k in to)g(c,k,to[k],5);g(S,'wv',S.pos==='wave'?1:0,6);g(S,'bp',S.pos==='bump'?1:0,2.5);if(glide(S,'w',S.water?1:0,dt,.56,.0015))mv=true;if(glide(S,'k',S.kTo,dt,.70,.0015))mv=true;
-  for(const k of['th','ph'])if(glide(orb,k,goal[k],dt,.68,.0015))mv=true;{const q={r:Math.log(orb.r)};if(glide(q,'r',Math.log(goal.r),dt,.68,.0008))mv=true;orb.r=VEL.r||q.r!==Math.log(goal.r)?Math.exp(q.r):goal.r}for(const k of['ox','oy'])if(glide(orb,k,goal[k],dt,.62,.3))mv=true
+  const gt=S.slow?1.25:.68;for(const k of['th','ph'])if(glide(orb,k,goal[k],dt,gt,.0015))mv=true;{const q={r:Math.log(orb.r)};if(glide(q,'r',Math.log(goal.r),dt,gt,.0008))mv=true;orb.r=VEL.r||q.r!==Math.log(goal.r)?Math.exp(q.r):goal.r}for(const k of['ox','oy'])if(glide(orb,k,goal[k],dt,S.slow?1.15:.62,.3))mv=true
+  if(S.slow&&Math.abs(orb.th-goal.th)+Math.abs(orb.ph-goal.ph)+Math.abs(Math.log(orb.r/goal.r))<.004)S.slow=0;
   if(cardTick())mv=true;pace(now);
   if(S.play&&!drag){const q=holdTick(now,dt);if(q){advance(dt*(q===1?S.rate:q));mv=true}else if(HOLD.until)mv=true}
   S.dt=dt;sound(dt);if(mv||dirty||calmLabels.moving){dirty=false;draw()}
@@ -1169,28 +1194,36 @@ function hint(s){const h=$('hint');h.textContent=s;h.classList.add('on');clearTi
 const OWNER={pSet:'bSet',pRider:'bWho',pMode:'bMode',pGear:'bGear'};
 // one menu at a time; each opens from its own button and closes back into it
 function menu(id,back){if(openMenu===id&&id)id=null;const was=openMenu;openMenu=id;for(const k in OWNER){$(k).classList.toggle('open',k===id);$(OWNER[k]).setAttribute('aria-expanded',k===id)}
-  if(id){const e=$(id);(e.querySelector('[aria-checked=true]')||e.querySelector('button')).focus({preventScroll:true})}
+  if(id){const e=$(id);([...e.querySelectorAll('[aria-checked=true]')].find(b=>!b.closest('[hidden]'))||e.querySelector('button')).focus({preventScroll:true})}root.classList.toggle('open',!!id);
   if(id==='pMode'){faults(wrong());if(innerWidth<600&&!$('left').classList.contains('shut'))tools(false)}poke();if(back&&was)$(OWNER[was]).focus({preventScroll:true});if(was!==id){S.manual=false;layout();slotKey=''}}
 for(const k in OWNER)$(OWNER[k]).addEventListener('click',()=>menu(k));
-document.addEventListener('pointerdown',e=>{if(openMenu&&!e.target.closest('.menu')&&!e.target.closest('#'+OWNER[openMenu]))menu(null)},true);
+let WASOPEN=false;document.addEventListener('pointerdown',e=>{WASOPEN=!!openMenu;if(openMenu&&!e.target.closest('.menu')&&!e.target.closest('#'+OWNER[openMenu]))menu(null)},true);
 const seg=(id,cur,fn)=>{const el=$(id),bs=[...el.querySelectorAll('[role=radio]')],set=v=>bs.forEach((b,i)=>{const on=b.dataset.v===v;b.setAttribute('aria-checked',on);b.tabIndex=on||(!bs.some(x=>x.dataset.v===v)&&!i)?0:-1});set(cur);
   el.addEventListener('click',e=>{const b=e.target.closest('[role=radio]');if(b){set(b.dataset.v);fn(b.dataset.v,e)}});
   el.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();const i=(bs.indexOf(document.activeElement)+d+bs.length)%bs.length;set(bs[i].dataset.v);bs[i].focus();fn(bs[i].dataset.v,{key:1})}});return set};
 // layout: which contextual pieces show, then re-frame the surfer around them
 function layout(){
   const sh=$('sheet').classList.contains('open');root.style.setProperty('--lift',sh&&!wide?$('sheet').offsetHeight+'px':'0px');root.style.setProperty('--side',getSide()+'px');
-  root.classList.toggle('bad',wrong()||S.pos==='legs');root.classList.toggle('beside',sh&&wide);$('fault').hidden=!wrong();$('bMode').classList.toggle('lit',S.pos!=='good');$('adj').hidden=S.pos!=='legs'||!!openMenu;reframe()}
-function go(p){const was=S.pos;S.pos=p;cueK='';if(wrong()){S.err=p;$('fault').textContent=NAMES[p]}setMode(wrong()?'mist':p);setErr(wrong()?p:'');
+  root.classList.toggle('bad',wrong()||S.pos==='legs');root.classList.toggle('beside',sh&&wide);$('fault').hidden=!wrong();$('adj').hidden=S.pos!=='legs'||!!openMenu;reframe()}
+function go(p){const was=S.pos;S.pos=p;cueK='';if(wrong())S.err=p;setMode(wrong()?'mist':p);setErr(wrong()?p:p==='good'?p:'');
   if(/wave|bump/.test(p)){if(S.sea!=='ocean'){S.seaWas=S.sea;setSea('ocean')}}else if(S.seaWas){setSea(S.seaWas);S.seaWas=''}if(/wave|bump/.test(p))S.t=0;
   plan();if(/wave|bump/.test(p)){S.manual=false;S.view=p;setCam()}else if(/wave|bump/.test(was)&&/wave|bump/.test(S.view)&&!S.manual){S.view=S.sea==='ocean'?'over':'front';S.near=S.sea!=='ocean';setCam()}
-  layout();sheet();adjust();pokeCard();say()}
+  const look=/legs|weak|chin/.test(p)?'side':wrong()?'over':'';
+  if(look){if(!S.back)S.back=/wave|bump/.test(was)?'over':S.view;if(S.view!==look||S.manual){S.view=look;S.manual=false;S.slow=1;setCam()}}
+  else if(S.back){if(!/wave|bump/.test(p)&&S.view!==S.back){S.view=S.back;S.manual=false;S.slow=1;setCam()}S.back=''}
+  modeIcon();layout();sheet();adjust();pokeCard();say()}
+// the button wears the picture of what is showing now. The warning sign is only for a mistake.
+function modeIcon(){const k=wrong()&&!fixed()?'mist':wrong()?'good':S.pos,b=$('pTop').querySelector(`[data-v=${k}]`),n='Technique: '+(wrong()&&!fixed()?NAMES[S.pos]:b.textContent.trim());$('bMode').querySelector('svg').innerHTML=b.querySelector('svg').innerHTML;$('bMode').setAttribute('aria-label',n);$('bMode').title=n;$('bMode').classList.toggle('lit',S.pos!=='good'&&!fixed())}
+$('fault').addEventListener('click',()=>{if(fixed())return;if(!S.play)playing(true);say()});
 const NAMES={legs:'Legs up',short:'Short reach',weak:'Weak paddle',wide:'Wide hands',side:'Head turned',look:'Looking back',chin:'Chin down'};
-// one button shows the other way to paddle
-$('bArm').addEventListener('click',()=>{S.stroke=S.stroke==='two'?'one':'two';const o=S.stroke==='two';$('bArm').textContent=o?'1':'2';const n=o?'Switch to one-arm paddle':'Switch to 2-hand paddle';$('bArm').setAttribute('aria-label',n);$('bArm').title=n;setRhy(o?S.rhy:'');plan();sheet();say();hint(o?'2-hand paddle':'One-arm paddle')});
+// one button shows how he is paddling now, and changes it
+const ARMS={one:'<circle cx="12" cy="8.700" r="3"/><path d="M8.500 21v-4.500a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V21M8.500 15.500L4 11.500V3M15.500 15.500l4.500 1.500V22"/>',two:'<circle cx="12" cy="8.700" r="3"/><path d="M8.500 21v-4.500a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V21M8.500 15.500L4 11.500V3M15.500 15.500l4.500-4V3"/>'},armIcon=()=>{const o=S.stroke==='two',n=o?'2-hand paddle. Tap for one arm':'One-arm paddle. Tap for 2 hands';$('bArm').querySelector('svg').innerHTML=ARMS[S.stroke];$('bArm').setAttribute('aria-label',n);$('bArm').title=n};armIcon();
+$('bArm').addEventListener('click',()=>{S.stroke=S.stroke==='two'?'one':'two';const o=S.stroke==='two';armIcon();setRhy(o?S.rhy:'');plan();sheet();say();hint(o?'2-hand paddle':'One-arm paddle')});
 // the same menu turns over to show the mistakes, so nothing jumps to another part of the screen
 const faults=on=>{$('pTop').hidden=on;$('pErr').hidden=!on;$('pMode').classList.toggle('f',on);layoutSoon()};
 const setMode=seg('pTop','good',(v,e)=>{if(v==='mist'){faults(true);if(!e.key)$('pErr').querySelector('button').focus({preventScroll:true});return}go(v);if(!e.key)menu(null,true)});
-const setErr=seg('pErr','',(v,e)=>{if(v==='good'){go('good');menu(null,true);return}go(v);if(!e.key)menu(null,true)});
+$('pBack').addEventListener('click',()=>{faults(false);const b=$('pTop').querySelector('[aria-checked=true]');b&&b.focus({preventScroll:true})});
+const setErr=seg('pErr','good',(v,e)=>{if(v==='good'){go('good');menu(null,true);return}go(v);if(!e.key)menu(null,true)});
 const layoutSoon=()=>{slotKey='';reframe()};
 // camera and speed: tap to step through, and round again
 const setCam=()=>{const n=S.manual?'Your angle':views[S.view].n;$('bView').setAttribute('aria-label','Camera, '+n);$('bView').title='Camera, '+n};
@@ -1199,16 +1232,16 @@ const RATES=[[.5,'Slower'],[1,'Normal'],[1.5,'Faster'],[2,'Fastest']];
 const speed=()=>{const i=RATES.findIndex(r=>r[0]===S.rate),n='Speed: '+RATES[i][1]+', '+(i+1)+' of 4';$('rateB').classList.toggle('still',!S.play);$('rateB').querySelectorAll('.ff path').forEach((p,k)=>p.classList.toggle('on',k<=i));$('bSlow').setAttribute('aria-label',S.play?n:'Play');$('bSlow').title=S.play?n:'Play'};
 $('bSlow').addEventListener('click',()=>{if(!S.play){playing(true);return}S.rate=RATES[(RATES.findIndex(r=>r[0]===S.rate)+1)%4][0];speed();hint(RATES.find(r=>r[0]===S.rate)[1])});
 const setBoard=v=>{shapeBoard(v);store.set('board',v);plan();layout();hint(BOARDS[v].name)};
-for(const k of["9'6\"","10'0\"","11'0\"","12'0\"",'NSP']){const x=document.createElement('button');x.setAttribute('role','radio');x.dataset.v=k;x.innerHTML=`<span><b>${BOARDS[k].name}</b><small>${{"9'6\"":'Slender',"10'0\"":'Slender',"11'0\"":'Big rider',"12'0\"":'Big rider',NSP:'Lesson board'}[k]}</small></span>`;$('pBoard').append(x)}
+for(const k of['NSP',"9'6\"","10'0\"","11'0\"","12'0\""]){const x=document.createElement('button');x.setAttribute('role','radio');x.dataset.v=k;x.innerHTML=`<span><b>${BOARDS[k].name}</b></span>`;$('pBoard').append(x)}
 seg('pBoard',S.board,(v,e)=>{setBoard(v);if(!e.key)menu(null,true)});
-S.rhy=['long','fol'].includes(store.get('rhy'))?store.get('rhy'):FAVE[S.who];
-const HINT={long:'Long: hold, then whip',fol:'Follow: second hand half a second behind'},setRhy=seg('pRhy',S.rhy,(v,e)=>{S.rhy=v;store.set('rhy',v);if(S.stroke==='one')$('bArm').click();else{plan();sheet()}hint(HINT[v]);if(!e.key)menu(null,true)});
-seg('pWho',S.who,(v,e)=>{wear(v);store.set('who',v);S.rhy=FAVE[v];store.set('rhy',S.rhy);setRhy(S.stroke==='one'?'':S.rhy);plan();sheet();hint({mia:'Diajour (DJ)',jay:'Jay',red:'Tadeo'}[v]);if(!e.key)menu(null,true)});
-function adjust(){const v=S.lift,d=Math.round(v*90);$('liftV').textContent=d<2?'½ inch':d+'°';$('liftR').setAttribute('aria-valuetext',d<2?'half an inch':d+' degrees');$('posV').textContent=S.scoot?'right spot':'too far back';$('scoot').textContent=S.scoot?'Slide back':'Scoot up'}
+S.pick=['long','fol'].includes(store.get('style'))?store.get('style'):'';S.rhy=S.pick||FAVE[S.who];
+const HINT={long:'Long',fol:'Follow'},setRhy=seg('pRhy',S.rhy,(v,e)=>{S.rhy=S.pick=v;store.set('style',v);if(S.stroke==='one')$('bArm').click();else{plan();sheet()}hint(HINT[v]);if(!e.key)menu(null,true)});
+seg('pWho',S.who,(v,e)=>{wear(v);store.set('who',v);S.rhy=S.pick||FAVE[v];setRhy(S.stroke==='one'?'':S.rhy);plan();sheet();hint({mia:'Diajour (DJ)',jay:'Jay',red:'Tadeo'}[v]);if(!e.key)menu(null,true)});
+function adjust(){if(wrong())$('fault').textContent=fixed()?'Good form':NAMES[S.pos];$('fault').setAttribute('aria-label',$('fault').textContent+(fixed()?'':'. Show the message again'));modeIcon();const v=S.lift,d=Math.round(v*90);$('liftV').textContent=d<2?'½ inch':d+'°';$('liftR').setAttribute('aria-valuetext',d<2?'half an inch':d+' degrees');$('posV').textContent=S.scoot?'right spot':'too far back';$('scoot').textContent=S.scoot?'Slide back':'Scoot up'}
 $('scoot').addEventListener('click',()=>{S.scoot=!S.scoot;plan();sheet();adjust();say(2400)});
-$('liftR').addEventListener('input',e=>{S.lift=e.target.value/100;adjust();plan(true)});
+$('liftR').addEventListener('input',e=>{S.lift=e.target.value/100;const f=S.fx;S.fx=fixed();adjust();plan(true);if(S.fx!==f)sheet()});
 const SEAS={ocean:['Ocean','<path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1"/>'],cut:['Cutaway','<path d="M3 5v11.500a2.500 2.500 0 0 0 2.500 2.500h13a2.500 2.500 0 0 0 2.500-2.500V5M3 10.500c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0"/>'],dry:['No water','<path d="M2 9c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M2 16c2.500-3 4.500-3 7 0s4.500 3 7 0 4-2.500 6-1M4.500 21L19.500 3"/>']},waves=()=>/wave|bump/.test(S.pos);
-function setSea(v){const was=S.sea;S.sea=v;S.water=v!=='dry';if(v!=='dry')S.kTo=v==='cut'?1:0;const b=$('bWater');b.querySelector('svg').innerHTML=SEAS[v][1];b.setAttribute('aria-label','Water: '+SEAS[v][0]);b.title='Water: '+SEAS[v][0];dirty=true;
+function setSea(v){const was=S.sea;S.sea=v;S.water=v!=='dry';if(v!=='dry')S.kTo=v==='cut'?1:0;const b=$('bWater');b.querySelector('svg').innerHTML=SEAS[v][1];b.querySelector('.nm').textContent=SEAS[v][0];b.setAttribute('aria-label','Water: '+SEAS[v][0]);b.title='Water: '+SEAS[v][0];dirty=true;
   // from far overhead a patch of water is too small to see, so the camera glides in, and back out with the ocean
   if(!waves()){if(v!=='ocean'&&was==='ocean'&&S.view==='over'&&!S.manual){S.near=true;goView('front',true)}else if(v==='ocean'&&S.near){S.near=false;if(S.view==='front'&&!S.manual)goView('over',true);else reframe()}else reframe()}}
 setSea('ocean');$('bWater').addEventListener('click',()=>{if(waves()){hint('Waves need the ocean');return}const L=['ocean','cut','dry'];setSea(L[(L.indexOf(S.sea)+1)%3]);hint(SEAS[S.sea][0])});
@@ -1230,8 +1263,8 @@ addEventListener('keydown',e=>{if(e.key===' '&&!/BUTTON|INPUT/.test(document.act
 /* ---------- coach notes: sits beside the simulator, never on top of it ---------- */
 let tab='coach';const setTab=seg('sTab','coach',v=>{tab=v;sheet();$('scroll').scrollTop=0});
 function sheet(){
-  const el=$('scroll'),n=o=>`<h2>${o.h}</h2><p>${o.a}</p><p style="margin-top:6px;font-weight:600">${o.b}</p>`;
-  if(tab==='coach')el.innerHTML=n(COPY.pos[S.pos])+n(COPY.stroke[stk()])+(wrong()?`<p style="margin-top:12px;color:var(--mute)">About ${G.loss}% slower than good form. A simulation estimate. Teal path is good form, red is this one.</p>`:'');
+  const el=$('scroll'),n=o=>`<h2>${o.h}</h2><p>${o.a}</p><p style="margin-top:6px">${o.b.replace(/^[^.]+\./,'<strong>$&</strong>')}</p>`;
+  if(tab==='coach')el.innerHTML=n(COPY.pos[fixed()?'good':S.pos])+n(COPY.stroke[stk()])+(wrong()&&!fixed()?`<p style="margin-top:12px;color:var(--mute)">About ${G.loss}% slower than good form. A simulation estimate. Teal path is good form, red is this one.</p>`:'');
   else el.innerHTML=COPY.about;
 }
 function show(on){menu(null);$('sheet').classList.toggle('open',on);$('sheet').style.transform='';$('bNotes').setAttribute('aria-expanded',on);if(on){setTab(tab);sheet()}layout();(on?$('bShut'):$('left').classList.contains('shut')?$('bMore'):$('bNotes')).focus({preventScroll:true});poke()}
@@ -1241,9 +1274,9 @@ $('bNotes').addEventListener('click',()=>show(!$('sheet').classList.contains('op
 function theme(){skyLight();pal={ink:css('ink'),mute:css('mute'),hot:css('hot'),dock:css('dock'),night:dark()?1:0};hemi.intensity=dark()?.5:.72;sun.intensity=dark()?1.4:1.7;R.toneMappingExposure=dark()?.86:.9;dirty=true}
 new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 theme();plan();size(true);if(window.top!==window)root.classList.add('framed'); // leave room for the host page's own corner button
-playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
+adjust();playing(S.play);pokeCard();addEventListener('resize',()=>size());document.fonts&&document.fonts.ready.then(()=>size());
 $('wait').remove();
-window.__spt={feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
+window.__spt={fixed,spots,dots,uiBoxes,FIRST,ZMAX,feelOf,JP,halfW,deckY,rock,dims:()=>({LEN,NOSE,DRAFT}),S,go,G:()=>G,boat,hgt,swell,sound,snd,orb,goal,goView,draw,plan,advance,pose,P,IX,Q,hands,elbows,lowest,touch,frameNow,tags,cam,LU,R,WU,scene,shapeBoard,wear,SP,HOLD,held,tools,CARDS,FIND,setT(t){S.T+=t-S.t;step(t);S.c=target();S.wv=S.pos==='wave'?1:0;S.bp=S.pos==='bump'?1:0;S.w=S.water?1:0;S.k=S.kTo;frameNow();Object.assign(orb,goal);S.dt=9;draw();draw();cardTick()}};
 if(!window.__still)requestAnimationFrame(frame);
 }
 </script>

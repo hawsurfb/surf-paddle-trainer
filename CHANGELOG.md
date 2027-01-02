@@ -1,5 +1,20 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 38 (not released)
+The audit's fixes.
+- Water no longer covers the top of the board. The full outline shows, with a thin wash at the rail.
+- One tap on the scene pauses, another plays. Double tap still restores the view.
+- Legs up, Weak paddle and Chin down open from the side. The other four open from the top. One slow glide, and the words wait for the camera.
+- Words sit in open water, clear of the surfer, the board, the hand lines and the buttons.
+- Red is only for mistakes. Hand lines are teal and gold with a thin dark edge, drawn over the water.
+- The technique button shows the picture of what is on now. The warning sign is only for a mistake.
+- Opens closer. Rest comes closer too. Sideways, the zoom stops before the water ends.
+- Three short words on the first loop (Reach, Pull to the back, Glide), then none.
+- The paddle button shows the paddle in use. Left tools have short names when open. Every menu marks the current choice the same way. Back row in the mistakes list.
+- Boards show sizes only. Starts on the NSP board. A paddle style the student picks stays when the surfer changes.
+- Legs up, once fixed, says Good form. Tap a mistake's name to read its message again.
+- Coach notes bold only the key phrase. Gold slider. Darker settings gear. Shorter top messages.
+
 ## 1.3, preview 37 (not released)
 - Small reef fish: manini, yellow tang and kihikihi, a dozen at most. They turn up by chance, never from the start and never the same way twice: one alone, a pair, or a small school, with quiet stretches between.
 - They dart from the hands, pass under the board, and now and then one swims along. They stop when paused, and are gone with no water or a big wave.
