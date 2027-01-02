@@ -96,7 +96,7 @@ function part(t){for(const c of[A,B]){const d=around(t,c);if(d>-1.45&&d<=.42)ret
 function smallWave(st,t){const w=p=>((p(t)%T2)+T2)%T2,r=w(SM[st].r),l=w(SM[st].l),k=part(t);let deep=0,g=0;
   for(const c of[A,B]){const d=around(t,c);if(d>-.1&&d<(c===A?3:4.6))deep=1;const e=c===A?0:1;if(e&&d>1.3&&d<3.4)g=(d-1.3)/2.1}
   let over=0;for(const c of[A,B])over=Math.max(over,bump(-.75,-.15,.20,.50,around(t,c))); // arms high and long while the board tips over the top
-  return {duo:true,r,l,feet:0,down:1,deep,glide:g>0,g,over}}
+  return {duo:true,r,l,n:Math.floor(SM[st].r(t)/T2),nl:Math.floor(SM[st].l(t)/T2),feet:0,down:1,deep,glide:g>0,g,over}}
 
 // Loop: paddle, paddle, one long paddle and glide.   Rest swaps the glide for elbows on the deck.
 function loop(stroke,rest){
@@ -122,14 +122,14 @@ function phase(stroke,rest,t){             // where each arm is in its own strok
     else{const h=loop('two',1).hold,e=h-1e-6;p=phase('two',1,t>h+FOL?t-FOL:Math.min(t,e));q=t>h+FOL?p:phase('two',1,Math.min(t-FOL*late,e))}
     return {...p,l:q.l,q,duo:true,glide:p.glide&&q.glide,g:Math.min(p.g||0,q.g||0)}}
   const L=loop(stroke,rest);
-  if(rest===2){const M=paced(Math.min(t,L.hold)),ride=t>L.hold;if(stroke==='two'){const u=Math.min(M,WM.two)%T2;return {...none,r:u,l:u,rest:ride?t-L.hold:-1,ride}}const x=(M/C1+U0)%1;return {...none,r:x,l:(x+.5)%1,rest:ride?t-L.hold:-1,ride}}
+  if(rest===2){const M=paced(Math.min(t,L.hold)),ride=t>L.hold;if(stroke==='two'){const u=Math.min(M,WM.two)%T2;return {...none,r:u,l:u,n:Math.floor(Math.min(M,WM.two)/T2),rest:ride?t-L.hold:-1,ride}}const x=(M/C1+U0)%1;return {...none,r:x,l:(x+.5)%1,rest:ride?t-L.hold:-1,ride}}
   if(stroke==='two'&&!rest){
     const S=strokeAt(rest||0,t),u=Math.min(T2-1e-6,S.f(t-S.at));
-    return {...none,r:u,l:u,glide:S.h1-S.h0>1&&t>S.h0&&t<S.h1,g:S.h1-S.h0>1?clamp((t-S.h0)/(S.h1-S.h0)):0,feet:S.feet,deep:S.deep,whip:S.whip,down:mix(S.pre,1-S.feet,ss(.15,1.15,u))};
+    return {...none,r:u,l:u,n:TWO[rest||0].indexOf(S),glide:S.h1-S.h0>1&&t>S.h0&&t<S.h1,g:S.h1-S.h0>1?clamp((t-S.h0)/(S.h1-S.h0)):0,feet:S.feet,deep:S.deep,whip:S.whip,down:mix(S.pre,1-S.feet,ss(.15,1.15,u))};
   }
   if(stroke==='two'){
     let u=t<T2?t:t-T2;if(t>=T2)u=Math.min(u,2.35);
-    return {...none,r:u,l:u,rest:t>L.hold?t-L.hold:-1,feet:t<T2?1:0,down:ss(T2-.2,T2+.9,t)*(1-ss(L.T-1.1,L.T,t))};
+    return {...none,r:u,l:u,n:t<T2?0:1,rest:t>L.hold?t-L.hold:-1,feet:t<T2?1:0,down:ss(T2-.2,T2+.9,t)*(1-ss(L.T-1.1,L.T,t))};
   }
   const p=L.hold,e=.35; let x=clamp(t/p)*p, u;
   // constant pace with a soft start and a soft stop
@@ -223,32 +223,39 @@ function count(st,mode,t){
   if(st==='two'||ph.duo){const u=ph.r;return u<.7?1:u<1.9?2:u<2.5?3:4}
   if(ph.glide||(!mode&&t>L.hold-.05))return 0;const m=(mode===2?paced(t)/C1:(()=>{let n=0;for(const s of L.segs)if(t>=s[1])n++;return (n-1)/2})());return (Math.floor(m*2+1e-6)%4)+1;
 }
-// Chest, neck and head. Degrees, added to the resting posture.
-// 2-hand: the chest is tall while the arms swing round. As the hands go in, the body is thrown forward and down
-// over them and stays low through the pull and the finish, then comes back up on the return.
-// Single: shoulders roll toward the pulling arm, and the head goes along with it a little.
-const BODY2=track([0,.35,.72,1.05,1.40,1.90,2.45,2.80,3.20,3.7],[[4.5,-1],[6.5,-2],[3,-1],[-13,3],[-17,4],[-15.5,3],[-14,3],[-5,1],[3,0],[4.5,-1]],true);
+// The body moves around its middle, like the neck of a goose: low and long is home. It sinks when the hands pull hard, comes
+// back through the glide, and rises as the arms come round. How far it rises depends on the stroke: most are small, the long
+// one before the whip is the tall one. One arm at a time hardly moves it. Degrees, added to the resting posture.
+const MID=-8.5,plU=u=>bump(.75,1.25,1.5,2.1,u),rcU=u=>bump(2.5,2.95,3.2,3.65,u);
+// one clock for both kinds of stroke: where a single arm is, told in two-hand time
+const asTwo=clock([0,.10,.19,.27,.35,.43,.50,.575,.645,.735,.835,.925,1],[0,.55,.85,1.08,1.32,1.54,1.74,1.95,2.62,2.95,3.25,3.50,T2]);
+function hands2(st,mode,t){const p=phase(st,mode,t),f=st==='one'&&!p.duo?asTwo:x=>x;return {p,r:f(p.r),l:f(p.l)}}
+// which shoulder is down, and which one is ahead (+ right)
+function swayRaw(st,mode,t){const{r,l}=hands2(st,mode,t);return {roll:plU(r)-plU(l)+.55*(rcU(l)-rcU(r)),yaw:(two(r)[0]-two(l)[0])/1.1}}
+// One arm at a time: the shoulders stay steady. They turn slowly, only far enough to bring one arm back while the other goes
+// forward, like a swimmer. The shoulder blades do the rest.
+const CALM=.36,CALMW=[1,2,3,4,3,2,1];
+function sway(st,mode,t){if(st==='two')return {roll:0,yaw:0,one:0};if(st==='fol')return {...swayRaw(st,mode,t),one:0};
+  const L=loop(st,mode),T=L.T,top=mode===2?L.hold-1e-4:L.hold-1e-6,fix=x=>mode===0||mode===3?((x%T)+T)%T:clamp(x,0,top);let r=0,y=0;CALMW.forEach((w,i)=>{const q=swayRaw(st,mode,fix(t+(i-3)*.17));r+=w*q.roll/16;y+=w*q.yaw/16});return {roll:CALM*r,yaw:.8*y,one:1}}
+// how high each foot is held off the board, in metres. Home is toes down. They take turns, and never a lot together.
+function feetAt(h,st){const o={R:0,L:0};if(st==='one'&&!h.p.duo){const f=u=>.017*bump(.74,1.22,1.42,2.02,u);o.L=f(h.r);o.R=f(h.l);return o}
+  const p=h.p,W=p.whip,V=p.q?p.q.whip:W,nl=p.q?p.q.n:p.nl===undefined?p.n:p.nl,u=p.n%2?'L':'R',v=nl%2?'R':'L'; // the first hand lifts one foot, the last hand home brings up the other
+  const a=mix(.024,.034,W)*ss(.92,1.68,h.r)*(1-ss(1.97,2.46,Math.min(h.r,h.l<1.95&&h.r>2.5?h.r:h.l))),b=mix(.010,.020,V)*bump(2.45,2.95,3.10,3.66,h.l);
+  o[u]=a;o[v]=Math.max(o[v],b);return o}
 function torso(st,mode,t){
-  const ph=phase(st,mode,t),at=p=>{if(p.duo){const a=BODY2(p.r),b=BODY2(p.l),pl=u=>bump(.75,1.25,1.5,2.1,u),re=u=>ss(3.0,3.6,u)+1-ss(.5,1.0,u),soft=st==='fol'?.45:1,roll=soft*(pl(p.r)-pl(p.l));return{arch:(a[0]+b[0])/2,nod:(a[1]+b[1])/2,roll,bend:soft*(re(p.r)-re(p.l))-.32*roll}}
-    if(st==='two'){const b=BODY2(p.r);return{arch:b[0],nod:b[1],roll:0,bend:0}}
-    const a=2*Math.PI*(p.r-.36);return{arch:-3-6*Math.cos(2*a+.25),nod:1+1.6*Math.cos(2*a+.25),roll:Math.cos(a),bend:Math.cos(a+1.9)}};
-  const o=at(ph);
-  if(ph.rest>=0){ // settle, breathe, then gather for the next stroke
-    const g=ph.rest,w=1-ss(0,1.4,g),z=ph.ride?0:ss(RESTT-1.3,RESTT,g),s=ph.ride?null:at(phase(st,mode,0)),br=(1-w)*(1-z)*Math.sin(2*Math.PI*(g-.35)/2.8);
-    for(const k in o)o[k]=o[k]*w+(s?s[k]*z:0);o.arch+=1.6*br;o.nod+=1.4*br;
-  }else{
-    if(ph.glide&&!ph.deep){const w=Math.sin(Math.PI*ph.g)**2;o.arch+=4*w;o.nod-=1*w}
-    if(ph.over){o.arch+=3*ph.over;o.nod-=2*ph.over}
-    if(st==='two'||ph.duo){const d=ph.deep*bump(.70,1.45,2.20,2.72,ph.r);o.arch-=6.5*d;o.tuck=14*d;                 // shoulders right down, chin near the board
-      const h=ph.whip*bump(2.55,2.95,3.3,3.7,ph.r);o.arch+=3*h}                                              // the whip lifts the chest again
-    else{o.arch-=9*ph.deep;o.tuck=13*ph.deep}
-  }
-  // legs answer the chest: as it drops the feet float up an inch or two, then settle
-  const thr=u=>.028*bump(.62,1.02,1.7,2.6,u);o.slide=(st==='two'||ph.duo)&&ph.rest<0?(thr(ph.r)+thr(ph.l))/2+.02*(ph.over||0):0; // the throw forward over the hands
-  o.feet=st!=='one'?clamp((4-o.arch)/20):.35+.30*Math.cos(2*2*Math.PI*(ph.r-.2));if(ph.rest>=0)o.feet*=1-ss(0,1.4,ph.rest)*(ph.ride?1:1-ss(RESTT-1.3,RESTT,ph.rest));
+  const hard=(mode===2?mix(1,1.3,ss(4.2,8.2,t)):1),at=(h,w,g)=>{const p=h.p,c=st==='one',n=s=>mix(mode?.55:.38,1,s==='l'&&p.q?p.q.whip:p.whip);let dip=0,up=0;
+    for(const s of'rl'){const u=h[s];dip+=(c?2:6.2)*hard*bump(.62,1.34,1.72,2.46,u)/2;up+=(c?1.8:13*n(s))*(bump(2.42,3.02,3.16,3.72,u)+(c?0:.16*bump(1.95,2.3,2.45,2.9,u)))/2}
+    const d=p.deep*(c&&!p.duo?.8:bump(.70,1.45,2.20,2.72,p.r)),k=st==='fol'?(mode===2?.55:.8):1,hk=st==='fol'?.7:1;
+    return{arch:MID-dip+up-3.2*d,nod:1.5-.10*up,roll:1.2*k*w.roll,bend:1.5*k*w.yaw,hip:hk*g.roll,hipYaw:hk*g.yaw,tuck:.85*dip+6*d}};
+  const go=x=>{const T=loop(st,mode).T,y=mode===0||mode===3?((x-.16)%T+T)%T:Math.max(0,x-.16);return at(hands2(st,mode,x),sway(st,mode,x),sway(st,mode,y))},h=hands2(st,mode,t),ph=h.p,o=go(t),f=feetAt(h,st);let work=1;
+  if(ph.rest>=0){ // settle, then gather for the next stroke
+    const g=ph.rest,w=1-ss(0,1.4,g),z=ph.ride?0:ss(RESTT-1.3,RESTT,g),s=ph.ride?null:go(0),br=(1-w)*(1-z)*Math.sin(2*Math.PI*(g-.35)/2.8);
+    for(const k in o)o[k]=o[k]*w+(s?s[k]*z:0);o.arch+=1.6*br;o.nod+=1.4*br;work=Math.max(w,z);
+  }else if(ph.over){o.arch+=3*ph.over;o.nod-=2*ph.over}
+  const thr=u=>bump(.62,1.02,1.7,2.6,u);o.slide=ph.rest<0?(st==='one'?.008:.022)*(thr(h.r)+thr(h.l))/2+.02*(ph.over||0):0; // the throw forward over the hands
+  o.toes={R:f.R*work,L:f.L*work};o.blade=st==='one'?work:0;
   o.on=ph.ride?ss(.30,.85,ph.rest):ph.rest>=0?bump(.35,.9,RESTT-1.4,RESTT-.75,ph.rest):0;o.flat=ph.ride?ss(.6,1.3,ph.rest):0; // over the deck; palms flat on it
-  o.down=ph.down;o.feet*=ph.feet; // some strokes keep the legs down on the board
   return o;
 }
-window.PADDLE={bumpAt,crest,BUMP,TWO,part,torso,clamp,mix,ss,bump,loop,arm,beat,env,glide,phase,breath,count,hill,WAVE,RESTT,RIDE};
+window.PADDLE={sway,bumpAt,crest,BUMP,TWO,part,torso,clamp,mix,ss,bump,loop,arm,beat,env,glide,phase,breath,count,hill,WAVE,RESTT,RIDE};
 })();

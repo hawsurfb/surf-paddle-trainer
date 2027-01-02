@@ -1,3 +1,15 @@
+# Version 1.3, preview 41: checks, 2027-01-02
+
+`python3 tools/check.py`: 116 of 116 passed, as a single file. 5 checks are new: distance from the tail, feet, head height, one-arm shoulders, too far back.
+
+- Measured on all three surfers. Toes within a tenth of an inch of the set distance on every board tested.
+- Long paddle: head peaks at 13.1 to 13.7 inches. One arm: chest leans 4.6 degrees at most.
+- Hands never enter the board. Forearms brush the rail by 0.57 inch at most.
+- Found and fixed on the way: a foot made a small jump between strokes on Follow.
+- The balance under the surfer is a still-water calculation. It does not show what happens at speed.
+
+**Not tested:** a real phone, a screen reader, sound by ear.
+
 # Version 1.3, preview 40: checks, 2027-01-02
 
 `python3 tools/check.py`: 111 of 111 passed, as a single file. 2 checks are new: quiet sea under softer touches, and silence on pause.

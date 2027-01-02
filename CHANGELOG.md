@@ -1,5 +1,15 @@
 # Surf Paddle Trainer: changes
 
+## 1.3, preview 41 (not released)
+The motion approved in the private paddling space, for all three surfers.
+- Where the surfer lies: toes 5 inches from the tail on the easy paddles, 4 on Follow. An inch closer on the 10'0", an inch and a half on the 9'6".
+- Body moves around a low, long middle. It sinks on the pull and rises as the arms come around, tallest before the whip.
+- Toes rest on the board. One foot at a time floats up a little and comes back. Knees only touch lightly.
+- One arm at a time: shoulders stay steady and turn slowly. The shoulder blades do the work.
+- The board rides slightly nose up, from a still-water balance of weight and float.
+- Legs up, too far back: the toes now hang off the tail and the nose is clearly up. The scoot is shorter.
+- Arm paths are unchanged.
+
 ## 1.3, preview 40 (not released)
 - New fin on every board: the outline traced from the owner's fin picture, with his artwork. The app uses a smaller copy, 1000 x 1086, lossless. The original is not in this repository.
 - Legs: surface sculpted and baked in Blender for all three surfers, with natural color changes, paler soles and a broken-up wet shine. Body shape unchanged.
